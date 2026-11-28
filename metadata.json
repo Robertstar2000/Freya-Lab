@@ -1,0 +1,6 @@
+{
+  "name": "FREYA Mars Mission Engineering Lab & Requirements Specification",
+  "description": "Coupled physics simulation, trade-study laboratory, and synchronized FDS-001 Rev 10 engineering requirements specification for the FREYA Mars multi-probe mission.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

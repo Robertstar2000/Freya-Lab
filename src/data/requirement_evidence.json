@@ -1,0 +1,3415 @@
+{
+  "revision": "FREYA-RS-010",
+  "meaning": "Assessments use the current requirements specification and fixed A/B configuration defaults. Hardware acceptance remains open.",
+  "checks": {
+    "S-DELIVERY-A": {
+      "id": "S-DELIVERY-A",
+      "title": "A nominal per-vehicle delivery",
+      "result": "pass",
+      "actual": {
+        "count": 3,
+        "probeMassKg": 1.2102235837694413,
+        "probeImpactMps": [
+          65.43498553362589,
+          65.43170691463871,
+          65.42604048103027
+        ],
+        "carrierGroundM": 0
+      },
+      "criterion": "Expected probe count; every propagated probe and carrier reaches h=0.",
+      "limits": "Ground arrival in a point-mass model is not impact survival or successful science. B runs one vehicle; the second identical vehicle is not a coupled simulation.",
+      "implementation": "src/flight-model.mjs: integrateCarrier / integrateProbe"
+    },
+    "S-DELIVERY-B": {
+      "id": "S-DELIVERY-B",
+      "title": "B nominal per-vehicle delivery",
+      "result": "pass",
+      "actual": {
+        "count": 7,
+        "probeMassKg": 2,
+        "probeImpactMps": [
+          85.69143368987982,
+          85.65985942460019,
+          85.60920717162361,
+          85.53460940600613,
+          85.43160837766268,
+          85.29590845310803,
+          85.12426105638974
+        ],
+        "carrierGroundM": 0
+      },
+      "criterion": "Expected probe count; every propagated probe and carrier reaches h=0.",
+      "limits": "Ground arrival in a point-mass model is not impact survival or successful science. B runs one vehicle; the second identical vehicle is not a coupled simulation.",
+      "implementation": "src/flight-model.mjs: integrateCarrier / integrateProbe"
+    },
+    "S-ORBIT": {
+      "id": "S-ORBIT",
+      "title": "400 km orbit to descending 125 km interface",
+      "result": "pass",
+      "actual": {
+        "A": {
+          "initialAltitudeM": 400000,
+          "interfaceSpeedMps": 3510.5554050727465,
+          "flightPathDeg": -3.730896177407149
+        },
+        "B": {
+          "initialAltitudeM": 400000,
+          "interfaceSpeedMps": 3538.817249795184,
+          "flightPathDeg": -2.27797396120036
+        }
+      },
+      "criterion": "Both cases start at 400 km and reach the descending entry interface.",
+      "limits": "Reduced-order deterministic trajectory; no navigation estimation or corridor qualification.",
+      "implementation": "src/flight-model.mjs: integrateBurn / coastToInterface"
+    },
+    "S-GAS": {
+      "id": "S-GAS",
+      "title": "Paired-jet momentum, slew and storage closure",
+      "result": "pass",
+      "actual": {
+        "A": {
+          "separationGasKg": 0.007530212034298547,
+          "alignmentGasKg": 0.00516925279244903,
+          "heatShieldAlignmentGasKg": 0.007310427406416414,
+          "totalManeuverGasKg": 0.02000989223316399,
+          "initialGasKg": 0.1,
+          "reserveAboveMinimumKg": 0.06999010776683602,
+          "slewSeconds": 13.729368492956535
+        },
+        "B": {
+          "separationGasKg": 0.01882553008574637,
+          "alignmentGasKg": 0.00817330631266229,
+          "heatShieldAlignmentGasKg": 0.011558800636796644,
+          "totalManeuverGasKg": 0.0385576370352053,
+          "initialGasKg": 0.1,
+          "reserveAboveMinimumKg": 0.0514423629647947,
+          "slewSeconds": 21.708037636748028
+        }
+      },
+      "criterion": "Δv_sep=0.2 m/s; scalar 90° retroburn and 180° heat-shield rest-to-rest slew identities; all three gas withdrawals close; positive gas above minimum pressure.",
+      "limits": "Ideal N2 at 293 K; assumed inertia; no 3-axis control, hardware feed losses, regulator sizing or fault simulation.",
+      "implementation": "src/flight-model.mjs: gasBudget"
+    },
+    "S-ENGINE": {
+      "id": "S-ENGINE",
+      "title": "Nominal finite-burn A/B performance",
+      "result": "pass",
+      "actual": {
+        "A": {
+          "idealDvMps": 112.91014006918748,
+          "requiredDvMps": 82.39247889729995,
+          "burnSeconds": 22
+        },
+        "B": {
+          "thrustN": 316.32669940307363,
+          "idealDvMps": 82.39247889727343,
+          "requiredDvMps": 82.39247889729995,
+          "fuelKg": 0.3303049871145035,
+          "oxidizerKg": 1.321219948458014
+        }
+      },
+      "criterion": "A nominal Δv ≥ vacuum demand; B nominal Δv closes within 10⁻⁶ m/s.",
+      "limits": "B thrust is sized from the same assumed Isp demand relation, an algebraic closure rather than independent hardware proof. Neither case proves pointing or delivered motor curve.",
+      "implementation": "src/flight-model.mjs: rocketPropellant / integrateBurn / runFlight"
+    },
+    "S-A-MARGIN": {
+      "id": "S-A-MARGIN",
+      "title": "A reference motor versus 25% planning allowance",
+      "result": "pass",
+      "actual": {
+        "achievedDvMps": 112.91014006918748,
+        "planningDemandMps": 102.99059862162494,
+        "marginMps": 9.919541447562537
+      },
+      "criterion": "Achieved A Δv ≥ nominal vacuum demand × 1.25.",
+      "limits": "The 25% planning allowance is a sizing assumption. Reaching the atmosphere leaves this margin check open when achieved Δv is lower.",
+      "implementation": "src/flight-model.mjs: runFlight / src/revision51-model.mjs: calculate"
+    },
+    "S-TARGET": {
+      "id": "S-TARGET",
+      "title": "Nominal target screening against current baseline tolerance",
+      "result": "shortfall",
+      "actual": {
+        "A": {
+          "missKm": 224.63107960765902,
+          "toleranceKm": 100,
+          "orbits": 18.154166666666665
+        },
+        "B": {
+          "missKm": 231.4645832950008,
+          "toleranceKm": 100,
+          "orbits": 6.084722222222222
+        }
+      },
+      "criterion": "Closest modeled miss must be within the configured baseline tolerance; opportunity in the configured 3–20 orbit window.",
+      "limits": "Not a 95% Monte Carlo result. Initial geometry/target assumed; no terrain exclusion.",
+      "implementation": "src/flight-model.mjs: searchGroundTarget"
+    },
+    "S-ENTRY": {
+      "id": "S-ENTRY",
+      "title": "Finite entry load trajectory",
+      "result": "pass",
+      "actual": {
+        "A": {
+          "peakDynamicPressurePa": 425.94786475123686,
+          "entryDurationSec": 515.5895389226561,
+          "extractionAltitudeM": 10000
+        },
+        "B": {
+          "peakDynamicPressurePa": 430.8335034544017,
+          "entryDurationSec": 722.1781905302263,
+          "extractionAltitudeM": 10000
+        }
+      },
+      "criterion": "Finite nominal state history reaches assumed 10 km extraction gate.",
+      "limits": "Zero lift and heat-shield-forward attitude are imposed. No attitude stability, structural strength or safe Mach/q deployment limit is tested.",
+      "implementation": "src/flight-model.mjs: integrateEntry"
+    },
+    "S-THERMAL": {
+      "id": "S-THERMAL",
+      "title": "Finite two-location ablative response",
+      "result": "pass",
+      "actual": {
+        "A": {
+          "peakCenterC": 426.85,
+          "peakShoulderC": 426.85,
+          "centerRecessionM": 0.01243999575929057,
+          "shoulderRecessionM": 0.008144994123127256,
+          "minRemainingM": 0.04756000424070943
+        },
+        "B": {
+          "peakCenterC": 760.8281118444303,
+          "peakShoulderC": 426.85,
+          "centerRecessionM": 0.012499999999999999,
+          "shoulderRecessionM": 0.010318663066425924,
+          "minRemainingM": 0.0025000000000000005
+        }
+      },
+      "criterion": "Require finite center and shoulder temperatures and center recession at least as large as shoulder recession for the default heating map. Equal temperatures are possible at ablation onset.",
+      "limits": "Numerical sanity only. Assumed ablative properties; not material qualification or acceptable shell/electronics temperatures.",
+      "implementation": "src/flight-model.mjs: ablativeStep / integrateEntry"
+    },
+    "S-DESCENT": {
+      "id": "S-DESCENT",
+      "title": "Independent carrier and probe time histories",
+      "result": "pass",
+      "actual": {
+        "A": {
+          "carrierDurationSec": 235.69613194778424,
+          "canopyCarrierM": 1.5,
+          "canopyProbeM": 0.5,
+          "probeDurationSec": [
+            70.76056642955147,
+            69.73484393381743,
+            69.22278337729811
+          ]
+        },
+        "B": {
+          "carrierDurationSec": 142.06179251436072,
+          "canopyCarrierM": 2,
+          "canopyProbeM": 0.5,
+          "probeDurationSec": [
+            53.22947886960054,
+            51.727763131114784,
+            50.3630719080646,
+            49.15204130652768,
+            48.11445641389825,
+            47.27531070040662,
+            46.66892744682937
+          ]
+        }
+      },
+      "criterion": "Finite time-ordered probe trajectories and positive descent duration; default canopy inputs.",
+      "limits": "Linear inflation proxy and scalar drag, not real deployment opening loads or pendulum/attitude stability.",
+      "implementation": "src/flight-model.mjs: integrateCarrier / integrateProbe"
+    },
+    "S-RELEASE": {
+      "id": "S-RELEASE",
+      "title": "Altitude gate, cadence and inherited release state",
+      "result": "pass",
+      "actual": {
+        "A": {
+          "firstAltitudeM": 5000,
+          "releaseTimesSec": [
+            66.7923875563332,
+            68.7923875563332,
+            70.7923875563332
+          ],
+          "initialMassKg": 5.4460061269624855,
+          "finalMassKg": 1.815335375654162
+        },
+        "B": {
+          "firstAltitudeM": 5000,
+          "releaseTimesSec": [
+            42.85637800935916,
+            44.85637800935916,
+            46.85637800935916,
+            48.85637800935916,
+            50.85637800935916,
+            52.85637800935916,
+            54.85637800935916
+          ],
+          "initialMassKg": 22,
+          "finalMassKg": 8
+        }
+      },
+      "criterion": "Sequential release, inherited altitude and released probe mass closure.",
+      "limits": "Point bodies do not test mechanical interference, separation clearances or actuator reliability.",
+      "implementation": "src/flight-model.mjs: integrateCarrier / integrateProbe"
+    },
+    "S-ATMOSPHERE": {
+      "id": "S-ATMOSPHERE",
+      "title": "Density / wind sensitivity",
+      "result": "pass",
+      "actual": {
+        "baselineWindMps": 0,
+        "tradeWindMps": 20,
+        "baselineRho0": 0.015,
+        "tradeRho0": 0.012,
+        "baselineImpactMps": 65.43498553362589,
+        "tradeImpactMps": 76.35994152223542
+      },
+      "criterion": "A changed atmosphere/wind case reaches extraction and changes impact speed.",
+      "limits": "One combined sensitivity case, not separate attribution, site elevation modeling or a probabilistic atmosphere ensemble.",
+      "implementation": "src/flight-model.mjs: integrateEntry / lowAltitudeDerivative"
+    },
+    "S-LINK": {
+      "id": "S-LINK",
+      "title": "Assumed RF link and duty-cycle screen",
+      "result": "pass",
+      "actual": {
+        "linkMarginDb": 23.477600346881502,
+        "frequencyMHz": 400,
+        "rangeKm": 400,
+        "rfW": 10,
+        "receiverDbm": -120,
+        "transmitWhPerHour": 0.4166666666666667
+      },
+      "criterion": "Free-space link margin > 0 dB at the default assumed geometry/receiver.",
+      "limits": "Not an actual radio, pulse buffer, relay contract, contact schedule, outage/blackout or data-retention test.",
+      "implementation": "src/revision51-model.mjs: calculate"
+    },
+    "S-POWER": {
+      "id": "S-POWER",
+      "title": "Surface energy screening with 20% reserve",
+      "result": "pass",
+      "actual": {
+        "A": {
+          "usableWh": 20,
+          "loadWh": 14.4,
+          "residualWh": 5.6,
+          "requiredReserveWh": 4,
+          "operationHours": 72
+        },
+        "B": {
+          "usableWh": 20,
+          "loadWh": 14.4,
+          "residualWh": 5.6,
+          "requiredReserveWh": 4,
+          "operationHours": 72
+        }
+      },
+      "criterion": "Usable energy − average load × duration ≥ 20% of usable energy.",
+      "limits": "Assumed already-usable capacity and average load; no environmental derating, heater/peak-current waveform or selected battery.",
+      "implementation": "src/revision51-model.mjs: calculate"
+    },
+    "S-STATUS": {
+      "id": "S-STATUS",
+      "title": "Cumulative payload identities",
+      "result": "pass",
+      "actual": {
+        "A_bits": 9,
+        "B_bits": 13,
+        "carrierLandingBit": 8
+      },
+      "criterion": "All bits latch at completion, with stable bit identity in A and B.",
+      "limits": "Synthetic review markers; not actual sensors, flight 60 s timer, RF reception, nonvolatile reset recovery or science packets.",
+      "implementation": "src/revision51-model.mjs: statusBits / presentationEvents"
+    },
+    "S-IMPACT": {
+      "id": "S-IMPACT",
+      "title": "Impact-screen analytical identity",
+      "result": "pass",
+      "actual": {
+        "testVelocityMps": 85,
+        "massKg": 2,
+        "constantResistanceDepthM": 18.3983114214231,
+        "softSandScreenAt85Mps": 2.5329838419868262
+      },
+      "criterion": "Zero inertial-coefficient limit reproduces constant-force work/energy penetration.",
+      "limits": "Uncalibrated material assumptions, no fracture/crush/instrument shock. Mathematical identity is not soil penetration or survival validation.",
+      "implementation": "src/mission-telemetry.mjs: impactEstimate"
+    },
+    "S-MASS": {
+      "id": "S-MASS",
+      "title": "Reference A/B mass and boundary arithmetic",
+      "result": "pass",
+      "actual": {
+        "A": {
+          "wetKg": 20,
+          "allocationKg": 20.000000000000004,
+          "tpsThicknessM": 0.06,
+          "tpsAllocationKg": 8.023711373097303,
+          "propulsionAllocationKg": 2.59705585268953,
+          "probeKg": 1.2102235837694413,
+          "carrierDryKg": 1.815335375654162,
+          "burnStartKg": 19.98730053517325,
+          "burnEndKg": 18.990244682484043,
+          "entryKg": 17.40294414731079,
+          "massBalanceErrorKg": 0
+        },
+        "B": {
+          "wetKg": 50,
+          "allocationKg": 50,
+          "tpsThicknessM": 0.015,
+          "tpsAllocationKg": 5,
+          "probeKg": 2,
+          "carrierDryKg": 8,
+          "burnStartKg": 49.973001163601594,
+          "burnEndKg": 48.32147622802908,
+          "entryKg": 45.24847506442748,
+          "massBalanceErrorKg": 0
+        }
+      },
+      "criterion": "Allocation sums match the 20 kg A and 50 kg B references; modeled entry mass reconciles after burn, alignment and module discard.",
+      "limits": "Arithmetic and assumed allocations only. Component weighing, ownership and uncertainty remain open.",
+      "implementation": "src/precursor-mass.mjs / src/flight-model.mjs"
+    },
+    "S-GEOMETRY": {
+      "id": "S-GEOMETRY",
+      "title": "Forebody angle convention and reference envelope",
+      "result": "pass",
+      "actual": {
+        "A": {
+          "diameterM": 0.8,
+          "envelopeM": 0.6000000000000001,
+          "computedEnvelopeM": 0.6000000000000001
+        },
+        "B": {
+          "diameterM": 1.2,
+          "envelopeM": 0.8999999999999999,
+          "computedEnvelopeM": 0.8999999999999999
+        }
+      },
+      "criterion": "The 70° from-axis forebody corresponds to 20° from the shield plane. Both CAD envelopes use H = 0.75D nose to cover; A is 0.800 × 0.600 m and B is 1.200 × 0.900 m.",
+      "limits": "CAD envelopes set packaging dimensions. Nose/shoulder blends, usable volume and flight qualification remain open.",
+      "implementation": "src/aeroshell-geometry.mjs"
+    },
+    "S-TPS-THICKNESS": {
+      "id": "S-TPS-THICKNESS",
+      "title": "Reference ablative thickness through added soak",
+      "result": "shortfall",
+      "actual": {
+        "A": {
+          "initialThicknessM": 0.06,
+          "minRemainingM": 0.038237761533049565,
+          "modelLimitReached": false,
+          "surfaceC": 426.85,
+          "bulkC": 28.5731089280186,
+          "centerRecessionM": 0.021762238466950433,
+          "shoulderRecessionM": 0.015033509270682076
+        },
+        "B": {
+          "initialThicknessM": 0.015,
+          "minRemainingM": 0.0025000000000000005,
+          "modelLimitReached": true,
+          "surfaceC": 901.8493217822223,
+          "bulkC": 901.8326165115556,
+          "centerRecessionM": 0.012499999999999999,
+          "shoulderRecessionM": 0.012499999999999999
+        }
+      },
+      "criterion": "Illustrative screen: 1.5× heat flux, 300 s added soak, ≥5 mm residual, peak surface ≤1,500 °C, backing proxy ≤50 °C, and numerical floor avoided.",
+      "limits": "Assumed coefficients and screen limits. Positive margins here do not qualify SLA-561V or its bondline under combined loads.",
+      "implementation": "src/entry-design-model.mjs: thermalReplay"
+    },
+    "S-ASSAY-TIME": {
+      "id": "S-ASSAY-TIME",
+      "title": "Proposed 1–5-sol duration versus A/B operating goals",
+      "result": "shortfall",
+      "actual": {
+        "A": {
+          "operationHours": 72,
+          "minimumHours": 24.65979,
+          "maximumHours": 123.29895,
+          "coversOneSol": true,
+          "coversFiveSols": false
+        },
+        "B": {
+          "operationHours": 72,
+          "minimumHours": 24.65979,
+          "maximumHours": 123.29895,
+          "coversOneSol": true,
+          "coversFiveSols": false
+        }
+      },
+      "criterion": "Compare the 72 h testing timeline against both one and five Mars sols to identify duration gaps before crediting the candidate procedure.",
+      "limits": "A duration screen only. Duty cycle, thermal derating, experiment resources and revised procedures require measured evidence.",
+      "implementation": "src/science-review.mjs: scienceResourceCheck"
+    }
+  },
+  "sources": {
+    "H-PATH": {
+      "citation": "NASA Planetary Data System. Mars Pathfinder Lander Description. ASI/MET EDL archive, instrument-host documentation, undated. Sections: Entry, Descent, and Landing; Attitude and Information Management; Power and Pyrotechnics.",
+      "url": "https://pds.nasa.gov/data/mpfl-m-asimet-2_3-edr_rdr-edl-v1.0/mpam_0001/document/insthost.htm",
+      "accessed": "2026-11-15",
+      "demonstrated": "Pathfinder demonstrated a blunt-cone SLA-561V entry system, parachute descent, staged separations, onboard timing and radar-triggered events. It also used Sun sensing and integrated command/data handling. This is function-level heritage at different mass, geometry and flight conditions."
+    },
+    "H-MEDLI": {
+      "citation": "NASA. Sensors Collect Crucial Data on Mars Landings with Arrival of Perseverance. 1 April 2021.",
+      "url": "https://www.nasa.gov/centers-and-facilities/ames/sensors-collect-crucial-data-on-mars-landings-with-arrival-of-perseverance/",
+      "accessed": "2026-11-15",
+      "demonstrated": "Perseverance landed successfully on 18 February 2021. MEDLI2 returned heat-shield/back-shell heating and pressure measurements, including stored entry data after landing. This supports the existence of measured entry environments, not calibration of FREYA’s thermal model."
+    },
+    "H-MARCO": {
+      "citation": "NASA Jet Propulsion Laboratory. InSight Landing Press Kit: Mars Cube One. 2018. Achievements to date and technology suppliers.",
+      "url": "https://www.jpl.nasa.gov/news/press_kits/insight/landing/appendix/mars-cube-one/",
+      "accessed": "2026-11-15",
+      "demonstrated": "MarCO completed in-space trajectory corrections and propulsion/radio demonstrations using spacecraft equipped with cold-gas propulsion. This does not demonstrate FREYA’s nitrogen tanks, eight-jet CAD geometry, orbital deorbit motor or feed system."
+    },
+    "H-RELAY": {
+      "citation": "NASA Jet Propulsion Laboratory. The Mars Relay Network Connects Us to NASA’s Martian Explorers. 16 February 2021.",
+      "url": "https://www.nasa.gov/centers-and-facilities/jpl/the-mars-relay-network-connects-us-to-nasas-martian-explorers/",
+      "accessed": "2026-11-15",
+      "demonstrated": "Mars surface missions have used orbiter relay paths to return science and engineering data to Earth. Existing network operation does not establish FREYA link access, waveform compatibility, coverage or a 95% retention guarantee."
+    },
+    "H-VIKING": {
+      "citation": "NASA Science. Viking Spacecraft and Science. Mission retrospective, undated webpage.",
+      "url": "https://science.nasa.gov/mission/viking/spacecraft-and-science/",
+      "accessed": "2026-11-15",
+      "demonstrated": "Viking landers separated from Mars-orbiting spacecraft, landed, acquired/analyzed soil and returned surface science. Biology results provided no clear evidence of living microorganisms. This is not proof of FREYA penetrator sampling or life-detection performance."
+    },
+    "H-LR": {
+      "citation": "NASA Planetary Data System. Viking Lander 1 Spacecraft Labeled Release. Instrument context urn:nasa:pds:context:instrument:lr1.vl1, undated.",
+      "url": "https://pds.nasa.gov/ds-view/pds/viewContext.jsp?identifier=urn:nasa:pds:context:instrument:lr1.vl1&version=1.1",
+      "accessed": "2026-11-15",
+      "demonstrated": "The flown Viking LR instrument measured labeled-gas release and included heat-sterilized controls. Its aqueous nutrient method and detectors differ from FREYA’s proposed protocols; flight heritage does not prove those protocols or a biological interpretation."
+    },
+    "H-PP": {
+      "citation": "NASA. NASA Planetary Protection Handbook, Version 1.0. NASA/SP-20240016475. December 2024. Historical Viking sterilization and bioburden verification discussion.",
+      "url": "https://ntrs.nasa.gov/api/citations/20240016475/downloads/PlanetaryProtection_Hdbk_2024_Final_For508ing_comp.pdf",
+      "accessed": "2026-11-15",
+      "demonstrated": "The handbook documents Viking hardware sterilization and biological-cleanliness verification. It supports contamination-control heritage, not the applicable classification, accepted plan or verified cleanliness of FREYA hardware."
+    },
+    "H-DS2": {
+      "citation": "NASA Science. Mars Polar Lander / Deep Space 2. Mission retrospective, undated webpage.",
+      "url": "https://science.nasa.gov/mission/mars-polar-lander-deep-space-2/",
+      "accessed": "2026-11-15",
+      "demonstrated": "Deep Space 2’s two penetrators were lost on arrival in December 1999. Their intended penetration/sampling/telemetry objectives are not successful flight evidence. No failure mechanism or penetration depth is inferred here."
+    }
+  },
+  "requirements": [
+    {
+      "id": "FR-MIS-001",
+      "applies": "A and B",
+      "text": "The mission shall support configuration A as one late-2028 precursor vehicle with three probes, and configuration B as two 2031 science vehicles with seven probes per vehicle.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [
+          "S-DELIVERY-A",
+          "S-DELIVERY-B"
+        ],
+        "scope": "The nominal model releases three probes for A and seven for one B vehicle. Inspect the two-vehicle B configuration and independent flight identities separately.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Configuration inspection shall show 3 A probes or 14 B probes across two independent B vehicles; launch dates remain planning targets.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-002",
+      "applies": "A and B",
+      "text": "The mission shall define and verify a host upper-stage mechanical, electrical, deployment-envelope and release-command interface before flight integration. Host selection shall remain provisional until interface and delivery agreements are approved.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-01"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Approved interface control document and host acceptance test shall close TBD-01; the host agreement shall identify the selected interface and delivery conditions.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-003",
+      "applies": "A and B",
+      "text": "Mission trajectory planning shall use a 400 km circular Mars-orbit initial reference for both default configurations and explicitly record off-default orbit trades.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [
+          "S-ORBIT"
+        ],
+        "scope": "Both reference trajectories start in the current 400 km circular orbit.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Default capture shall report 400 km; mission analysis shall replace the reference with a host-provided state and covariance before release.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-004",
+      "applies": "A and B",
+      "text": "The mission shall close the wet-mass budget at or below 20 kg per A vehicle and 50 kg per B vehicle, counting propulsion, nitrogen, all retained vehicles and reserves once.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [
+          "S-MASS"
+        ],
+        "scope": "The reference allocations close arithmetically at the two wet-mass ceilings. Weighed hardware and reserve control remain open.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Weighed flight configuration plus approved uncertainty shall meet the configuration limit; current proportional budgets are allocations, not weigh-test evidence.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-005",
+      "applies": "A and B",
+      "text": "The mission shall deliver independently operable probes and preserve sample location, acquisition depth, acquisition time and environmental provenance for each returned science record.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [
+          "H-VIKING",
+          "H-DS2"
+        ],
+        "status": "partial"
+      },
+      "remaining": "End-to-end deployment, acquisition and record-recovery test shall retain all required provenance fields for each functioning probe.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-006",
+      "applies": "A and B",
+      "text": "The mission shall use the Mission Control phase sequence for Mars approach and capture, host separation, Mars parking orbit, burn alignment, retro burn, post-burn reorientation, reentry module release, reentry, carrier release, probe deployment, probe descent, ground penetration, science from ground and data return, with applicable verified gates.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [
+          "S-DELIVERY-A",
+          "S-DELIVERY-B",
+          "S-RELEASE"
+        ],
+        "scope": "The modeled trajectory sequences the flight and delivery events through ground arrival. Deployment inhibits, science acquisition and relay are outside these runs.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [
+          "H-PATH"
+        ],
+        "status": "partial"
+      },
+      "remaining": "State-transition tests shall show the specified delivery order including pre-entry alignment and module release interlocks; no downstream event shall bypass its required gate.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-007",
+      "applies": "A and B",
+      "text": "Each B vehicle and each released probe shall retain independent identity, mission state and failure reporting.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Fault injection into one vehicle or probe shall not falsify another vehicle or probe confirmation record.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-008",
+      "applies": "A and B",
+      "text": "The mission shall establish an entry corridor, accepted attitude/rate envelope and verified module separation before authorizing entry readiness.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-02",
+        "TBD-03"
+      ],
+      "simulation": {
+        "checks": [
+          "S-ENTRY",
+          "S-ATMOSPHERE"
+        ],
+        "scope": "Nominal entry and one atmosphere sensitivity produce trajectory and load histories. A dispersed corridor and verified readiness gates remain open.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Six-degree-of-freedom dispersed trajectory and separation analysis shall close TBD-02 and TBD-03; animation orientation is not evidence.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-009",
+      "applies": "A and B",
+      "text": "The mission shall obtain an approved orbiter relay service and RF interface before claiming a supported Earth-return path.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-04"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [
+          "H-RELAY"
+        ],
+        "status": "partial"
+      },
+      "remaining": "Relay-provider acceptance and end-to-end protocol test shall close TBD-04; a link-budget screen alone shall not constitute access approval.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-010",
+      "applies": "A and B",
+      "text": "Each probe shall support a 72-hour surface testing timeline and complete the selected science tests, controls and result preparation within that interval for configurations A and B. The 72-hour target shall govern planned science tests. The probe shall continue periodic reporting for its usable battery life.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [
+          "S-POWER"
+        ],
+        "scope": "The reference energy screen uses the current 72 h probe testing requirement for A and B.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "End-to-end testing shall demonstrate the selected test sequence and controls completing within 72 hours, with measured power, thermal capability and data storage; retain an approved data-return reserve and resolve incompatible assay durations. Verify the 72-hour science schedule and exercise periodic reporting through the measured end of usable battery power.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-011",
+      "applies": "A and B",
+      "text": "The mission shall close all applicable flight requirements and departures before committing a vehicle to flight.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verification matrix shall contain approved evidence and disposition for each applicable requirement; software model passes alone shall not close hardware verification.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-012",
+      "applies": "A and B",
+      "text": "The mission shall record the exact pitch filename, revision, slide numbering and checksum used for requirements allocation.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-00"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify the presentation configuration record against the approved phase allocation and close TBD-00.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-013",
+      "applies": "A and B",
+      "text": "The mission shall define minimum returned science, sample quantity and depth, controls, uncertainty and useful negative findings.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-21"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Review an approved configuration-specific measurement and return success matrix.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-014",
+      "applies": "A and B",
+      "text": "The mission shall trade science, sampling, transfer, controls, electronics and energy before selecting probe mass and geometry.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-22"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Compare traceable mass, volume, energy and interface budgets for candidate packages.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-015",
+      "applies": "A and B",
+      "text": "The mission shall measure post-impact orientation, inlet depth, recovered sample mass and condition in representative materials.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-23"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Test representative impacts and document depth, tilt, mass and sample condition with uncertainty.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-016",
+      "applies": "A and B",
+      "text": "The mission shall verify assembled probe science and communications performance before and after representative impact.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-24"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Compare pre- and post-impact sampling, measurement, storage and radio performance against approved limits.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-017",
+      "applies": "A and B",
+      "text": "The mission shall evaluate coupled site, atmosphere, mass, center of gravity, deployment, thermal and structural uncertainties.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-25"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Document jointly feasible margins and the limiting constraint for representative dispersed cases.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-018",
+      "applies": "A and B",
+      "text": "The mission shall estimate probability of receiving usable science with shared and individual failure dependencies.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-26"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Document assumptions, uncertainty ranges, common-cause dependencies and sensitivity of the return estimate.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-019",
+      "applies": "A and B",
+      "text": "The mission shall compare candidate sites for science value, terrain, sampling, thermal and relay access.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-27"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Record comparable site assumptions, uncertainties and sensitivity to key site characteristics.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-020",
+      "applies": "A and B",
+      "text": "The mission shall maintain a physical-time power, thermal, science and relay schedule including data-return reserve.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-28"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Demonstrate load, temperature, battery and queued-data traces through the final planned relay.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-021",
+      "applies": "A and B",
+      "text": "The mission shall compare saved design alternatives using common assumptions and evidence provenance.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-29"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Record design inputs, limits, margins, evidence sources and outstanding requirements for each comparison.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-022",
+      "applies": "A and B",
+      "text": "The mission shall rank tests by the decisions and uncertainties they can resolve.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-30"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Record the decision, alternatives, measurable outcome and selection thresholds for each prioritized test.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-023",
+      "applies": "A and B",
+      "text": "The retro burn timing calculation shall compute a trajectory ending at the designated target location within the approved landing tolerance and shall select a window in which the entire trajectory from burn initiation through the target endpoint falls within a verified Mars-to-Earth telemetry window.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-04"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Demonstrate trajectory and end-point tolerance and continuous telemetry coverage using approved geometry, link and relay schedules; reject or flag candidates with gaps or unavailable coverage evidence.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-024",
+      "applies": "A and B",
+      "text": "Each probe shall transmit drop, confirmed chute deployment, penetration depth and impact acceleration in g, sample retrieval status, and experiment start after sealing and gas routing. It shall report periodic per-tube photosensor color detections and radiation counts for the duration of usable battery life. Packets shall identify experiment and control channels, calibration results, temperature and orientation from vertical when available.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-08",
+        "TBD-09",
+        "TBD-19"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Review the versioned per-probe telemetry schema and verify time, units, identities, status and validity for every field by end-to-end test including unavailable and invalid measurements.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-025",
+      "applies": "A and B",
+      "text": "Each probe shall use a single axial auger passing through the metal nose and the coaxial bores of the tube bracket, cover and assay carrier. A threaded axial feed shall advance its tip 50 mm below the lowest fixed nose face and retract it. The upper shaft shall remain engaged with a fixed, low-speed, high-torque geared stepper above the lab-on-chip assay ring throughout the stroke. The auger shall retain recovered regolith for transfer by the scraper once the experiment tubes are open.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-05"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Measure travel relative to the fixed nose datum, bore and drive clearances, minimum hub engagement, rotation, feed force, torque, and delivered sample across representative post-impact conditions. Demonstrate regolith recovery and retention before opening, then scraper delivery after opening. Distinguish tip reach from recovered sample depth.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-026",
+      "applies": "A and B",
+      "text": "Each probe shall have three spring-driven one-piece radial pins distributed 120 degrees around the axial auger. After impact, one controller-commanded solenoid shall release a common keeper so the pins extend perpendicular to the body. Auger descent shall be inhibited until all three pins are verified extended. Pin protrusion shall not exceed the local head diameter.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-03"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify common release, all three deployment indications, a failed-pin feed inhibit, and holding performance under measured axial and torsional loads.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-027",
+      "applies": "A and B",
+      "text": "A stepper shall index a seven-tube bracket around the auger without touching it. Five positions are assigned to the preloaded experiment tubes and two independent positions are reserved for control and calibration. After regolith recovery and opening, a stationary groove scraper and chute shall fill each experiment tube. The fill sequence shall preserve the assigned contents of the control and calibration positions.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-05"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Demonstrate clear auger travel through the bracket, cover and assay carrier across the full stroke, one-tube-at-a-time delivery, channel indexing and carryover control.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-028",
+      "applies": "A and B",
+      "text": "Each of the seven tubes shall have an ultrasonic transducer. The controller shall estimate collected mass using that tube’s calibrated resonance-to-mass relationship and record the result with the tube identity and validity. The controller shall measure each experiment tube after filling and before resealing and shall retain valid control and calibration readings separately.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-08"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Calibrate each tube across loading, temperature, mounting, material properties and impact effects, and flag invalid or ambiguous estimates. Verify measurement order, tube identity and invalid measurement handling.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-029",
+      "applies": "A and B",
+      "text": "A cover with a through-bore and scraper-clearance cutout shall remain raised during filling. A separate solenoid shall close it axially after the scraper is parked and the cutout insert is seated. The lid shall seal each tube and latch to the indexed bracket. Seven independent gas lines shall connect the seven lid ports to seven designated lab-on-chip channels. The sealed bracket, lid and assay hardware shall rotate together around the auger to present each tube to a fixed radiation detector. After verifying each seal, the controller shall confirm the gas path from each tube to its assigned lab-on-chip channel before announcing experiment start.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-06"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify the scraper, insert and actuator clear the indexed envelope. Demonstrate all seven individual seals, isolated flow paths, unambiguous chip assignments, and registration, leakage, carryover and calibration under the intended conditions. Test a blocked path and a missing seal and verify that neither can produce an experiment-start report.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-030",
+      "applies": "A and B",
+      "text": "Each probe shall provide a fixed, slow, high-torque geared auger stepper above the assay ring with a sliding shaft coupling, independent threaded axial feed, a stepper for the tube bracket, one shared anchor-release solenoid, and a separate cover-closing solenoid. A controller shall coordinate position and state sensing with the transmitter, batteries, MEMS IMU and temperature measurement.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-07"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify concurrent rotary and axial operation, interlocks, timing, power and telemetry in representative post-impact integrated tests.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-031",
+      "applies": "A and B",
+      "text": "Each probe shall use a metal head and a three-dimensional printed carbon-fiber body with internal honeycomb reinforcement and component mounting points, with the lower two-thirds of the height at 65 percent of the upper-body diameter and an initial 2 kg mass allowance.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-03"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify three-probe carrier fit, measured mass against the 2 kg allowance, detailed dimensions, material process, interfaces, structural margins and impact survival.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-MIS-032",
+      "applies": "A and B",
+      "text": "Each probe shall execute FR-PRB-SEQ-001 through FR-PRB-SEQ-014 in order, including confirmed anchor deployment before extraction and verified per-tube fill and seals before experiment start. The 72-hour surface test objective applies to the planned science workflow. Periodic reporting shall continue for the duration of usable battery life.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-07"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Demonstrate the complete timed sequence, tube identities, fault inhibits, independent control and calibration records, and data-return energy reserve.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SEQ-001",
+      "applies": "A and B",
+      "text": "At release, each probe shall start telemetry and report “I have been dropped.”",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-04"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify a release event starts telemetry and produces a drop report with the correct probe identity.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SEQ-002",
+      "applies": "A and B",
+      "text": "Each probe shall deploy its chute after starting release telemetry.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-03"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify deployment follows telemetry startup in a representative drop test.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SEQ-003",
+      "applies": "A and B",
+      "text": "Each probe shall report “chute deployed” after confirming chute deployment.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-04"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify the deployment report follows confirmation and is suppressed when deployment fails.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SEQ-004",
+      "applies": "A and B",
+      "text": "Each probe shall survive ground penetration and remain operable for post-impact telemetry and science.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-03"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify post-impact operation after a representative penetration test.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SEQ-005",
+      "applies": "A and B",
+      "text": "After penetration, each probe shall report impact depth and impact acceleration in g.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-08"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Compare both reported values with independent depth and acceleration measurements.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SEQ-006",
+      "applies": "A and B",
+      "text": "Each probe shall extract regolith while remaining embedded and stable. Extraction forces shall not push it up and out of the ground or cause it to tip over.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-05"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Measure probe displacement and tilt during representative extractions and demonstrate that the probe remains embedded without tipping.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SEQ-007",
+      "applies": "A and B",
+      "text": "After extracting regolith, each probe shall open the sealed tubes preloaded with test growth agents.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-06"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify the tubes are sealed and preloaded before the run and open after extraction.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SEQ-008",
+      "applies": "A and B",
+      "text": "Each probe shall place sampled regolith in each experiment tube.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-05"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify delivery to every experiment tube by identity and verify that independently assigned controls retain their specified contents.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SEQ-009",
+      "applies": "A and B",
+      "text": "Each probe shall measure the regolith sample mass in each tube using an ultrasonic transducer and calibrated resonance.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-08"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Compare each identified tube’s resonance-derived mass with its independently measured sample mass.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SEQ-010",
+      "applies": "A and B",
+      "text": "After mass measurement, each probe shall seal the tubes and route gas from the tubes to their assigned lab-on-chip channels.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-06"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify tube sealing, gas flow and channel identity before experiment start.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SEQ-011",
+      "applies": "A and B",
+      "text": "Each probe shall send telemetry reporting that the experiment has started.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-04"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify that the report follows tube sealing and establishment of the gas paths.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SEQ-012",
+      "applies": "A and B",
+      "text": "The probe computer shall monitor up to three micro photosensors on each lab chip for color changes produced by lab chemical reactions.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-08"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify that the computer records the color response from each installed photosensor with its chip and tube identity.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SEQ-013",
+      "applies": "A and B",
+      "text": "Each probe shall use a radiation sensor to monitor gas from each tube separately.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-09"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify that measurements from separately presented tube gas streams retain the correct tube identity.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SEQ-014",
+      "applies": "A and B",
+      "text": "Each probe shall periodically report photosensor color detections and radiation counts from each tube for the duration of battery life.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-07"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify per-tube reports at the configured cadence through battery depletion in an end-to-end power and telemetry test.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-HW-001",
+      "applies": "A and B",
+      "text": "The probe sample-acquisition subsystem shall deliver a traceable sample to the selected experiment chamber and distinguish nose penetration, accessible source depth, recovered volume and recovered mass. If the sealed gas/trap option is selected, the design shall demonstrate the proposed 2–5 cm accessible source zone and 0.25 cubic centimetres per vessel; if the extraction option is selected, it shall demonstrate approximately 1 g recovered soil with an approved tolerance. The acquisition subsystem shall recover regolith without unseating or tipping the probe.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-05",
+        "TBD-06"
+      ],
+      "simulation": {
+        "checks": [
+          "S-IMPACT"
+        ],
+        "scope": "The mathematical check covers modeled nose depth only. Accessible source depth and recovered sample are unmeasured.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [
+          "H-DS2"
+        ],
+        "status": "negative"
+      },
+      "remaining": "Measure source depth, volume, mass and recovery after representative impacts for the selected option; close TBD-05 and TBD-06. Do not equate nose depth with accessible source depth or convert volume to mass without measured density. Measure probe lift and tilt during extraction, along with source depth and recovered mass.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-HW-002",
+      "applies": "A and B",
+      "text": "The probe chamber and fluid subsystem shall isolate test, blank and control channels and contain the selected gases, liquids and reagents. The fluidics subsystem shall open preloaded experiment tubes after recovery, verify their reseal after mass measurement and maintain individually identifiable gas paths to the lab-on-chip channels.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-06"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Leak, cross-contamination and recovery tests under the selected pressure/temperature envelope; close TBD-06. Exercise open, fill, weigh, seal and flow in that order and verify gas-path identity and isolation.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-HW-003",
+      "applies": "A and B",
+      "text": "The probe power subsystem shall provide regulated rails and peak-current capability through impact, acquisition, incubation, extraction and data return.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-07"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Load-profile test shall include heater, valves, SiPM bias and RF peaks plus an approved data-return reserve; close TBD-07.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-HW-004",
+      "applies": "A and B",
+      "text": "The probe environment-sensing subsystem shall record sample and detector temperatures, chamber pressure and hydration history with validity flags. Probe instrumentation shall measure or estimate achieved penetration depth with validity and measure impact acceleration in g.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-08"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Calibrated sensor tests shall retain measured values, time and validity at the approved sample rate; close TBD-08. Compare both fields against instrumented penetration tests and confirm that each appears in the impact report.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-HW-005",
+      "applies": "A and B",
+      "text": "The probe detector subsystem shall measure scintillation signals with calibrated background, live time, temperature and bias dependence. The instrument package shall support up to three micro photosensors per lab chip and a radiation detector that measures each tube gas stream separately.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-09"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Calibration shall establish efficiency, saturation, dead time and isotope-response behavior for the selected geometry; close TBD-09. Verify color response from each installed photosensor and demonstrate separate radiation counts with identified tube streams.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-HW-006",
+      "applies": "A and B",
+      "text": "The probe controller and storage subsystem shall retain raw science and health records across the specified impact, reset and power-interruption environments.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-10"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Impact and power-cycle tests shall recover committed records with identity, integrity checks and reset cause; close TBD-10.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-HW-007",
+      "applies": "A and B",
+      "text": "The probe shall include an independent drogue chute and a structural load path from canopy attachments to the impact-resistant probe body. The drogue subsystem shall provide positive deployment indication to probe avionics.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-03"
+      ],
+      "simulation": {
+        "checks": [
+          "S-DESCENT"
+        ],
+        "scope": "Independent probe drogue trajectories are modeled. Chutes, opening loads and body attachments require tests.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Opening-load, clearance and impact tests shall meet TBD-03; canopy reference diameter is 0.5 m, subject to qualification. Verify that reporting follows sensed deployment and that a failed deployment is distinguishable.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-HW-008",
+      "applies": "A and B",
+      "text": "The probe thermal enclosure shall maintain the sample and detector within separately specified operating limits throughout the selected experiment.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-07",
+        "TBD-11"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Transient thermal-vacuum and experiment tests shall demonstrate each limit including heater energy; close TBD-07 and TBD-11.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-HW-009",
+      "applies": "A and B",
+      "text": "The probe shall provide a shroud antenna and RF feed that permit buffered science downlink after release and impact. The antenna shall use coiled piano-wire parachute shrouds connected to the canopy by elastic straps. The RF path shall support release telemetry before chute deployment and post-impact event and periodic science telemetry.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-04"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [
+          "H-RELAY"
+        ],
+        "status": "partial"
+      },
+      "remaining": "Post-impact RF tests in representative burial, canopy and antenna orientations shall demonstrate TBD-04 including the integrated shroud antenna, elastic straps, canopy deployment and RF feed. Exercise the release-to-deployment interval and post-impact RF paths with representative antenna states.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SW-001",
+      "applies": "A and B",
+      "text": "Probe boot software shall record probe identity, firmware version, calibration identity, reset cause and a monotonic record-time origin. The controller shall start identified probe telemetry on release before commanding chute deployment.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Cold boot and reset tests shall populate each field and reject invalid configuration. Verify release, telemetry startup and chute command order across fresh starts and recoverable resets.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SW-002",
+      "applies": "A and B",
+      "text": "Probe health software shall inhibit experiment actuation when configured energy, containment or required-sensor validity gates are unsatisfied. The controller shall inhibit extraction until the configured anchoring and post-impact stability gates are satisfied.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Inject each invalid gate and verify actuation is inhibited and the reason logged. Inject failed anchor and stability indications and verify that extraction remains inhibited.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SW-003",
+      "applies": "A and B",
+      "text": "Probe power-management software shall schedule the selected assay within the measured energy budget while preserving the allocated data-return reserve. The controller shall preserve the approved reporting reserve and maintain the periodic reporting schedule through usable battery life.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [
+          "S-POWER",
+          "S-ASSAY-TIME"
+        ],
+        "scope": "Battery arithmetic and duration screening establish available time and energy assumptions. Assay scheduling and return reserve need measured loads.",
+        "status": "shortfall"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Worst-case task-load tests shall produce a stop, pause or rejected schedule before the configured reserve is consumed. Demonstrate periodic per-tube reporting to the validated low-voltage cutoff.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SW-004",
+      "applies": "A and B",
+      "text": "Probe registry software shall associate every sample, control and extracted fraction with source channel, acquisition time, mass and processing history. The registry shall preserve the tube-to-chip, photosensor and radiation-readout associations and the resonance-derived mass of each experiment tube.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Trace test shall recover the association for every generated record, including rejected samples. Independently stimulate each sensor and tube and verify attribution through acquisition, storage and packet generation.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SW-005",
+      "applies": "A and B",
+      "text": "Probe assay software shall implement an explicit, reset-safe state machine for preparation, baseline, incubation, extraction and measurement. The state machine shall implement the 14-step probe sequence in order, including release reporting, confirmed deployment, post-impact reporting, stable extraction, open/fill/weigh/seal, gas-path confirmation, experiment start and ongoing readout.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Exercise valid transitions, illegal transitions, interruption and recovery without duplicate irreversible dosing. Test nominal order, failed transitions and reset recovery, including the inhibit on experiment-start telemetry before seal and gas-path confirmation.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SW-006",
+      "applies": "A and B",
+      "text": "Probe acquisition software shall store raw counts or spectra together with sensor validity, live time, detector bias and detector temperature. Acquisition software shall record chip and sensor identity, color or color-change result, and independently acquired radiation counts by tube.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Known-signal tests shall recover raw data and acquisition metadata without treating invalid intervals as zero signal. Inject known color and radiation inputs and verify time, identity and validity in the raw and reported records.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SW-007",
+      "applies": "A and B",
+      "text": "Probe reduction software shall apply only identified calibration, blank and recovery corrections and retain their versions and uncertainties.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Reference datasets shall reproduce approved calculations; missing or ill-conditioned calibration shall result in qualified outputs, not an isotope estimate.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SW-008",
+      "applies": "A and B",
+      "text": "Probe storage software shall maintain a checksum-protected, reset-safe science journal and preserve raw records when derived products change.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Interrupted-write and bit-corruption tests shall distinguish committed, incomplete and corrupt records.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-PRB-SW-009",
+      "applies": "A and B",
+      "text": "Probe communication software shall identify and sequence science packets, queue unsent records and distinguish transmission attempts from confirmed delivery. Probe communication software shall transmit release, confirmed chute deployment, impact depth and acceleration in g, experiment start, and periodic per-tube color and radiation reports. It shall preserve unsent records for approved relay opportunities.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Loss, duplicate and out-of-order packet tests shall recover identity and sequence without falsely confirming reception. Verify ordered milestone packets and repeated tube reports through battery life, including relay blackout and resumption.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-HW-001",
+      "applies": "A and B",
+      "text": "The reentry module attitude sensors shall supply a validity-qualified estimate of orientation and angular rate for each controlled maneuver. The B concept shall accommodate two A-style optical camera pods.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-02"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Sensor and estimator tests under the accepted environment shall meet TBD-02; simulated perfect attitude is not evidence.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-HW-002",
+      "applies": "A and B",
+      "text": "The reentry module controller shall command propulsion and paired jets through independently inhibited actuator interfaces.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Hardware-in-the-loop tests shall demonstrate valid commands, inhibits, sensor fault responses and independent hardware ignition barriers.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-HW-003",
+      "applies": "A and B",
+      "text": "The reentry module propulsion subsystem shall provide the configuration-specific retroburn with a thrust load path to the primary vehicle structure. Configuration B shall accommodate the hybrid engine and two dedicated oxidizer tanks, independent of the attitude nitrogen supply.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-12"
+      ],
+      "simulation": {
+        "checks": [
+          "S-ENGINE",
+          "S-A-MARGIN"
+        ],
+        "scope": "A uses a fixed 2,200 N·s impulse assumption and B uses a sized hybrid alternative. The attained nominal and planning-margin results are reported separately.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "A reference is 100 N for 22 s and 2,200 N s at assumed Isp 225 s. B packages a hybrid engine and two oxidizer tanks, with a 12.8 s, 250 s Isp sizing reference. Selected hardware, tank capacity, motor curves and structural loads shall close TBD-12.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-HW-004",
+      "applies": "A and B",
+      "text": "The reentry module shall provide two nitrogen tanks, regulation and plumbing compatible with a total initial nitrogen load of 0.100 kg at the reference 200 bar and 293 K. The nitrogen system shall be separate from the B hybrid oxidizer system.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-13"
+      ],
+      "simulation": {
+        "checks": [
+          "S-GAS"
+        ],
+        "scope": "Ideal-gas arithmetic gives the reference loaded nitrogen and usable reserve. Pressure-vessel, regulator and feed performance require tests.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Pressure-system design and tests shall establish the operating and qualification envelopes under TBD-13; the ideal-gas storage volume is a reference, not a tank drawing.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-HW-005",
+      "applies": "A and B",
+      "text": "The reentry module shall provide eight independently valved cold-gas jets: three at +30 degrees and three at -30 degrees at 120-degree stations plus two opposing roll jets. Gas allocations shall remain separate for upper-stage separation, retroburn alignment and heat-shield entry alignment.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-02",
+        "TBD-13"
+      ],
+      "simulation": {
+        "checks": [
+          "S-GAS"
+        ],
+        "scope": "The six-jet legacy scalar example budgets three maneuvers independently. The eight-jet CAD layout requires allocation and control verification.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [
+          "H-MARCO"
+        ],
+        "status": "partial"
+      },
+      "remaining": "Gas-accounting test shall show all three withdrawals, leakage and minimum-pressure reserve once, with no gas credited after jettison. Initial screening uses 0.1 N per jet, 0.25 m lever arm and 65 s Isp; qualify the selected jet geometry and performance under TBD-02 and TBD-13.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-HW-006",
+      "applies": "A and B",
+      "text": "The reentry module shall provide independent ignition and jettison inhibits with release-state sensing.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-14"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Hardware barrier and fault-injection tests shall prevent premature ignition or jettison and close TBD-14.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-HW-007",
+      "applies": "A and B",
+      "text": "The reentry module power subsystem shall support propulsion control, sensing, actuators and handover through confirmed jettison.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-07"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Worst-case electrical load and disconnect testing shall maintain required functions until handover completes; close TBD-07.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-HW-008",
+      "applies": "A and B",
+      "text": "The reentry module shall be mounted on top of the aeroshell with a verified primary-structure load path. Its mechanical interface shall release all mechanical and electrical connections without damaging the retained capsule or extraction path.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-03",
+        "TBD-11",
+        "TBD-12"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Inspect the top mounting location and verify structural load transfer. Dispersed separation analysis and representative release tests shall demonstrate positive clearance and disconnected harnesses; close TBD-03. Verify thrust load transfer, motor heat isolation and plume/contamination clearance under TBD-11 and TBD-12.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-HW-009",
+      "applies": "A and B",
+      "text": "The reentry module status interface shall transfer measured burn, attitude, gas and release information to the retained mission avionics before loss of connection.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Handover test shall recover records with validity and confirmation source; command issuance shall not substitute for measured confirmation.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-SW-001",
+      "applies": "A and B",
+      "text": "Reentry-module initialization software shall load the correct A/B configuration and validate sensor, actuator, clock and power readiness.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Wrong-configuration and invalid-sensor tests shall inhibit maneuver arming.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-SW-002",
+      "applies": "A and B",
+      "text": "Reentry-module separation software shall perform the upper-stage clearance maneuver and verify the configured release conditions.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [
+        "TBD-03"
+      ],
+      "simulation": {
+        "checks": [
+          "S-GAS"
+        ],
+        "scope": "The model checks the separation impulse and clearance timing algebra. Release sensing and verified clearance remain open.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Test the 0.2 m/s reference separation impulse and 20 m clearance assumption with independent sensing criteria under TBD-03.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-SW-003",
+      "applies": "A and B",
+      "text": "Reentry-module navigation and planning software shall estimate the vehicle state and identify an approved retroburn opportunity from mission navigation and target data.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [
+        "TBD-02"
+      ],
+      "simulation": {
+        "checks": [
+          "S-TARGET"
+        ],
+        "scope": "The default orbit search computes a closest approach and tests it against the assumed tolerance. Navigation performance and the accepted target remain open.",
+        "status": "shortfall"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Known-state and invalid-navigation tests shall distinguish a valid target opportunity from the website nearest-candidate screen; attitude/target tolerances and flight navigation authority shall close TBD-02.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-SW-004",
+      "applies": "A and B",
+      "text": "Reentry-module attitude software shall execute the retroburn-alignment maneuver within its accepted pointing and rate limits.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [
+        "TBD-02"
+      ],
+      "simulation": {
+        "checks": [
+          "S-GAS"
+        ],
+        "scope": "The model checks a scalar retroburn alignment slew. Accepted pointing and rate require a validated attitude solution.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Evaluate the current 90-degree reference slew, saturation and gas demand in hardware-in-the-loop tests; close TBD-02.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-SW-005",
+      "applies": "A and B",
+      "text": "Reentry-module burn software shall authorize, time and monitor the burn only after valid attitude, time and hardware-enable gates.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [
+          "S-ENGINE"
+        ],
+        "scope": "Finite-burn results cover commanded duration and calculated impulse. Ignition gating and measured confirmation require test.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Gate-failure and interrupted-burn tests shall show inhibited ignition or defined fault response; delivered impulse requires motor evidence.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-SW-006",
+      "applies": "A and B",
+      "text": "Reentry-module entry-alignment software shall orient the heat shield for entry before module release.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [
+          "S-GAS"
+        ],
+        "scope": "The separate scalar postburn alignment maneuver is in the gas budget. Entry attitude sensing and verified jettison timing require test.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Evaluate the current 180-degree reference slew and completion evidence; a changed mount shall require re-derived signed attitudes and gas budgets.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-SW-007",
+      "applies": "A and B",
+      "text": "Reentry-module fault software shall distinguish sensor invalidity, actuator nonresponse, incomplete burn and incomplete release and execute approved responses.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [
+        "TBD-14"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Fault injection shall exercise each state without generating false completion bits; close TBD-14 for approved responses.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-SW-008",
+      "applies": "A and B",
+      "text": "Reentry-module resource software shall account for separation, retroburn alignment and entry alignment gas independently and flag a reserve deficit.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [
+          "S-GAS"
+        ],
+        "scope": "The model checks the three withdrawals, pressure accounting and remaining usable gas.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Reference-vector tests shall close nitrogen mass and pressure accounting including leakage and minimum regulator pressure.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-REM-SW-009",
+      "applies": "A and B",
+      "text": "Reentry-module handover software shall commit confirmed mission state before jettison and remove authority over absent actuators after separation.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Disconnect tests shall preserve retained event history and reject post-jettison module actuator commands.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-HW-001",
+      "applies": "A and B",
+      "text": "The capsule forebody shall use a 70-degree sphere-cone half-angle from the symmetry axis. The capsule diameter to nose-to-cover height ratio shall be 4:3 for both configurations, with 800 × 600 mm for A and 1200 × 900 mm for B, excluding the reentry module.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-15"
+      ],
+      "simulation": {
+        "checks": [
+          "S-GEOMETRY"
+        ],
+        "scope": "The reference forebody and packaging equation are checked. Verify the as-built angle, shoulder blend and fit by CAD and inspection.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [
+          "H-PATH"
+        ],
+        "status": "partial"
+      },
+      "remaining": "Inspect both CAD envelopes and the 70-degree forebody convention. Verify B crown and cover clearance. Nose/shoulder blends and tolerances shall close TBD-15.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-HW-002",
+      "applies": "A and B",
+      "text": "The capsule sensing subsystem shall provide validity-qualified entry acceleration and thermal records to the retained avionics.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-08"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [
+          "H-MEDLI"
+        ],
+        "status": "partial"
+      },
+      "remaining": "Calibrated environmental sensor tests shall meet TBD-08 and preserve measurements through extraction handover.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-HW-003",
+      "applies": "A and B",
+      "text": "The capsule restraint subsystem shall retain the loaded carrier during launch, burn and entry until commanded extraction.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-03"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Structural and release tests shall demonstrate the approved load envelope and release margin under TBD-03.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-HW-004",
+      "applies": "A and B",
+      "text": "The capsule top-cover mechanism shall provide independent release inhibits and positive cover-clear evidence.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Latch, timeout, partial-release and obstructed-path tests shall prevent unconfirmed cover clearance from enabling extraction.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-HW-005",
+      "applies": "A and B",
+      "text": "The capsule mass distribution and aerodynamic configuration shall meet approved static and dynamic stability criteria over the complete entry envelope.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-02"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Obtain Mach/angle-dependent coefficients, damping, as-built CG/inertia and dispersed six-degree-of-freedom results; close TBD-02. The website 0.19D illustrative bound is not a flight CG limit.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-HW-006",
+      "applies": "A and B",
+      "text": "The capsule extraction-chute interface shall transfer opening loads and extract the loaded carrier through a demonstrated clear path.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-03"
+      ],
+      "simulation": {
+        "checks": [
+          "S-ENTRY",
+          "S-DESCENT"
+        ],
+        "scope": "The extraction gate initializes loaded-carrier descent in the model. Opening loads and hardware clearance remain open.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [
+          "H-PATH"
+        ],
+        "status": "partial"
+      },
+      "remaining": "Representative extraction tests shall verify opening loads, cover clearance and carrier separation under TBD-03.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-HW-007",
+      "applies": "A and B",
+      "text": "The capsule top mounting interface for the reentry module shall connect to a verified structural load path and leave a qualified retained entry surface after module release.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-16"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Demonstrate structural load transfer, thermal continuity and separation clearance for the top mount under TBD-16.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-HW-008",
+      "applies": "A and B",
+      "text": "The capsule power and event interface shall maintain event continuity across retro release and carrier extraction without duplicated avionics mass credit.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-17"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Interface test shall verify time, state and power continuity with execution ownership closed under TBD-17.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-HW-009",
+      "applies": "A and B",
+      "text": "The capsule discard configuration shall clear the extracted carrier and released probes without crediting further capsule control or telemetry.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-03"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Dispersed discard-clearance study and representative separation test shall close TBD-03.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-SW-001",
+      "applies": "A and B",
+      "text": "Capsule handover software shall accept retro status only with source identity, validity, time continuity and module-detached evidence.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Test lost, corrupt and inconsistent handover records and verify readiness remains unconfirmed.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-SW-002",
+      "applies": "A and B",
+      "text": "Capsule monitoring software shall time-tag available acceleration and thermal measurements and their validity throughout entry.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [
+          "H-MEDLI"
+        ],
+        "status": "partial"
+      },
+      "remaining": "Replay calibrated and failed-sensor data and verify records remain distinguishable from estimated values.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-SW-003",
+      "applies": "A and B",
+      "text": "Capsule phase-estimation software shall determine deployment readiness from approved physical sensor/state gates.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [
+          "S-ENTRY"
+        ],
+        "scope": "The propagator evaluates a nominal altitude gate and records dynamic pressure. Flight readiness logic and sensor validity remain open.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Replay dispersed trajectories and sensor faults; animation progress or compressed review time shall never trigger deployment.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-SW-004",
+      "applies": "A and B",
+      "text": "Capsule deployment software shall inhibit cover and extraction actuation outside the approved deployment envelope or without required readiness gates.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [
+        "TBD-18"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Boundary and fault tests shall exercise each gate and independent hardware barrier; close TBD-18.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-SW-005",
+      "applies": "A and B",
+      "text": "Capsule cover-release software shall command release, await measured clearance and execute an approved timeout response.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Partial-release and no-response tests shall not advance extraction state without required confirmation.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-SW-006",
+      "applies": "A and B",
+      "text": "Capsule extraction software shall command carrier extraction only after cover clearance and shall record carrier-separation confirmation.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Test nominal and failed extraction without conflicting actuation or false separation bits.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-SW-007",
+      "applies": "A and B",
+      "text": "Capsule diagnostic software shall preserve command, measurement, confirmation and fault histories for transfer to the retained carrier.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Disconnect and reset tests shall retain all committed upstream events and source identities.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-SW-008",
+      "applies": "A and B",
+      "text": "Capsule software allocation shall identify the processor, power source and authority for each entry and extraction function.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [
+        "TBD-17"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Architecture review shall close TBD-17; no dedicated capsule computer shall be assumed without an explicit mass/power allocation.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAP-SW-009",
+      "applies": "A and B",
+      "text": "Capsule end-of-service software shall mark capsule discard and cease credit for further capsule measurements or actuator availability.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Replay shall show carrier/probe independence after discard and no post-discard capsule telemetry claims.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-HW-001",
+      "applies": "A and B",
+      "text": "The carrier frame shall accommodate three A probe bays or seven equally spaced B probe bays around an A-style central service chamber, with restraints and unobstructed individual release paths.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-03"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Fit and mass-property inspection plus load test shall meet TBD-03; reference retained dry masses are the derived A allocation and 8 kg for B.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-HW-002",
+      "applies": "A and B",
+      "text": "Each carrier probe-release mechanism shall have an independent actuation and positive release-sensing path. Configuration B shall package the actuator bank in the central chamber and route seven links to the bay restraints. The release interface shall support independently identifiable release events for carrier confirmation and probe telemetry startup.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Verify independent latch travel and release indications at all bays. Tests shall distinguish commanded, partial, failed and completed drops and demonstrate clearance from adjacent probes, the chamber and harnesses. Verify distinct carrier confirmation and corresponding probe self-report for each bay.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-HW-003",
+      "applies": "A and B",
+      "text": "The carrier parachute and risers shall support extraction and descent of the loaded carrier in the approved envelope.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-03"
+      ],
+      "simulation": {
+        "checks": [
+          "S-DESCENT"
+        ],
+        "scope": "The model propagates a loaded carrier under a drag and inflation proxy. Hardware strength and opening loads remain open.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [
+          "H-PATH"
+        ],
+        "status": "partial"
+      },
+      "remaining": "Opening-load and descent tests shall qualify the 1.5 m A / 2.0 m B reference canopy diameters or control a design change; close TBD-03.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-HW-004",
+      "applies": "A and B",
+      "text": "The carrier shall estimate release altitude and descent state with validity sufficient for the selected release sequence. B shall provide a release timer and altimeter in the center service chamber.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-08",
+        "TBD-18"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Qualify timer accuracy, altimeter pressure-port bias, invalid-data inhibits and descent-state estimates under TBD-08 and TBD-18. The 5 km reference remains a planning input.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-HW-005",
+      "applies": "A and B",
+      "text": "The carrier avionics shall retain upstream event history and independently latched probe-drop confirmations through descent and reset.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [
+          "S-STATUS"
+        ],
+        "scope": "The review reference demonstrates the cumulative bit allocation. Flight reset retention and measured release signals require test.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Reset and interrupted-write tests shall preserve committed confirmations without clearing cumulative history.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-HW-006",
+      "applies": "A and B",
+      "text": "The carrier radio and antenna subsystem shall transmit identifiable cumulative mission status independently of probe science transmissions. The B transmitter shall be housed in the center service chamber.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-04"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [
+          "H-RELAY"
+        ],
+        "status": "partial"
+      },
+      "remaining": "RF and framing tests shall verify source identity, status mapping and TBD-04 relay compatibility.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-HW-007",
+      "applies": "A and B",
+      "text": "The carrier power subsystem shall supply descent, release actuation, recording and repeated status transmissions with reserve.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-07"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Measured load-profile test shall close TBD-07; probe battery allocations shall not be substituted for carrier energy.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-HW-008",
+      "applies": "A and B",
+      "text": "The carrier harness and separation interfaces shall disconnect safely from the capsule and each released probe while preserving required state.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Representative disconnect tests shall demonstrate no retained hazardous connections and correct post-release power/data ownership.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-HW-009",
+      "applies": "A and B",
+      "text": "The carrier probe interfaces shall permit each released probe to continue power, sensing, science control, storage and communications independently.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-03"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Representative release/disconnect tests shall verify no required carrier power or command dependence after release; probe impact survival remains separate under TBD-03.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-SW-001",
+      "applies": "A and B",
+      "text": "Carrier initialization software shall restore transferred mission history, configuration and vehicle identity before independent descent.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Handover and reset tests shall recover valid state and reject invalid or mismatched configuration.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-SW-002",
+      "applies": "A and B",
+      "text": "Carrier descent software shall estimate altitude and release readiness with explicit sensor validity.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [
+        "TBD-18"
+      ],
+      "simulation": {
+        "checks": [
+          "S-RELEASE"
+        ],
+        "scope": "The simulation crosses the first release altitude using numerical state. Sensor validity and error coverage require test.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Dispersed descent and invalid-sensor tests shall inhibit drops outside the approved envelope under TBD-18.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-SW-003",
+      "applies": "A and B",
+      "text": "Carrier release scheduling software shall release probes in the approved order and separation cadence.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [
+        "TBD-03",
+        "TBD-18"
+      ],
+      "simulation": {
+        "checks": [
+          "S-RELEASE"
+        ],
+        "scope": "The model checks release count, cadence, inherited state and carrier mass changes.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Evaluate the default 5 km release altitude and 2 s cadence with collision/dispersion testing; close TBD-03 and TBD-18.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-SW-004",
+      "applies": "A and B",
+      "text": "Carrier event software shall latch the core mission confirmations and each applicable probe-drop event without clearing prior confirmations.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [
+          "S-STATUS"
+        ],
+        "scope": "The reference bit allocation preserves the carrier landing bit and checks cumulative probe flags.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Packet mapping tests shall reproduce 9 A core bits and the 13-position B map while marking unused A positions not applicable.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-SW-005",
+      "applies": "A and B",
+      "text": "Carrier confirmation software shall retain time-tagged command, sensed-drop and fault evidence for each probe bay.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Reset, stuck-actuator and duplicate-command tests shall preserve prior confirmations and distinguish failed or unknown release from a measured drop.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-SW-006",
+      "applies": "A and B",
+      "text": "Carrier telemetry software shall frame the cumulative status with identity, time, integrity and sequence information.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Decode reference packets and corrupted packets; payload bits shall be distinguished from packet overhead.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-SW-007",
+      "applies": "A and B",
+      "text": "Carrier resource software shall schedule release and repeated status transmissions within the carrier energy and storage budget.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Worst-case queue and energy tests shall preserve safety-critical records and configured reserve.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-SW-008",
+      "applies": "A and B",
+      "text": "Carrier contact-policy software shall buffer status through relay blackout and retry only within the approved access and energy policy.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [
+        "TBD-04",
+        "TBD-07"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Loss-of-contact, restored-contact and low-energy tests shall preserve queued records without claiming reception; close TBD-04 and TBD-07.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-CAR-SW-009",
+      "applies": "A and B",
+      "text": "Carrier surface-status software shall manage repeated status reporting and actuator safing if the carrier remains operational after descent.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [
+        "TBD-14"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Ground/contact, timeout and energy-depletion tests shall verify the approved terminal policy under TBD-14; neither carrier survival nor surface RF coverage is assumed.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-SYS-001",
+      "applies": "A and B",
+      "text": "The system mass ledger shall distinguish wet mass, consumed propellant, gas withdrawals, jettisoned mass and retained entry mass at each mission boundary.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [
+          "S-MASS",
+          "S-RELEASE"
+        ],
+        "scope": "The current baseline reconciles wet, burn, jettison and retained-entry mass and checks probe mass removed at release.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Mass-conservation review and test vectors shall balance each boundary without duplicated propulsion or carrier mass.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-SYS-002",
+      "applies": "A and B",
+      "text": "The A mass ledger shall derive probe and carrier allocations from the current propulsion and installed TPS allocations, then proportionally scale remaining reference allocations.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [
+          "S-MASS"
+        ],
+        "scope": "A probe and carrier allocations use the current propulsion and installed-TPS deductions before scaling.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "At default settings verify 0.997056 kg propellant, 0.100 kg nitrogen, 1.500 kg assumed dry module, 8.024 kg installed TPS proxy, 1.210224 kg per probe and 1.815335 kg retained carrier dry allocation. Verify each reduced allocation and identify the installed insulation and bondline mass before claiming hardware closure.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-SYS-003",
+      "applies": "A and B",
+      "text": "The reference link budget shall explicitly identify the 400 MHz, 400 km, 10 W RF, 0 dBi transmitter gain, 6 dBi receiver gain, 6 dB losses and −120 dBm receiver-threshold assumptions.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-04"
+      ],
+      "simulation": {
+        "checks": [
+          "S-LINK"
+        ],
+        "scope": "Reference free-space link and transmit-duty calculations use the current RF inputs.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [
+          "H-RELAY"
+        ],
+        "status": "partial"
+      },
+      "remaining": "Reproduce link calculations in SI/dB units; antenna deployment and orbiter access require independent evidence under TBD-04.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-SYS-004",
+      "applies": "A and B",
+      "text": "The probe power budget shall distinguish the 20 Wh usable-energy assumption, 0.2 W average-load assumption and 1 s transmission burst per 60 s from validated science load measurements. The energy model shall budget the complete probe sequence and determine usable battery lifetime for periodic reporting using measured loads.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-07"
+      ],
+      "simulation": {
+        "checks": [
+          "S-POWER",
+          "S-LINK"
+        ],
+        "scope": "The reference battery and transmission arithmetic uses the configured power, duration and duty assumptions.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Measured experiment and communication profile shall close TBD-07; a mean-load arithmetic endurance estimate shall not establish assay readiness. Run the full load profile with representative conditions and verify the configured reporting cadence to cutoff.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-SYS-005",
+      "applies": "A and B",
+      "text": "The carrier data architecture shall allocate the reference 64 MB A and 256 MB B buffers explicitly to packet and science storage owners.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-19"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Worst-case data-volume and write-rate test shall close TBD-19; source buffer values are not automatically installed probe memory.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-SYS-006",
+      "applies": "A and B",
+      "text": "The A and B forebody TPS shall use a qualified ablative assembly. Evaluate honeycomb-reinforced SLA-561V as a candidate assembly, including the bondline, manufacturing controls and inspection criteria. Demonstrate positive residual-thickness, bondline-temperature and structural margins under dispersed simultaneous entry heating, local pressure and shear, and through post-entry soak.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-11"
+      ],
+      "simulation": {
+        "checks": [
+          "S-THERMAL",
+          "S-TPS-THICKNESS"
+        ],
+        "scope": "The model reports center and shoulder recession and replays A’s 60 mm and B’s 15 mm references through soak. Assembly behavior under combined heating, pressure and shear, including the SLA-561V candidate bondline, remains open.",
+        "status": "shortfall"
+      },
+      "heritage": {
+        "sources": [
+          "H-PATH",
+          "H-MEDLI"
+        ],
+        "status": "partial"
+      },
+      "remaining": "Close TBD-11 with correlated material-response analysis, representative assembly tests under combined loads, and documented manufacturing and bondline inspection results. Record approved material, limits and thickness only after qualification.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-SYS-007",
+      "applies": "A and B",
+      "text": "The penetration design shall distinguish predicted nose depth, accessible sample depth and post-impact instrument operation.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-05"
+      ],
+      "simulation": {
+        "checks": [
+          "S-IMPACT"
+        ],
+        "scope": "The point-mass check addresses modeled nose depth. It provides no measured sample reach or post-impact instrument operation.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [
+          "H-DS2"
+        ],
+        "status": "negative"
+      },
+      "remaining": "Instrumented material tests correlated to a site/material envelope shall close TBD-05; uncalibrated Poncelet results and three-sigma shading shall not be treated as measured scatter.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-SYS-008",
+      "applies": "A and B",
+      "text": "Each mechanical, power, data and command boundary among reentry module, capsule, carrier and probe shall have one accountable owner and an interface control record.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-17"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "For every architecture edge, identify units, connector/release state, time origin, ownership and fault behavior; close TBD-17.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-SYS-009",
+      "applies": "A and B",
+      "text": "Flight software shall use versioned configuration and calibration records with range checks and explicit A/B applicability.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Invalid, stale or cross-configuration records shall be rejected or safely qualified; test each irreversible-actuation gate.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-SYS-010",
+      "applies": "A and B",
+      "text": "Flight software shall represent commanded, measured, estimated, inferred, unknown and failed states distinctly.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Fault tests shall never turn a transmitted command or animation event into measured release, burn or science confirmation.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-SYS-011",
+      "applies": "A and B",
+      "text": "Flight software shall maintain consistent event time and reset provenance across all retained vehicle handovers.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-20"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Clock discontinuity, rollover and reset tests shall preserve event ordering or mark uncertainty under TBD-20.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-SYS-012",
+      "applies": "A and B",
+      "text": "Mission data products shall preserve raw values, units, source vehicle, configuration, time, calibration version and quality flags. Probe records shall preserve tube, chip and sensor identifiers where applicable, with color results and separate radiation counts.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "End-to-end known-record tests shall verify transport integrity and prevent silent replacement of missing measurements with zero. Trace each periodic packet back to independently sourced photosensor and radiation records.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-SYS-013",
+      "applies": "A and B",
+      "text": "Flight software releases shall have reviewed requirements traceability, unit/integration testing, hardware-in-the-loop testing and controlled release records.",
+      "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Every implemented safety or science-critical requirement shall link to its test and software build; unresolved anomalies require disposition.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-SYS-014",
+      "applies": "A and B",
+      "text": "Engineering analyses shall record inputs, units, source revision, solver version, assumptions and validity limits for each output. Mission software and verification shall use physical time and approved event gates rather than animation or compressed presentation-event durations.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [
+          "S-ORBIT",
+          "S-RELEASE"
+        ],
+        "scope": "This evidence records executable defaults and numerical event timing. Flight verification still needs accepted gates and controlled solver and data provenance.",
+        "status": "partial"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Reproduce website defaults and exports from the source fingerprint; test time/event mappings and distinguish numerical agreement, illustrative playback and physical validation.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-SYS-015",
+      "applies": "A and B",
+      "text": "The integrated system shall define safe/abort responses to failed separation, incomplete burn, missed deployment gates, power deficit and data corruption.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-14"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "An approved fault tree and hardware-in-the-loop campaign shall close TBD-14; timeout duration and fallback behavior shall not be improvised at flight time.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-BIO-001",
+      "applies": "A and B",
+      "text": "The science design shall select and configuration-control its experiment suite before assay integration. The sealed gas/trap assay and incubation/extraction assay shall remain separate alternatives with independently defined conditions. The selected flight procedure shall use the ordered preloaded-tube, regolith, reseal and lab-on-chip gas workflow. Any alternative assay shall retain separate trade status pending approval of an explicit change to that sequence.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-00",
+        "TBD-06"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Record the selected workflow, sample quantity, channels, fluids, controls and detector method under TBD-00 and TBD-06. Review the approved procedure and verify that selected additives, controls and readouts fit the sequence.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-BIO-002",
+      "applies": "A and B",
+      "text": "The selected assay shall include time-zero, reagent/no-soil, matrix, killed and recovery controls capable of distinguishing specified abiotic alternatives. No-soil controls shall remain outside the experiment-tube fill sequence. Any sample-bearing control shall follow its approved independent protocol.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-09"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [
+          "H-LR"
+        ],
+        "status": "partial"
+      },
+      "remaining": "Blinded terrestrial and simulant campaigns shall quantify false detections and recovery under TBD-09; retained radiolabel alone shall not constitute life detection. Inspect the tube manifest and verify that the sample fill cycle preserves control assignments and contents.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-BIO-003",
+      "applies": "A and B",
+      "text": "The selected experiment shall measure and record temperature, pressure, hydration history and relevant water-activity conditions. If the sealed gas/trap option is selected, the controlled reference procedure shall specify no added water, sealed and dark incubation at -10 to 0 degrees C for 1–5 sols. If the incubation/extraction option is selected, it shall specify near-Mars-ambient pressure and proposed 0–5 degrees C incubation, with fluid additions identified by process step.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-06",
+        "TBD-08"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Validate the selected condition envelope, tolerance and sensor capability under TBD-06 and TBD-08. Qualification shall document the selected condition envelope and method-specific limits.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-BIO-004",
+      "applies": "A and B",
+      "text": "The radiotracer experiment shall account for initial and recovered isotope activity in gas, liquid, solid and loss fractions.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-09"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Calibrated recovery and isotope-exchange controls shall close TBD-09; unlabeled nutrients and exchangeable tritium shall be identified.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-BIO-005",
+      "applies": "A and B",
+      "text": "Any tritium/carbon-14 separation claim shall use a calibrated, identifiable response matrix and propagate its uncertainty.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-09"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Mixed-isotope and matrix tests shall demonstrate efficiency and cross-talk limits under TBD-09; photon-burst size alone is not sufficient.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-BIO-006",
+      "applies": "A and B",
+      "text": "The science measurement plan shall predeclare blank thresholds, detection/quantification limits, replicate counts and false-positive/false-negative decision criteria. The measurement plan shall define color-change and radiation-count decisions independently, with each result attributed to its source tube.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-09"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Blind controls and spiked samples shall meet TBD-09 before a detection-performance claim. Verify both decision paths against channel-specific blank and challenge inputs.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-BIO-007",
+      "applies": "A and B",
+      "text": "The selected science workflow shall reconcile sample handling, incubation duration, detector, valve and heater loads and data-return reserve to the vehicle resource budget before selection. A 1–5-sol gas/trap procedure shall not be credited within the 72-hour testing timeline for either configuration unless an approved revised procedure or resource allocation demonstrates closure. The workflow shall support periodic color and radiation reporting after experiment start for the duration of usable battery life.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-07"
+      ],
+      "simulation": {
+        "checks": [
+          "S-ASSAY-TIME"
+        ],
+        "scope": "The current lifetime screen checks the one-sol and five-sol endpoints independently for each configuration. It does not establish assay or energy closure.",
+        "status": "shortfall"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Test the selected end-to-end schedule and measured energy profile under TBD-07; record any changed incubation endpoint and its scientific validity. Do not substitute compressed playback duration for physical assay duration. Verify the cadence, energy and stored record capacity using physical time through measured cutoff.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-BIO-008",
+      "applies": "A and B",
+      "text": "The probe shall return measurements and qualified analysis products rather than an unqualified autonomous life/no-life verdict.",
+      "verification": "Inspection + analysis + test",
+      "closure": [],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Review packet schema and classification logic; negative measurements shall retain environmental and sensitivity limitations.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-BIO-009",
+      "applies": "A and B",
+      "text": "The payload shall define containment, cleanliness and carryover limits for all selected reagents and sample-contacting materials.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-06"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [
+          "H-PP"
+        ],
+        "status": "partial"
+      },
+      "remaining": "Contamination budget, compatibility and cross-channel tests shall close TBD-06 before experiment integration.",
+      "freyaVerified": false
+    },
+    {
+      "id": "FR-BIO-010",
+      "applies": "A and B",
+      "text": "Any oxidant-screen experiment shall identify the product/selectivity controls needed to distinguish molecular oxygen, peroxide and superoxide interpretations.",
+      "verification": "Inspection + analysis + test",
+      "closure": [
+        "TBD-09"
+      ],
+      "simulation": {
+        "checks": [],
+        "scope": "The reviewed baseline has no numerical check that addresses this acceptance requirement.",
+        "status": "none"
+      },
+      "heritage": {
+        "sources": [],
+        "status": "none"
+      },
+      "remaining": "Interferent and positive/negative-control tests shall close TBD-09; a nonspecific color or fluorescence change shall not uniquely identify a species.",
+      "freyaVerified": false
+    }
+  ],
+  "provenance": {
+    "modelSha256": {
+      "src/flight-model.mjs": "616448bb57f15de4bd454c4cae037f90bf83e1afd25408c6d993e083d6be8000",
+      "src/revision51-model.mjs": "014ba47af72cb70c1152ccb57a19856d4744a8601cbdde40ac6f72f10f8d8126",
+      "src/mission-telemetry.mjs": "bbaefcf9b321169e5b90034299799a99a1d49db569852626357fecabd9ab7a51",
+      "src/entry-design-model.mjs": "e256dceafa07196def473383a4686dad12a0f0212538c6962994ec757d874454",
+      "src/science-review.mjs": "867e3630fb759b4d2dfe541c963880e26f85593aabea99002ef20de112b8fd3e",
+      "data/requirements/current-specification.json": "25a6db119972eb6b8676a5331ac703d95f915ee4006a0f9de165aae3f6c60a14",
+      "data/requirements/default-baseline.json": "2a0bf61a49a8cbe3ba79cde0601b7c6ef49953b1119995433814d4e1969bc755"
+    },
+    "reproduce": "node scripts/build-requirement-evidence.mjs"
+  },
+  "counts": {
+    "total": 143,
+    "simulationSupport": 30,
+    "simulationShortfall": 4,
+    "flightHeritage": 15,
+    "negativeHeritage": 2,
+    "fullyVerified": 0
+  }
+}

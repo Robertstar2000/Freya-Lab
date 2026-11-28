@@ -1,0 +1,847 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Box,
+  Camera,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Download,
+  Eye,
+  FileText,
+  Layers,
+  Loader2,
+  RotateCcw,
+  XCircle,
+} from 'lucide-react';
+import { useFreya } from '../context/FreyaContext';
+import { generateLiveScadSource, type ScadExportTarget } from '../physics/scadModel';
+import type { ProbeKinematicState, ScadViewMode } from '../types/freya';
+import {
+  buildReentryGates,
+  computeLiveReentryMetrics,
+  renderScadBlueprintToCanvas,
+  type BlueprintOverlayFlags,
+} from '../utils/scadBlueprintRenderer';
+import {
+  downloadMultiPartStl,
+  exportAllScadToPdf,
+  getMultiPartStlSummary,
+} from '../utils/scadExporters';
+import { getCotsItemsForView, subscribeCotsImages } from '../utils/cotsPwbAssets';
+
+const VIEW_MODES: { id: ScadViewMode; label: string; group: 'assembly' | 'detail' | 'mission' }[] = [
+  { id: 'section', label: 'Capsule Section (3-View)', group: 'assembly' },
+  { id: 'exploded', label: 'Exploded Stack (3-View)', group: 'assembly' },
+  { id: 'assembled', label: 'Outer Envelope (3-View)', group: 'assembly' },
+  { id: 'carrier', label: 'Carrier Bay (3-View)', group: 'assembly' },
+  { id: 'probe', label: 'Probe Rev C Kinematics', group: 'assembly' },
+  { id: 'reentry_module', label: 'Reentry Mod Tri-Truss (3-View)', group: 'detail' },
+  { id: 'carrier_release', label: 'Carrier & Release (3-View)', group: 'detail' },
+  { id: 'probe_mech', label: 'Probe Mechanisms Detail', group: 'detail' },
+  { id: 'loc_chip', label: 'Lab-on-Chip 30×12 mm', group: 'detail' },
+  { id: 'reentry2d', label: 'Orbital Reentry 2D', group: 'mission' },
+];
+
+const PROBE_STATES: { id: ProbeKinematicState; label: string; desc: string }[] = [
+  { id: 'stowed', label: 'Stowed', desc: 'Anchor pins retracted; shortened 252 mm auger locked flush at nose PTFE dust-wiper seal' },
+  { id: 'anchored', label: 'Anchored', desc: '3× 120° radial spring-loaded barbed pins deployed into regolith at z = 49 mm' },
+  { id: 'full_depth', label: 'Full Depth', desc: '10 mm helical auger extended 50 mm below nose; spline hub engaged 16.0 mm (>= 8 mm, SCAD-08)' },
+  { id: 'transfer', label: 'Transfer', desc: 'Auger retracted +20 mm to scraper station (z = 167 mm); top at z = 272 mm clears drogue bay floor (z = 278 mm) by +6 mm' },
+  { id: 'sealed', label: 'Sealed', desc: '7-tube carousel indexed, top & bottom silicone sealing plungers closed for SiPM assay' },
+];
+
+export const ScadGeometrySection: React.FC = () => {
+  const { state, sim, updateScad, updateMission, updateFlight, resetBaseline } = useFreya();
+  const [viewMode, setViewMode] = useState<ScadViewMode>('section');
+  const [codeTarget, setCodeTarget] = useState<ScadExportTarget>('capsule');
+  const [copied, setCopied] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportingStl, setExportingStl] = useState(false);
+  const [showStlManifest, setShowStlManifest] = useState(false);
+  const [canvasTick, setCanvasTick] = useState(0);
+  const [overlays, setOverlays] = useState<BlueprintOverlayFlags>({
+    formulas: true,
+    comments: true,
+    massAndN2: true,
+  });
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const derived = sim.scadDerived;
+  const { scad, configKey, mission: m, flight: f } = state;
+  const passCount = derived.assertions.filter((a) => a.passed).length;
+  const isReentry2d = viewMode === 'reentry2d';
+  const isTallSheet = viewMode !== 'probe';
+
+  const handleSelectView = (nextView: ScadViewMode) => {
+    setViewMode(nextView);
+    if (nextView === 'reentry2d') setCodeTarget('reentry2d');
+    else if (nextView === 'reentry_module') setCodeTarget('reentry_module');
+    else if (nextView === 'carrier_release') setCodeTarget('carrier_release');
+    else if (nextView === 'probe_mech') setCodeTarget('probe_mech');
+    else if (nextView === 'loc_chip') setCodeTarget('loc_chip');
+    else if (nextView === 'probe') setCodeTarget('probe');
+    else setCodeTarget('capsule');
+  };
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      setCanvasTick((t) => t + 1);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    return subscribeCotsImages(() => {
+      setCanvasTick((t) => t + 1);
+    });
+  }, []);
+
+  const activeCotsItems = useMemo(
+    () => getCotsItemsForView(viewMode, configKey),
+    [viewMode, configKey]
+  );
+
+  const liveSource = useMemo(
+    () => generateLiveScadSource(state, derived, codeTarget, sim),
+    [state, derived, codeTarget, sim]
+  );
+
+  const liveMetrics = useMemo(() => computeLiveReentryMetrics(state, sim), [state, sim]);
+  const reentryGates = useMemo(() => buildReentryGates(state, sim), [state, sim]);
+  const stlSummary = useMemo(() => getMultiPartStlSummary(state, sim), [state, sim]);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(liveSource);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const handleDownloadScad = () => {
+    const fileMap: Record<ScadExportTarget, string> = {
+      capsule: configKey === 'A' ? 'freya-aeroshell.scad' : 'freya-configuration-b.scad',
+      probe: 'freya-probe.scad',
+      reentry_module: 'freya-reentry-module-detail.scad',
+      carrier_release: 'freya-carrier-release-detail.scad',
+      probe_mech: 'freya-probe-mechanisms-detail.scad',
+      loc_chip: 'freya-loc-chip.scad',
+      reentry2d: 'freya-orbital-reentry-2d.scad',
+    };
+    const blob = new Blob([liveSource], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileMap[codeTarget];
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadPng = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `freya-config-${configKey.toLowerCase()}-${viewMode}-blueprint.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  const handleDownloadAllPdf = async () => {
+    if (exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      await exportAllScadToPdf(state, sim, overlays);
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
+  const handleDownloadMultiPartStl = () => {
+    if (exportingStl) return;
+    setExportingStl(true);
+    setTimeout(() => {
+      try {
+        downloadMultiPartStl(state, sim);
+      } finally {
+        setExportingStl(false);
+      }
+    }, 20);
+  };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Strict 1:1 CSS-pixel-to-backing-pixel aspect ratio (ZERO horizontal or vertical stretching!)
+    const w = rect.width;
+    const h = rect.height;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+    renderScadBlueprintToCanvas(ctx, w, h, viewMode, state, sim, overlays);
+  }, [viewMode, state, sim, overlays, isTallSheet, canvasTick]);
+
+  const scadTabs: { id: ScadExportTarget; label: string }[] = [
+    { id: 'capsule', label: configKey === 'A' ? 'freya-aeroshell.scad' : 'freya-configuration-b.scad' },
+    { id: 'probe', label: 'freya-probe.scad' },
+    { id: 'reentry_module', label: 'freya-reentry-module-detail.scad' },
+    { id: 'carrier_release', label: 'freya-carrier-release-detail.scad' },
+    { id: 'probe_mech', label: 'freya-probe-mechanisms-detail.scad' },
+    { id: 'loc_chip', label: 'freya-loc-chip.scad' },
+    { id: 'reentry2d', label: 'freya-orbital-reentry-2d.scad' },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <div>
+          <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-slate-500">
+            Parametric OpenSCAD Geometry, Expanded ASME Dimensions, Multi-Page PDF & 200 mm STL Kit
+          </div>
+          <h2 className="mt-1 text-xl font-semibold text-slate-900">
+            FREYA Config {configKey} Full-Width Engineering Drawings, Sub-Assembly Details & Reentry 2D
+          </h2>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <span className={derived.allPassed ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-semibold'}>
+            {derived.allPassed ? '✓' : '✕'} {passCount}/{derived.assertions.length} SCAD
+          </span>
+          <span className="text-slate-300">|</span>
+          <span className="text-slate-700">
+            Stack {stlSummary.totalStackHeightMm.toFixed(0)} mm → 200 mm (1:{stlSummary.scaleRatioInv.toFixed(2)})
+          </span>
+          <button
+            onClick={handleDownloadAllPdf}
+            disabled={exportingPdf}
+            className="inline-flex items-center gap-1.5 bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+            title={`Download all 10 CAD blueprints + Master Dimensions + ${derived.assertions.length} Assertions + 8-Gate Reentry Formulas as a Landscape A4 PDF`}
+          >
+            {exportingPdf ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
+            {exportingPdf ? 'Building PDF…' : 'Download All SCAD (.pdf)'}
+          </button>
+          <button
+            onClick={handleDownloadMultiPartStl}
+            disabled={exportingStl}
+            className="inline-flex items-center gap-1.5 bg-orange-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-orange-700 disabled:opacity-60"
+            title="Download 1 each of all 17 unique FREYA parts in one multi-solid .stl scaled uniformly so Heat Shield Apex to Reentry Bell Exit = 200.0 mm"
+          >
+            {exportingStl ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Box className="h-3.5 w-3.5" />}
+            {exportingStl ? 'Meshing STL…' : 'Download Multi-Part Kit (.stl · 200mm)'}
+          </button>
+          <button
+            onClick={resetBaseline}
+            className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1.5 text-slate-700 hover:bg-slate-50"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset
+          </button>
+        </div>
+      </div>
+
+      {/* Enlarged Full-Width CAD Viewport (All 10 Blueprint Sheets) */}
+      <div className="flex flex-col border border-slate-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2">
+          <div className="flex flex-wrap items-center gap-1">
+            {VIEW_MODES.map((vm) => (
+              <button
+                key={vm.id}
+                onClick={() => handleSelectView(vm.id)}
+                className={`px-2.5 py-1 text-xs font-medium transition-colors ${
+                  viewMode === vm.id
+                    ? vm.group === 'mission'
+                      ? 'bg-orange-600 text-white'
+                      : vm.group === 'detail'
+                        ? 'bg-sky-700 text-white'
+                        : 'bg-slate-900 text-white'
+                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                {vm.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {viewMode === 'exploded' && (
+              <label className="flex items-center gap-2 text-[11px] font-mono text-slate-600">
+                Gap {scad.explosionGapMm} mm
+                <input
+                  type="range"
+                  min={0}
+                  max={220}
+                  step={10}
+                  value={scad.explosionGapMm}
+                  onChange={(e) => updateScad({ explosionGapMm: Number(e.target.value) })}
+                  className="w-24 accent-orange-600"
+                />
+              </label>
+            )}
+
+            {isReentry2d && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+                <span className="inline-flex items-center gap-1 text-slate-500 mr-1">
+                  <Eye className="h-3.5 w-3.5" /> Layers:
+                </span>
+                {(
+                  [
+                    ['formulas', 'Formulas'],
+                    ['comments', 'Comments'],
+                    ['massAndN2', 'Mass & N₂'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    onClick={() => setOverlays((prev) => ({ ...prev, [key]: !prev[key] }))}
+                    className={`px-2 py-0.5 border text-[11px] transition-colors ${
+                      overlays[key]
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                    }`}
+                  >
+                    {overlays[key] ? '✓ ' : ''}
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <button
+              onClick={handleDownloadPng}
+              className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-mono text-slate-700 hover:bg-slate-100"
+            >
+              <Camera className="h-3.5 w-3.5" />
+              PNG Sheet
+            </button>
+          </div>
+        </div>
+
+        <div className="w-full overflow-x-auto bg-[#08101c]">
+          <div
+            ref={containerRef}
+            className={`relative min-w-[980px] w-full bg-[#08101c] ${isTallSheet ? 'h-[690px]' : 'h-[640px]'}`}
+          >
+            <canvas ref={canvasRef} className="h-full w-full block" />
+          </div>
+        </div>
+
+        {/* View-Relevant COTS Bare-PWB Electronics & Semi-COTS Fabricated Hardware Strip */}
+        <div className="border-t border-slate-200 bg-slate-950 px-3 py-3">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.12em] text-emerald-400">
+              View-Relevant Hardware ({VIEW_MODES.find((v) => v.id === viewMode)?.label} · Config {configKey}) — Bare FR-4 PWBs &amp; Semi-COTS Fabricated Assemblies
+            </div>
+            <div className="text-[11px] font-mono text-slate-400">
+              Showing only the {activeCotsItems.length} assemblies installed in this drawing · Embedded in sheet &amp; PDF export
+            </div>
+          </div>
+          <div
+            className={`grid grid-cols-1 gap-2.5 sm:grid-cols-2 ${
+              activeCotsItems.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'
+            }`}
+          >
+            {activeCotsItems.map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-col border border-emerald-500/45 bg-slate-900/95"
+              >
+                <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-slate-800 bg-slate-950">
+                  <img
+                    src={item.imageUrl}
+                    alt={item.fullTitle}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover"
+                  />
+                  <span
+                    className={`absolute left-1.5 top-1.5 px-1.5 py-0.5 font-mono text-[9.5px] font-bold tracking-wider ${
+                      item.category === 'SEMI-COTS FAB'
+                        ? 'bg-orange-950/90 text-orange-300 border border-orange-500/40'
+                        : 'bg-emerald-950/90 text-emerald-300 border border-emerald-500/40'
+                    }`}
+                  >
+                    {item.category}
+                  </span>
+                  <span
+                    className="absolute right-1.5 top-1.5 bg-slate-950/90 px-1.5 py-0.5 font-mono text-[10px] font-semibold"
+                    style={{ color: item.accent }}
+                  >
+                    {item.massG >= 1000 ? `${(item.massG / 1000).toFixed(2)} kg` : `${item.massG} g`} · {item.dimsMm}
+                  </span>
+                </div>
+                <div className="p-2 space-y-1">
+                  <div className="font-mono text-[11px] font-bold text-slate-100 leading-tight">
+                    {item.shortTitle}
+                  </div>
+                  <div className="font-mono text-[10px] text-sky-300 leading-snug">
+                    {item.originPart}
+                  </div>
+                  <div className="text-[10px] text-slate-300 leading-snug">
+                    <span className="font-mono text-emerald-400">
+                      {item.category === 'SEMI-COTS FAB' ? 'Spec:' : 'PWB:'}
+                    </span>{' '}
+                    {item.pwbSpec}
+                  </div>
+                  <div className="text-[10px] text-slate-400 leading-snug">
+                    <span className="font-mono text-amber-300">Mount:</span> {item.mountingSpec}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {(viewMode === 'probe' || viewMode === 'probe_mech') && (
+          <div className="border-t border-slate-200 bg-slate-50 p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1">
+                {PROBE_STATES.map((ps) => (
+                  <button
+                    key={ps.id}
+                    onClick={() => updateScad({ probeKinematicState: ps.id })}
+                    className={`px-2.5 py-1 text-xs font-mono ${
+                      scad.probeKinematicState === ps.id
+                        ? 'bg-orange-600 text-white'
+                        : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {ps.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 text-xs font-mono text-slate-700">
+                <span>Carousel Vial:</span>
+                {[0, 1, 2, 3, 4, 5, 6].map((idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => updateScad({ carouselIndex: idx })}
+                    className={`h-6 w-6 text-[11px] border ${
+                      scad.carouselIndex === idx
+                        ? 'bg-emerald-700 text-white border-emerald-700'
+                        : 'bg-white text-slate-700 border-slate-300'
+                    }`}
+                  >
+                    {idx + 1}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="text-xs text-slate-600">
+              {PROBE_STATES.find((p) => p.id === scad.probeKinematicState)?.desc}
+            </p>
+          </div>
+        )}
+
+        {viewMode === 'loc_chip' && (
+          <div className="border-t border-slate-200 bg-slate-50 p-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-mono text-slate-600 mr-1">Appendix A view_mode:</span>
+              {(['assembled', 'exploded', 'base'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => updateScad({ locViewMode: mode })}
+                  className={`px-2.5 py-1 text-xs font-mono ${
+                    (scad.locViewMode ?? 'exploded') === mode
+                      ? 'bg-sky-700 text-white'
+                      : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-slate-600 font-mono">
+              5 modules/probe (35 g = 1.75%) · 30×12×9.2 mm clamped · 5× Digital Scintillator + Ti SiPM Clamps · 15 opt ch · 355 mW active
+            </p>
+          </div>
+        )}
+
+        {isReentry2d && (
+          <div className="border-t border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-slate-900">
+                Orbital Reentry 2D Drawing — Gate-by-Gate Engineering Comments & Live Formulas (Config {configKey})
+              </h3>
+              <span className="text-[11px] font-mono text-slate-600">
+                All values live-computed from RK4 orbit/entry, Sutton-Graves + Tauber-Sutton soak, Poncelet soil & Electra UHF
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {reentryGates.map((g) => (
+                <div key={g.gate} className="border border-slate-200 bg-white p-3 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-mono font-bold text-slate-900">
+                      {g.gate} · {g.title}
+                    </span>
+                    <span className="font-mono text-[11px] text-orange-700">{g.req}</span>
+                  </div>
+                  <div className="bg-slate-950 px-2.5 py-1.5 font-mono text-[11px] text-amber-300 overflow-x-auto">
+                    {g.formula}
+                  </div>
+                  <div className="font-mono text-[11px] text-emerald-800 bg-emerald-50/70 border border-emerald-200/70 px-2.5 py-1 tabular-nums">
+                    Live: {g.live}
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">{g.comment}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 3D Print Scale & Multi-Part STL Kit Strip */}
+      <div className="border border-slate-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 px-4 py-3 border-b border-slate-200">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+              <Box className="h-4 w-4 text-orange-600" />
+              200 mm Uniform-Scale Multi-Part STL Kit ({stlSummary.partCount} Unique Parts)
+            </span>
+            <span className="font-mono text-slate-600 tabular-nums">
+              Heat Shield Apex → Reentry Bell Exit: <strong>{stlSummary.totalStackHeightMm.toFixed(1)} mm</strong> →{' '}
+              <strong className="text-orange-700">200.00 mm</strong> (Scale <strong>1 : {stlSummary.scaleRatioInv.toFixed(3)}</strong> · ×{stlSummary.scaleFactor.toFixed(4)})
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowStlManifest((v) => !v)}
+              className="inline-flex items-center gap-1 border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-mono text-slate-700 hover:bg-slate-100"
+            >
+              {showStlManifest ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              {showStlManifest ? 'Hide 17-Part Dimensions' : 'Inspect 17-Part Dimensions'}
+            </button>
+            <button
+              onClick={handleDownloadMultiPartStl}
+              disabled={exportingStl}
+              className="inline-flex items-center gap-1.5 bg-orange-600 px-2.5 py-1 text-[11px] font-mono font-medium text-white hover:bg-orange-700 disabled:opacity-60"
+            >
+              <Download className="h-3.5 w-3.5" />
+              .stl Kit (200mm)
+            </button>
+          </div>
+        </div>
+
+        {showStlManifest && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50/70 font-mono text-[11px] uppercase text-slate-500">
+                <tr>
+                  <th className="px-3 py-2">#</th>
+                  <th className="px-3 py-2">STL Solid Name</th>
+                  <th className="px-3 py-2">Component</th>
+                  <th className="px-3 py-2">Sub-Assembly</th>
+                  <th className="px-3 py-2 text-center">In Vehicle</th>
+                  <th className="px-3 py-2 text-right">1:1 Flight (X × Y × Z mm)</th>
+                  <th className="px-3 py-2 text-right">200 mm STL Print (X × Y × Z mm)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {stlSummary.parts.map((p) => (
+                  <tr key={p.solidName} className="hover:bg-slate-50/70">
+                    <td className="px-3 py-1.5 font-mono text-slate-500">{String(p.index).padStart(2, '0')}</td>
+                    <td className="px-3 py-1.5 font-mono text-[11px] text-slate-800">{p.solidName}</td>
+                    <td className="px-3 py-1.5 font-medium text-slate-900">{p.label}</td>
+                    <td className="px-3 py-1.5 font-mono text-[11px] text-slate-600">{p.category}</td>
+                    <td className="px-3 py-1.5 text-center font-mono text-slate-700">{p.quantityInVehicle}× (1× in kit)</td>
+                    <td className="px-3 py-1.5 text-right font-mono tabular-nums text-slate-700">
+                      {p.realDimsMm[0].toFixed(1)} × {p.realDimsMm[1].toFixed(1)} × {p.realDimsMm[2].toFixed(1)}
+                    </td>
+                    <td className="px-3 py-1.5 text-right font-mono font-semibold tabular-nums text-orange-700">
+                      {p.scaledDimsMm[0].toFixed(2)} × {p.scaledDimsMm[1].toFixed(2)} × {p.scaledDimsMm[2].toFixed(2)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Horizontal 4-Column Coupled CAD Dimensions Strip */}
+      <div className="border border-slate-200 bg-white p-4 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+          <div className="flex items-center gap-2">
+            <Layers className="h-4 w-4 text-orange-600" />
+            <h3 className="text-sm font-semibold text-slate-900">Active Coupled CAD Dimensions</h3>
+          </div>
+          <span className="text-[11px] font-mono text-slate-500">
+            Every slider updates all 9 CAD drawings, PDF package, 200 mm STL kit, assertions & OpenSCAD exports live
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <div className="flex justify-between font-mono text-slate-700">
+              <span>Capsule Diameter (0.75D H)</span>
+              <span className="font-semibold tabular-nums">{(m.diameterM * 1000).toFixed(0)} mm</span>
+            </div>
+            <input
+              type="range"
+              min={0.65}
+              max={1.4}
+              step={0.05}
+              value={m.diameterM}
+              onChange={(e) => updateMission({ diameterM: Number(e.target.value) })}
+              className="w-full accent-orange-600"
+            />
+          </div>
+
+          <div>
+            <div className="flex justify-between font-mono text-slate-700">
+              <span>SLA-561V TPS Axial Thickness</span>
+              <span className="font-semibold tabular-nums">{(f.tpsThicknessM * 1000).toFixed(0)} mm</span>
+            </div>
+            <input
+              type="range"
+              min={15}
+              max={60}
+              step={1}
+              value={Math.round(f.tpsThicknessM * 1000)}
+              onChange={(e) => updateFlight({ tpsThicknessM: Number(e.target.value) / 1000 })}
+              className="w-full accent-orange-600"
+            />
+          </div>
+
+          <div>
+            <div className="flex justify-between font-mono text-slate-700">
+              <span>Carrier Outer Radius</span>
+              <span className="font-semibold tabular-nums">{scad.carrierRadiusMm} mm</span>
+            </div>
+            <input
+              type="range"
+              min={170}
+              max={320}
+              step={2}
+              value={scad.carrierRadiusMm}
+              onChange={(e) => updateScad({ carrierRadiusMm: Number(e.target.value) })}
+              className="w-full accent-orange-600"
+            />
+          </div>
+
+          <div>
+            <div className="flex justify-between font-mono text-slate-700">
+              <span>Probe Pocket Pitch Radius</span>
+              <span className="font-semibold tabular-nums">{scad.pocketPitchRadiusMm} mm</span>
+            </div>
+            <input
+              type="range"
+              min={110}
+              max={210}
+              step={1}
+              value={scad.pocketPitchRadiusMm}
+              onChange={(e) => updateScad({ pocketPitchRadiusMm: Number(e.target.value) })}
+              className="w-full accent-orange-600"
+            />
+          </div>
+
+          <div>
+            <div className="flex justify-between font-mono text-slate-700">
+              <span>Carrier Pocket Depth</span>
+              <span className="font-semibold tabular-nums">{scad.pocketDepthMm} mm</span>
+            </div>
+            <input
+              type="range"
+              min={230}
+              max={340}
+              step={2}
+              value={scad.pocketDepthMm}
+              onChange={(e) => updateScad({ pocketDepthMm: Number(e.target.value) })}
+              className="w-full accent-orange-600"
+            />
+          </div>
+
+          <div>
+            <div className="flex justify-between font-mono text-slate-700">
+              <span>Probe Lower CFRP Diameter</span>
+              <span className="font-semibold tabular-nums">{scad.probeLowerDiameterMm} mm</span>
+            </div>
+            <input
+              type="range"
+              min={56}
+              max={80}
+              step={1}
+              value={scad.probeLowerDiameterMm}
+              onChange={(e) => updateScad({ probeLowerDiameterMm: Number(e.target.value) })}
+              className="w-full accent-orange-600"
+            />
+          </div>
+
+          <div>
+            <div className="flex justify-between font-mono text-slate-700">
+              <span>Probe Lower Barrel Length</span>
+              <span className="font-semibold tabular-nums">{scad.probeLowerLengthMm} mm</span>
+            </div>
+            <input
+              type="range"
+              min={180}
+              max={230}
+              step={5}
+              value={scad.probeLowerLengthMm}
+              onChange={(e) => updateScad({ probeLowerLengthMm: Number(e.target.value) })}
+              className="w-full accent-orange-600"
+            />
+          </div>
+
+          <div>
+            <div className="flex justify-between font-mono text-slate-700">
+              <span>Auger Axial Stroke</span>
+              <span className="font-semibold tabular-nums">{scad.augerStrokeMm} mm</span>
+            </div>
+            <input
+              type="range"
+              min={30}
+              max={58}
+              step={2}
+              value={scad.augerStrokeMm}
+              onChange={(e) => updateScad({ augerStrokeMm: Number(e.target.value) })}
+              className="w-full accent-orange-600"
+            />
+          </div>
+        </div>
+
+        <div className="border border-slate-200 bg-slate-50 p-3 text-xs font-mono grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <div className="flex justify-between sm:flex-col text-slate-800">
+            <span className="text-[10px] uppercase tracking-wider text-slate-500">Full Axial Stack (Shield → Bell)</span>
+            <span className="font-semibold tabular-nums">
+              {stlSummary.totalStackHeightMm.toFixed(1)} mm (200mm @ 1:{stlSummary.scaleRatioInv.toFixed(2)})
+            </span>
+          </div>
+          <div className="flex justify-between sm:flex-col text-slate-800">
+            <span className="text-[10px] uppercase tracking-wider text-slate-500">N₂ COPV (Needed + 20% + Heel)</span>
+            <span className="font-semibold tabular-nums">
+              {liveMetrics.n2TotalG.toFixed(2)} g · {sim.gas.effectiveTankLitres.toFixed(4)} L
+            </span>
+          </div>
+          <div className="flex justify-between sm:flex-col text-slate-800">
+            <span className="text-[10px] uppercase tracking-wider text-slate-500">Each Tank Outer Ø × L (2×)</span>
+            <span className="font-semibold tabular-nums">
+              Ø{derived.n2TankOuterDiameterMm.toFixed(1)} × {derived.n2TankLengthMm.toFixed(1)} mm
+            </span>
+          </div>
+          <div className="flex justify-between sm:flex-col text-slate-800">
+            <span className="text-[10px] uppercase tracking-wider text-slate-500">Wide Pancake Mortar (Full Cover)</span>
+            <span className="font-semibold tabular-nums">
+              Ø{derived.mortarOuterDiameterMm} × {derived.mortarHeightMm} mm ({derived.mortarVolumeL.toFixed(1)} L)
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* OpenSCAD Assertions Verification Table */}
+      <div className="border border-slate-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+          <h3 className="text-sm font-semibold text-slate-900">
+            Live OpenSCAD Geometric Assertions ({derived.assertions.length} Hard Clearances Tied to SRS)
+          </h3>
+          <span className="text-xs font-mono text-slate-600">
+            Evaluated live against {configKey === 'A' ? 'freya-aeroshell.scad' : 'freya-configuration-b.scad'} & freya-probe.scad
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-slate-200 bg-slate-50/70 font-mono text-[11px] uppercase text-slate-500">
+              <tr>
+                <th className="px-3 py-2">ID</th>
+                <th className="px-3 py-2">SRS Req</th>
+                <th className="px-3 py-2">Geometric Check & OpenSCAD Expression</th>
+                <th className="px-3 py-2">Measured</th>
+                <th className="px-3 py-2">Limit</th>
+                <th className="px-3 py-2 text-right">Margin</th>
+                <th className="px-3 py-2">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {derived.assertions.map((a) => (
+                <tr key={a.id} className="hover:bg-slate-50/70">
+                  <td className="px-3 py-2 font-mono font-semibold text-slate-800">{a.id}</td>
+                  <td className="px-3 py-2 font-mono text-orange-700">{a.requirementId}</td>
+                  <td className="px-3 py-2">
+                    <div className="font-medium text-slate-900">{a.label}</div>
+                    <div className="font-mono text-[11px] text-slate-500">{a.expression}</div>
+                  </td>
+                  <td className="px-3 py-2 font-mono tabular-nums text-slate-800">{a.measuredText}</td>
+                  <td className="px-3 py-2 font-mono tabular-nums text-slate-600">{a.limitText}</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-800">
+                    {a.marginMm >= 0 ? '+' : ''}
+                    {a.marginMm.toFixed(1)} mm
+                  </td>
+                  <td className="px-3 py-2 font-mono font-semibold">
+                    {a.passed ? (
+                      <span className="inline-flex items-center gap-1 text-emerald-700">
+                        <CheckCircle2 className="h-3.5 w-3.5" /> PASS
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-rose-700">
+                        <XCircle className="h-3.5 w-3.5" /> FAIL
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Live Parameterized .scad Code Export (6 Synchronized Files) */}
+      <div className="border border-slate-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {scadTabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setCodeTarget(tab.id)}
+                className={`px-2.5 py-1 text-[11px] font-mono ${
+                  codeTarget === tab.id
+                    ? tab.id === 'reentry2d'
+                      ? 'bg-orange-600 text-white'
+                      : 'bg-slate-900 text-white'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleCopy}
+              className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-100"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              {copied ? 'Copied' : 'Copy SCAD'}
+            </button>
+            <button
+              onClick={handleDownloadScad}
+              className="inline-flex items-center gap-1.5 bg-slate-900 px-2.5 py-1 text-xs text-white hover:bg-slate-800"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Download .scad
+            </button>
+          </div>
+        </div>
+        <pre className="max-h-80 overflow-auto bg-[#0b1220] p-4 font-mono text-[11px] leading-relaxed text-slate-200">
+          {liveSource}
+        </pre>
+      </div>
+    </div>
+  );
+};
