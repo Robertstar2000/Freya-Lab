@@ -81,13 +81,13 @@ export function computeRightSizedNitrogen(
 /**
  * Compute physics-derived & bottom-up hardware Minimum-Mass Reallocation Budget
  * compared directly against the FREYA SRS Target Allocation:
- * - Incorporates actual hardware architecture:
- *   1. Unenclosed bare FR-4 PWB COTS avionics on M2.5 Ti standoffs (zero heavy metal boxes)
- *   2. Equilateral triangular 3-square open space-frame Reentry Module + 180°-opposed N2 COPVs
- *   3. Short, wide 70 mm tall thin-wall pancake DGB parachute mortar (full top-cover bore width)
- *   4. Working SMA pin-puller bellcrank probe release latches & 2× spring-straight rabbit-ear piano-wire antennas
- *   5. 5× Lab-on-Chip modules with integrated per-module Digital Scintillator Counter & Ti SiPM Clamps (35 g total),
- *      eliminating the separate bulky standalone SiPM detector block
+ * - Incorporates actual 100% 3D-Printed Continuous Carbon-Fiber (CF-PEEK) interior architecture (ZERO interior metals):
+ *   1. Monolithic 1-piece 3D-printed CF filament space-frame Aeroshell Avionics & Heat-Shield Deck w/ honeycombed cone & recessed carrier depression (<= 35 mm to TPS)
+ *   2. Unenclosed bare FR-4 PWB COTS avionics on flat outer deck mounting pads & 3D-printed CF-PEEK cutout rails/cradles
+ *   3. Equilateral triangular 3-square open space-frame Reentry Module + 180°-opposed N2 COPVs
+ *   4. Carrier-OD Integrated-Top 3D-printed CF-PEEK pancake DGB parachute mortar (small top-side ring flange + 3× female REM latch fittings)
+ *   5. 3D-printed CF-PEEK cutout release mechanisms (both probe carrier & aeroshell interior) + 2× spring-straight rabbit-ear antennas
+ *   6. 5× Lab-on-Chip modules with per-module Digital Scintillator Counter & 3D-printed CF-PEEK SiPM Clamps w/ cutouts (30.25 g total)
  * - Retains uniform 20% Mass Growth Allowance (MGA) on EVERY subsystem and probe element
  * - Compares every reallocated subsystem & probe element line-by-line against Target Allocation
  */
@@ -114,7 +114,8 @@ export function computeCoupledMassBudget(params: {
           tps: 2.0,
           prop: 2.3, // 2.500 kg propulsion split: 2.300 retro + 0.200 N2
           n2: 0.2,
-          aeroshell: 3.0,
+          aeroshell: 2.65, // 3.000 kg aeroshell envelope split: 2.65 shell/cover/deck + 0.35 3D-CF mating ring
+          matingRing: 0.35,
           carrier: 1.5,
           chute: 1.2,
           avionics: 2.4, // 1.7 GNC/Power + 0.7 Comms/Harness
@@ -125,7 +126,8 @@ export function computeCoupledMassBudget(params: {
           tps: 6.5,
           prop: 6.8,
           n2: 0.45,
-          aeroshell: 7.25,
+          aeroshell: 6.55, // 7.250 kg aeroshell envelope split: 6.55 shell/cover/deck + 0.70 3D-CF mating ring
+          matingRing: 0.70,
           carrier: 3.75,
           chute: 3.0,
           avionics: 4.75,
@@ -137,6 +139,7 @@ export function computeCoupledMassBudget(params: {
     targets.prop +
     targets.n2 +
     targets.aeroshell +
+    targets.matingRing +
     targets.carrier +
     targets.chute +
     targets.avionics;
@@ -147,7 +150,6 @@ export function computeCoupledMassBudget(params: {
   const tpsAllocKg = tpsCbeKg * (1 + M);
 
   // 2. De-orbit Propellant (Tsiolkovsky CBE) + Open Triangular 3-Square Space-Frame REM & Motor Dry CBE
-  // Open tri-truss tubular frame + struts saves mass vs closed cylindrical shell: 0.54 kg dry (A) / 1.85 kg dry (B)
   const motorDryCbeKg = configKey === 'A' ? 0.54 : 1.85;
   const propCbeKg = nominalPropKg + motorDryCbeKg;
   const propAllocKg = propCbeKg * (1 + M);
@@ -157,33 +159,45 @@ export function computeCoupledMassBudget(params: {
   const n2CbeKg = rightSizedN2.rawManeuverKg + rightSizedN2.residualHeelKg + copvHardwareCbeKg;
   const n2AllocKg = rightSizedN2.totalRequiredKg + copvHardwareCbeKg * (1 + M);
 
-  // 4. Aeroshell Backshell, Top Cover & Lightened Honeycomb Deck (0.7 mm thin-ply CFRP sandwich from SCAD area)
-  const arealShellKgM2 = configKey === 'A' ? 1.12 : 1.78;
-  const deckAreaM2 = Math.PI * (0.92 * (scadDerived.radiusMm / 1000)) ** 2;
-  const aeroshellCbeKg = scadDerived.backshellAreaM2 * arealShellKgM2 + deckAreaM2 * (configKey === 'A' ? 0.85 : 1.32);
+  // 4. 2-Piece Ultra-Thin Stainless Steel Clamshell Backshell (12 top + 12 bottom bent tabs, long internal seam flanges & screws),
+  //    Structural Adhesive Glue Bondline & 1-Piece 3D-CF Space-Frame Honeycomb Avionics Deck (SEPARATE TOP COVER ELIMINATED)
+  const deckAreaM2 = Math.PI * (0.94 * (scadDerived.radiusMm / 1000)) ** 2;
+  const deckCbeKg = deckAreaM2 * (configKey === 'A' ? 0.52 : 0.84);
+  const aeroshellCbeKg =
+    scadDerived.clamshellSsCbeKg +
+    scadDerived.fastenersCbeKg +
+    scadDerived.deckGlueBondCbeKg +
+    deckCbeKg;
   const aeroshellAllocKg = aeroshellCbeKg * (1 + M);
 
-  // 5. Probe Carrier Frame, Rohacell-31 Structural Foam (32 kg/m^3) & Working SMA Bellcrank Latches
+  // 4b. Dedicated 3D-Printed Carbon-Fiber Top Cover Mating Ring (exact fit to Integrated-Top Pancake DGB Mortar + 24 M3 screw holes)
+  const matingRingCbeKg = scadDerived.matingRingCbeKg;
+  const matingRingAllocKg = matingRingCbeKg * (1 + M);
+
+  // 5. Taller Full-Fill Probe Carrier (H=373 A / 633 B mm), Rohacell-31 Foam & Simplified Single-Bar 3D-CF Latch + Small Trigger Actuator
   const carrierFoamKg = scadDerived.carrierFoamVolumeL * 0.032;
-  const carrierMechKg = (configKey === 'A' ? 0.28 : 1.28) + m.count * 0.062;
+  const carrierMechKg = (configKey === 'A' ? 0.21 : 0.88) + m.count * 0.026 + 0.028; // Simplified single-bar latches + compact trigger actuator
   const carrierCbeKg = carrierFoamKg + carrierMechKg;
   const carrierAllocKg = carrierCbeKg * (1 + M);
 
-  // 6. Parachutes & Short Wide 70 mm Pancake Mortar (thin-wall spun Al/CFRP pan + 3× forged Ti shroud clevises)
+  // 6. Parachutes & Carrier-OD Integrated-Top 3D-CF Pancake DGB Mortar (small top-side ring flange + 3× female REM latch fittings)
   const carrierChuteArea = (Math.PI * m.pcmChuteM ** 2) / 4;
   const probeChuteArea = m.count * ((Math.PI * m.probeChuteM ** 2) / 4);
+  const mortarHeightScale = scadDerived.mortarHeightMm / 70;
+  const integratedTopLidAndLatchesCbeKg = configKey === 'A' ? 0.125 : 0.245; // Integrated top lid, small top-side flange & 3× female REM latch fittings
   const pancakeMortarCbeKg =
-    (configKey === 'A' ? 0.145 : 0.34) + (scadDerived.mortarOuterDiameterMm / 1000) * 0.095;
+    ((configKey === 'A' ? 0.088 : 0.195) + (scadDerived.mortarOuterDiameterMm / 1000) * 0.058) *
+      (0.65 + 0.35 * mortarHeightScale) +
+    integratedTopLidAndLatchesCbeKg;
   const chuteCbeKg = (carrierChuteArea + probeChuteArea) * 0.15 + pancakeMortarCbeKg;
   const chuteAllocKg = chuteCbeKg * (1 + M);
 
-  // 7. Bare-PWB COTS Avionics (REM: RPi0+IMU+UHF+Camera+Batt; Carrier: Arduino+Altimeter+RF TX+Batt+2× Rabbit-Ear Ant)
-  // Eliminating enclosures & flight boxes drops combined vehicle avionics + harness CBE to 0.580 kg (A) / 1.120 kg (B)
-  const avionicsCbeKg = configKey === 'A' ? 0.58 : 1.12;
+  // 7. Bare-PWB COTS Avionics on 3D-Printed CF-PEEK Cutout Mounts & CF Battery Cradles (zero metal standoffs/cradles)
+  const avionicsCbeKg = configKey === 'A' ? 0.49 : 0.94;
   const avionicsAllocKg = avionicsCbeKg * (1 + M);
 
   // 8. Individual Probe Bottom-Up Low-Mass Reallocation vs 2.000 kg SRS Target Allocation
-  // Per-module Digital Scintillator Counter + Ti SiPM Clamp (7 g/chip × 5 = 35 g) eliminates bulky 95 g standalone SiPM block
+  // All interior mounts, bulkheads, cradles & LoC SiPM clamps are 3D-printed CF-PEEK w/ weight-saving cutouts (zero interior metal)
   const probeScale = targetProbeKg / 2.0;
   const probeRawItems: {
     id: string;
@@ -195,42 +209,42 @@ export function computeCoupledMassBudget(params: {
   }[] = [
     {
       id: 'PRB-STR',
-      name: 'Hollow Ti Nose Cone & Thin-Wall CFRP Body (SCAD)',
-      baseCbe: 0.32,
+      name: 'Penetrator Tip & 3D-Printed CF Cutout Body/Bulkheads',
+      baseCbe: 0.295,
       targetAlloc: 0.456,
-      formula: 'Hollow Ti-6Al-4V nose (42 mm) + continuous CFRP 65/100 mm stepped barrel',
+      formula: 'Hollow penetrator tip (42 mm) + 3D-printed continuous CF-PEEK stepped barrel & cutout interior ribs',
       req: 'FR-MIS-031',
     },
     {
       id: 'PRB-AUG',
-      name: 'Axial Auger, Hollow-Shaft Stepper & 3× Anchors',
-      baseCbe: 0.195,
+      name: 'Axial Auger, Hollow-Shaft Stepper & 3× CF-Housed Anchors',
+      baseCbe: 0.185,
       targetAlloc: 0.288,
-      formula: '10 mm Ti/SS auger (252 mm) + pancake stepper + 3× 120° spring anchor pins',
+      formula: '10 mm auger (252 mm) + pancake stepper + 3D-printed CF cutout anchor guides & spline hub',
       req: 'FR-MIS-025',
     },
     {
       id: 'PRB-CAR',
-      name: '7-Tube Through-Bore Carousel & Ultrasonic Piezos',
-      baseCbe: 0.165,
+      name: '3D-CF Cutout 7-Tube Carousel & Ultrasonic Piezos',
+      baseCbe: 0.142,
       targetAlloc: 0.252,
-      formula: '7× thin-wall 10 mm vials + 7 piezo mass discs + scraper/seal cover',
+      formula: '3D-printed CF-PEEK skeletonized 7-vial rotor w/ cutouts + 7 piezo discs + CF/PEEK seal cover',
       req: 'FR-MIS-027',
     },
     {
       id: 'PRB-SCI',
-      name: '5× LoC + Digital Scintillator & SiPM Clamps (35 g) + Manifold',
-      baseCbe: 0.115,
+      name: '5× LoC + Scintillator & 3D-CF SiPM Clamps (30.3 g) + Manifold',
+      baseCbe: 0.105,
       targetAlloc: 0.18,
-      formula: '5× LoC w/ digital scintillator & Ti SiPM clamps (35 g) + 80 g micro-manifold & media',
+      formula: '5× LoC w/ digital scintillator & 3D-printed CF-PEEK cutout SiPM clamps (30.25 g) + 75 g manifold',
       req: 'FR-BIO-001',
     },
     {
       id: 'PRB-DET',
-      name: 'Shared SiPM HV-Bias & Digital Counter SPI Bus Bare PWB',
-      baseCbe: 0.028,
+      name: 'Shared SiPM HV-Bias & SPI Bus Bare PWB (3D-CF Mount)',
+      baseCbe: 0.022,
       targetAlloc: 0.114,
-      formula: 'Bare FR-4 HV-bias boost + SPI bus PWB (replaces 95 g standalone SiPM optical block)',
+      formula: 'Bare FR-4 HV-bias + SPI bus PWB on 3D-printed CF-PEEK cutout rail (zero metal)',
       req: 'FR-PRB-HW-005',
     },
     {
@@ -243,26 +257,26 @@ export function computeCoupledMassBudget(params: {
     },
     {
       id: 'PRB-PWR',
-      name: 'Primary Li-SOCl₂ Pack (20+ Wh) & Bare BMS PWB',
-      baseCbe: 0.19,
+      name: '8-Cell Primary Li-SOCl₂ Pack (20+ Wh) in 3D-CF Cutout Carriage',
+      baseCbe: 0.172,
       targetAlloc: 0.264,
-      formula: 'Bare-wrapped Li-SOCl₂ cells + exposed BMS PWB + EPDM shock pads (no metal box)',
+      formula: '8 Kapton-wrapped Li-SOCl₂ cells (2×4) in 3D-printed CF-PEEK open-truss carriage + bare BMS PWB (no metal)',
       req: 'FR-PRB-HW-003',
     },
     {
       id: 'PRB-COM',
-      name: 'Bare-PWB MCU/UHF/IMU + 2× Rabbit-Ear Piano-Wire Ant',
-      baseCbe: 0.088,
+      name: 'Bare-PWB MCU/UHF/IMU on 3D-CF Cutout Rack + Rabbit-Ear Ant',
+      baseCbe: 0.076,
       targetAlloc: 0.192,
-      formula: 'Bare FR-4 RPi0/MCU + 400 MHz UHF + IMU on M2.5 Ti + 2× spring-straight piano wires',
+      formula: 'Bare FR-4 MCU + 400 MHz UHF + IMU on 3D-printed CF standoffs + 2× rabbit-ear whips',
       req: 'FR-PRB-HW-009',
     },
     {
       id: 'PRB-CHT',
-      name: 'Probe Stabilization Drogue Chute & Top Bay Liner',
-      baseCbe: 0.074,
+      name: 'Probe Stabilization Drogue Chute & 3D-CF Bay Floor',
+      baseCbe: 0.068,
       targetAlloc: 0.108,
-      formula: `${m.probeChuteM.toFixed(2)} m ripstop drogue canopy + Kevlar swivel & bay floor`,
+      formula: `${m.probeChuteM.toFixed(2)} m ripstop drogue canopy + Kevlar swivel & 3D-printed CF cutout bay floor`,
       req: 'FR-PRB-HW-007',
     },
   ];
@@ -323,7 +337,7 @@ export function computeCoupledMassBudget(params: {
       marginPct,
       allocatedKg: totalProbeAllocatedKg,
       targetAllocatedKg: targets.probes,
-      basisFormula: `${m.count} × (${probeSumCbeKg.toFixed(3)} kg CBE × 1.20) w/ per-LoC digital scintillator & bare PWBs`,
+      basisFormula: `${m.count} × (${probeSumCbeKg.toFixed(3)} kg CBE × 1.20) w/ 3D-CF cutout interior & per-LoC scintillators`,
       requirementId: 'FR-MIS-001',
     }),
     mkVehicleRow({
@@ -361,46 +375,57 @@ export function computeCoupledMassBudget(params: {
     }),
     mkVehicleRow({
       id: 'MAS-SHL',
-      name: 'Aeroshell Backshell, Top Cover & Lightened Deck',
+      name: `2× 180° Thin SS Clamshell (${scadDerived.clamshellWallMm.toFixed(2)} mm, Raw Bot Edge, 90° Inward Flanges, 12 U-Stringers) & Glued 3D-CF Deck`,
       category: 'structure',
       cbeKg: aeroshellCbeKg,
       marginPct,
       allocatedKg: aeroshellAllocKg,
       targetAllocatedKg: targets.aeroshell,
-      basisFormula: `1.20 × (0.7 mm CFRP frustum ${scadDerived.backshellAreaM2.toFixed(2)} m² + lightened deck ${deckAreaM2.toFixed(2)} m²)`,
+      basisFormula: `1.20 × (2× 180° ${scadDerived.clamshellWallMm.toFixed(2)} mm SS clamshell + raw bot edge + 90° inward vertical mating flanges/24 discrete tabs + 12 vertical inward U-stringers ${scadDerived.clamshellSsCbeKg.toFixed(3)} kg + 52× M3 ${(scadDerived.fastenersCbeKg * 1000).toFixed(0)} g + TPS glue ${(scadDerived.deckGlueBondCbeKg * 1000).toFixed(0)} g + 1-pc 3D-CF deck ${deckCbeKg.toFixed(2)} kg)`,
       requirementId: 'FR-CAP-HW-001',
     }),
     mkVehicleRow({
+      id: 'MAS-RNG',
+      name: `3D-CF Top Cover Mating Ring (Flush OML Ø${(scadDerived.matingRingOuterRadiusMm * 2).toFixed(0)} / Bore Ø${(scadDerived.matingRingInnerRadiusMm * 2).toFixed(0)}, Top Seat)`,
+      category: 'structure',
+      cbeKg: matingRingCbeKg,
+      marginPct,
+      allocatedKg: matingRingAllocKg,
+      targetAllocatedKg: targets.matingRing,
+      basisFormula: `1.20 × flush-OML 3D-CF ring (Bore Ø${(scadDerived.matingRingInnerRadiusMm * 2).toFixed(0)} clears Carrier-OD mortar +15 mm / Flush OD Ø${(scadDerived.matingRingOuterRadiusMm * 2).toFixed(0)} × ${scadDerived.matingRingHeightMm} mm, 12+12 M3 holes)`,
+      requirementId: 'FR-CAP-HW-011',
+    }),
+    mkVehicleRow({
       id: 'MAS-CAR',
-      name: 'Carrier Rohacell-31 Foam & Working SMA Latches',
+      name: `Full-Fill Carrier (H=${scadDerived.carrierHeightMm.toFixed(0)} mm) & Simplified Single-Bar Release + Actuator`,
       category: 'structure',
       cbeKg: carrierCbeKg,
       marginPct,
       allocatedKg: carrierAllocKg,
       targetAllocatedKg: targets.carrier,
-      basisFormula: `1.20 × (Rohacell-31 ${scadDerived.carrierFoamVolumeL.toFixed(1)} L × 32 g/L + CFRP roof & ${m.count}× SMA bellcranks)`,
+      basisFormula: `1.20 × (Cored Rohacell-31 ${scadDerived.carrierFoamVolumeL.toFixed(1)} L × 32 g/L + 3D-CF roof + ${m.count}× simplified single-bar CF latches + compact trigger actuator)`,
       requirementId: 'FR-CAR-HW-001',
     }),
     mkVehicleRow({
       id: 'MAS-CHT',
-      name: `DGB Parachute, 70 mm × Ø${scadDerived.mortarOuterDiameterMm.toFixed(0)} Pancake Mortar & Shrouds`,
+      name: `DGB Chute & Carrier-OD Integrated-Top Mortar (Ø${scadDerived.mortarOuterDiameterMm.toFixed(0)}×${scadDerived.mortarHeightMm.toFixed(0)}, 3× Female Latches)`,
       category: 'structure',
       cbeKg: chuteCbeKg,
       marginPct,
       allocatedKg: chuteAllocKg,
       targetAllocatedKg: targets.chute,
-      basisFormula: `1.20 × (Canopy ${(carrierChuteArea + probeChuteArea).toFixed(2)} m² × 0.15 + thin-wall 70 mm mortar & 3× Ti shackles)`,
+      basisFormula: `1.20 × (Canopy ${(carrierChuteArea + probeChuteArea).toFixed(2)} m² × 0.15 + carrier-OD Ø${scadDerived.mortarOuterDiameterMm.toFixed(0)} 3D-CF mortar w/ small top-side flange Ø${scadDerived.mortarFlangeOuterDiameterMm} & 3× top female REM latch fittings)`,
       requirementId: 'FR-CAR-HW-003',
     }),
     mkVehicleRow({
       id: 'MAS-AVN',
-      name: 'Bare-PWB Avionics (REM + Carrier), Camera, Rabbit-Ear Ant & Harness',
+      name: 'Bare-PWB Avionics on 3D-CF Cutout Mounts & CF Battery Cradles',
       category: 'avionics',
       cbeKg: avionicsCbeKg,
       marginPct,
       allocatedKg: avionicsAllocKg,
       targetAllocatedKg: targets.avionics,
-      basisFormula: `1.20 × (${avionicsCbeKg.toFixed(2)} kg CBE bare FR-4 PWBs: RPi0, IMU, Arduino, Altimeter, UHF, Batt, Camera)`,
+      basisFormula: `1.20 × (${avionicsCbeKg.toFixed(2)} kg CBE bare FR-4 PWBs on 3D-CF standoffs/racks & cutout CF battery cradles, zero metal)`,
       requirementId: 'FR-SYS-001',
     }),
   ];

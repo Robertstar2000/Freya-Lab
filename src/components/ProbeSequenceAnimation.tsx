@@ -8,9 +8,12 @@ import {
   Eye,
   EyeOff,
   Radio,
+  Video,
+  X,
 } from 'lucide-react';
 import { useFreya } from '../context/FreyaContext';
 import { createDefaultLocInputs, evaluateLabOnChip } from '../physics/labOnChipModel';
+import { PowerPointVideoRecorder, triggerVideoDownload } from '../utils/simulationVideoExporter';
 
 interface AnimationStage {
   index: number;
@@ -154,6 +157,22 @@ export const ProbeSequenceAnimation: React.FC = () => {
   const [showLabels, setShowLabels] = useState<boolean>(true);
   const [pauseAtStageEnd, setPauseAtStageEnd] = useState<boolean>(false);
 
+  // PowerPoint-compatible HD video export state
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState(0);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const frameRenderedResolverRef = useRef<(() => void) | null>(null);
+  const recorderRef = useRef<PowerPointVideoRecorder | null>(null);
+  const captureAbortRef = useRef(false);
+  const latestHeaderRef = useRef({ title: '', meta: '' });
+
+  useEffect(() => {
+    return () => {
+      captureAbortRef.current = true;
+      recorderRef.current?.abort();
+    };
+  }, []);
+
   const locEval = useMemo(
     () => evaluateLabOnChip(createDefaultLocInputs(), state, sim),
     [state, sim]
@@ -209,6 +228,10 @@ export const ProbeSequenceAnimation: React.FC = () => {
 
   const activeStage = getActiveStage(progress);
   prevStageIdxRef.current = activeStage.index;
+  latestHeaderRef.current = {
+    title: `FREYA Probe Simulation · ${activeStage.title}`,
+    meta: `${activeStage.srsRef} · Cycle ${(progress * 100).toFixed(0)}% · Config ${state.configKey}`,
+  };
 
   // Derived live stage metrics for both canvas and readout cards
   const metrics = useMemo(() => {
@@ -733,10 +756,17 @@ export const ProbeSequenceAnimation: React.FC = () => {
     ctx.closePath();
     ctx.stroke();
 
-    // Al-7075 bulkhead separating Lower Barrel & Upper Bay (z = 202..206 mm)
+    // 3D-Printed CF-PEEK cutout bulkhead separating Lower Barrel & Upper Bay (z = 202..206 mm, zero metal)
     const bulkheadY = zToY(205);
-    ctx.fillStyle = '#64748B';
+    ctx.fillStyle = '#1E293B';
+    ctx.strokeStyle = '#64748B';
+    ctx.lineWidth = 0.8;
     ctx.fillRect(probeX - upperHalfW + 3, bulkheadY, (upperHalfW - 3) * 2, 5);
+    ctx.strokeRect(probeX - upperHalfW + 3, bulkheadY, (upperHalfW - 3) * 2, 5);
+    ctx.fillStyle = '#0B1324';
+    for (const bx of [-28, -14, 14, 28]) {
+      ctx.fillRect(probeX + bx - 3, bulkheadY + 1, 6, 3);
+    }
 
     // ---- INTERNAL AUGER COLUMN (z = 42..198 mm) ----
     const augerShaftTop = zToY(198);
@@ -1644,7 +1674,94 @@ export const ProbeSequenceAnimation: React.FC = () => {
     ctx.strokeRect(rightX, botRightY, rightW, botRightH);
 
     ctx.restore();
+
+    if (frameRenderedResolverRef.current) {
+      const resolve = frameRenderedResolverRef.current;
+      frameRenderedResolverRef.current = null;
+      resolve();
+    }
   }, [progress, metrics, burialCm, peakDecelG, showLabels, state.mission.bufferMB]);
+
+  const handleCancelExport = () => {
+    captureAbortRef.current = true;
+    recorderRef.current?.abort();
+  };
+
+  const handleDownloadVideo = async () => {
+    if (isExporting || !canvasRef.current) return;
+    const prevPlaying = playing;
+    const prevProgress = progress;
+    const prevPauseAtStageEnd = pauseAtStageEnd;
+    const totalFrames = 480; // 16 s @ 30 fps (16:9 1280x720 PowerPoint-ready HD)
+
+    captureAbortRef.current = false;
+    setExportError(null);
+    setIsExporting(true);
+    setExportProgress(0);
+    setPlaying(false);
+    setPauseAtStageEnd(false);
+
+    const recorder = new PowerPointVideoRecorder(1280, 720, 30);
+    recorderRef.current = recorder;
+
+    try {
+      await recorder.init();
+      let currentP = prevProgress;
+
+      for (let i = 0; i < totalFrames; i++) {
+        if (captureAbortRef.current) break;
+        const targetP = i / (totalFrames - 1);
+
+        if (Math.abs(targetP - currentP) < 1e-6) {
+          await new Promise<void>((r) => requestAnimationFrame(() => r()));
+        } else {
+          await new Promise<void>((resolve) => {
+            let done = false;
+            const finish = () => {
+              if (done) return;
+              done = true;
+              frameRenderedResolverRef.current = null;
+              resolve();
+            };
+            frameRenderedResolverRef.current = finish;
+            setProgress(targetP);
+            window.setTimeout(finish, 180);
+          });
+          currentP = targetP;
+        }
+
+        if (captureAbortRef.current) break;
+        const canvas = canvasRef.current;
+        if (canvas) {
+          await recorder.addFrame(
+            canvas,
+            latestHeaderRef.current.title,
+            latestHeaderRef.current.meta
+          );
+        }
+        setExportProgress(Math.round(((i + 1) / totalFrames) * 100));
+      }
+
+      if (!captureAbortRef.current) {
+        const result = await recorder.finish();
+        triggerVideoDownload(
+          result.blob,
+          `freya-probe-sim-config-${state.configKey}.${result.extension}`
+        );
+      }
+    } catch (err) {
+      if (!captureAbortRef.current) {
+        setExportError(err instanceof Error ? err.message : 'Video export failed');
+      }
+    } finally {
+      recorderRef.current = null;
+      setProgress(prevProgress);
+      setPauseAtStageEnd(prevPauseAtStageEnd);
+      setPlaying(prevPlaying);
+      setIsExporting(false);
+      setExportProgress(0);
+    }
+  };
 
   const jumpToStage = (idx: number) => {
     const safeIdx = Math.max(0, Math.min(STAGES.length - 1, idx));
@@ -1756,13 +1873,47 @@ export const ProbeSequenceAnimation: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowLabels((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition-colors whitespace-nowrap"
+                disabled={isExporting}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 disabled:opacity-50 transition-colors whitespace-nowrap"
               >
                 {showLabels ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                 Callouts
               </button>
+
+              {isExporting ? (
+                <div className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-medium rounded-md bg-indigo-500/20 border border-indigo-400/60 text-indigo-200 whitespace-nowrap tabular-nums">
+                    <Video className="w-3.5 h-3.5 animate-pulse text-indigo-300" />
+                    Recording {exportProgress}%…
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCancelExport}
+                    className="p-1.5 rounded-md bg-slate-800 border border-slate-700 text-slate-300 hover:text-rose-300 hover:border-rose-500/50 transition-colors"
+                    title="Cancel video capture"
+                    aria-label="Cancel video capture"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleDownloadVideo}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-emerald-600 text-white hover:bg-emerald-500 transition-colors whitespace-nowrap"
+                  title="Record full probe simulation as a 16:9 HD PowerPoint-compatible MP4 video"
+                >
+                  <Video className="w-3.5 h-3.5" />
+                  Download Video (MP4)
+                </button>
+              )}
             </div>
           </div>
+          {exportError && (
+            <div className="text-xs font-mono text-rose-200 bg-rose-950/70 border border-rose-700/70 rounded px-3 py-1.5">
+              Video export error: {exportError}
+            </div>
+          )}
 
           {/* Continuous Scrubber */}
           <div className="space-y-1.5">

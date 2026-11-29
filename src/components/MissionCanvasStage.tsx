@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from 'react';
-import { Play, Pause, RotateCcw, SkipBack, SkipForward } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Play, Pause, RotateCcw, SkipBack, SkipForward, ShieldCheck, Video, X } from 'lucide-react';
 import { useFreya } from '../context/FreyaContext';
-import { TIMELINE_PHASES } from '../physics/flightEngine';
+import { TIMELINE_PHASES, verifyCumulativeTelemetryEdac } from '../physics/flightEngine';
+import { PowerPointVideoRecorder, triggerVideoDownload } from '../utils/simulationVideoExporter';
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
@@ -23,6 +24,32 @@ export const MissionCanvasStage: React.FC = () => {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pulseRef = useRef<number>(0);
+  const [edacTestMode, setEdacTestMode] = useState<'clean' | '1bit' | '2bit'>('clean');
+
+  // PowerPoint-compatible HD video export state
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState(0);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const frameRenderedResolverRef = useRef<(() => void) | null>(null);
+  const recorderRef = useRef<PowerPointVideoRecorder | null>(null);
+  const captureAbortRef = useRef(false);
+  const latestHeaderRef = useRef({ title: '', meta: '' });
+  latestHeaderRef.current = {
+    title: `FREYA Mars Mission Simulation · ${frame.phase.title}`,
+    meta: `T+${frame.physicalTimeSec.toFixed(1)} s · ${frame.capsuleStatus} · Config ${state.configKey}`,
+  };
+
+  useEffect(() => {
+    return () => {
+      captureAbortRef.current = true;
+      recorderRef.current?.abort();
+    };
+  }, []);
+
+  const edacCheck = useMemo(() => {
+    const flips = edacTestMode === '1bit' ? [4] : edacTestMode === '2bit' ? [2, 6] : [];
+    return verifyCumulativeTelemetryEdac(frame.telemetryEdac, flips);
+  }, [frame.telemetryEdac, edacTestMode]);
 
   // Draw crisp 60fps canvas frame whenever frame, sim, state, or selectedProbeId updates
   useEffect(() => {
@@ -84,32 +111,41 @@ export const MissionCanvasStage: React.FC = () => {
       ctx.rotate(rotRad);
       ctx.scale(scale, scale);
 
-      // Aerothermal plasma bow shock (heat shield faces +Y in local space)
+      // Aerothermal plasma bow shock (heat shield faces +Y in local space; apex at y = +60)
       if (opts.heatIntensity > 0.02) {
         const hi = Math.min(1, opts.heatIntensity);
-        const grad = ctx.createRadialGradient(0, 62, 10, 0, 62, 145);
+        const grad = ctx.createRadialGradient(0, 62, 10, 0, 62, 138);
         grad.addColorStop(0, `rgba(255, 248, 200, ${0.85 * hi})`);
         grad.addColorStop(0.35, `rgba(251, 146, 60, ${0.72 * hi})`);
         grad.addColorStop(0.7, `rgba(220, 38, 38, ${0.32 * hi})`);
         grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.ellipse(0, 68, 130, 56, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 66, 120, 52, 0, 0, Math.PI * 2);
         ctx.fill();
 
         // Trailing plasma wake streaks
         ctx.strokeStyle = `rgba(253, 186, 116, ${0.4 * hi})`;
         ctx.lineWidth = 2;
-        for (const ox of [-88, -55, 55, 88]) {
+        for (const ox of [-78, -50, 50, 78]) {
           ctx.beginPath();
-          ctx.moveTo(ox, 45);
-          ctx.lineTo(ox * 1.18, -95 - 40 * hi * (0.85 + 0.15 * Math.sin(pulse * 2 + ox)));
+          ctx.moveTo(ox, 38);
+          ctx.lineTo(ox * 1.18, -110 - 40 * hi * (0.85 + 0.15 * Math.sin(pulse * 2 + ox)));
           ctx.stroke();
         }
       }
 
-      // Backshell frustum
-      const shellGrad = ctx.createLinearGradient(-90, 0, 90, 0);
+      // =========================================================================
+      // EXACT 800 mm DIAMETER x 600 mm HEIGHT (H/D = 0.75) AT 1 px = 5 mm:
+      //   Diameter D = 160 px (x: -80..+80)
+      //   Total Height H = 120 px (y: -60 top cover .. +60 nose apex)
+      //   - 70° sphere-cone forebody heat shield: shoulder y = +31 -> apex y = +60 (29 px = 145 mm)
+      //   - Backshell frustum: shoulder (±80, +31) -> cover seam (±53, -53) (84 px = 420 mm)
+      //   - Top cover cap: seam (±53, -53) -> top (±51, -60) (7 px = 35 mm)
+      // =========================================================================
+
+      // Backshell frustum (420 mm = 84 px tall, tapering 800 mm -> 528 mm aft diameter)
+      const shellGrad = ctx.createLinearGradient(-80, 0, 80, 0);
       shellGrad.addColorStop(0, '#475569');
       shellGrad.addColorStop(0.45, '#e2e8f0');
       shellGrad.addColorStop(1, '#64748b');
@@ -117,76 +153,124 @@ export const MissionCanvasStage: React.FC = () => {
       ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(-90, 34);
-      ctx.lineTo(-56, -34);
-      ctx.lineTo(56, -34);
-      ctx.lineTo(90, 34);
+      ctx.moveTo(-80, 31);
+      ctx.lineTo(-53, -53);
+      ctx.lineTo(53, -53);
+      ctx.lineTo(80, 31);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Top cover
-      ctx.fillStyle = opts.coverPresent ? '#cbd5e1' : '#0f172a';
-      ctx.beginPath();
-      ctx.ellipse(0, -34, 56, 9, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#64748b';
-      ctx.stroke();
+      // Top cover (35 mm = 7 px tall from cover seam y = -53 to capsule top y = -60)
+      if (opts.coverPresent) {
+        const covGrad = ctx.createLinearGradient(-53, -56, 53, -56);
+        covGrad.addColorStop(0, '#64748b');
+        covGrad.addColorStop(0.45, '#f1f5f9');
+        covGrad.addColorStop(1, '#94a3b8');
+        ctx.fillStyle = covGrad;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-53, -53);
+        ctx.lineTo(-51, -60);
+        ctx.lineTo(51, -60);
+        ctx.lineTo(53, -53);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Top cover separation seam highlight
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-53, -53);
+        ctx.lineTo(53, -53);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(0, -53, 53, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#64748b';
+        ctx.stroke();
+      }
 
-      // 70-degree forebody SLA-561V heat shield (faces +Y)
-      const shieldGrad = ctx.createLinearGradient(0, 34, 0, 66);
+      // 70-degree sphere-cone forebody SLA-561V heat shield (shoulder y = +31, nose apex y = +60)
+      const shieldGrad = ctx.createLinearGradient(0, 31, 0, 60);
       shieldGrad.addColorStop(0, opts.heatIntensity > 0.25 ? '#f97316' : '#a16207');
       shieldGrad.addColorStop(1, opts.heatIntensity > 0.25 ? '#9a3412' : '#713f12');
       ctx.fillStyle = shieldGrad;
       ctx.beginPath();
-      ctx.moveTo(-90, 34);
-      ctx.quadraticCurveTo(0, 74, 90, 34);
+      ctx.moveTo(-80, 31);
+      ctx.lineTo(-14, 55);
+      ctx.quadraticCurveTo(0, 65, 14, 55); // midpoint at (55 + 130 + 55)/4 = 60.0 px exact
+      ctx.lineTo(80, 31);
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = '#d97706';
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      // Detachable Reentry Module mounted on top (-Y): 3 Square Space-Frame Truss Bays (Triangular Top Plan)
-      if (opts.withModule) {
-        // V-Band mating flange ring at capsule top cover seam
-        ctx.fillStyle = '#eab308';
-        ctx.fillRect(-28, -41, 56, 4);
+      // Internal 3D-Printed CF-PEEK Avionics Deck = Heat-Shield Structural Support Frame directly backing TPS (zero metal)
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-74, 29);
+      ctx.lineTo(74, 29);
+      ctx.stroke();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 0.9;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(-72, 29);
+      ctx.lineTo(72, 29);
+      ctx.stroke();
+      ctx.setLineDash([]);
 
-        // Internal Central De-Orbit Motor Casing + Bell Nozzle (visible through open space frame)
+      // Detachable Reentry Module mounted atop Integrated-Top Pancake Mortar (y = -60): 3× Male Release Latches -> 3× Female Mortar Fittings
+      if (opts.withModule) {
+        // 3× Male Release Mechanisms on bottom of REM engaging 3× Female Latch Fittings on top of Integrated-Top Pancake Mortar
+        for (const lx of [-28, 0, 28]) {
+          ctx.fillStyle = '#eab308';
+          ctx.fillRect(lx - 4, -64, 8, 5);
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#fb923c';
+          ctx.lineWidth = 0.8;
+          ctx.fillRect(lx - 4.5, -60, 9, 3.5);
+          ctx.strokeRect(lx - 4.5, -60, 9, 3.5);
+        }
+
+        // Internal Central De-Orbit Motor Casing (visible through open space frame)
         ctx.fillStyle = 'rgba(220, 38, 38, 0.72)';
         ctx.strokeStyle = '#fca5a5';
         ctx.lineWidth = 1;
-        ctx.fillRect(-8, -79, 16, 36);
-        ctx.strokeRect(-8, -79, 16, 36);
+        ctx.fillRect(-8, -102, 16, 36);
+        ctx.strokeRect(-8, -102, 16, 36);
 
         // Internal Dual N2 COPV Bottles visible in left & right space-frame bays
         ctx.fillStyle = '#38bdf8';
         ctx.strokeStyle = '#bae6fd';
         ctx.lineWidth = 0.9;
-        for (const sx of [-17, 17]) {
+        for (const sx of [-20, 20]) {
           ctx.beginPath();
-          ctx.roundRect(sx - 4.5, -72, 9, 24, 4.5);
+          ctx.roundRect(sx - 4.5, -95, 9, 24, 4.5);
           ctx.fill();
           ctx.stroke();
         }
         if (state.configKey === 'B') {
           ctx.fillStyle = '#fbbf24';
-          ctx.fillRect(-6, -56, 12, 10);
+          ctx.fillRect(-6, -79, 12, 10);
         }
 
-        // 3 Square Space-Frame Truss Bays (Left, Center, Right) with X-bracing diagonals for max strength & min mass
-        const bayW = 18;
+        // 3 Square Space-Frame Truss Bays (Left, Center, Right) with X-bracing diagonals
+        const bayW = 22;
         const bayH = 38;
-        const topY = -79;
-        const leftX0 = -27;
+        const topY = -102;
+        const leftX0 = -33;
         ctx.strokeStyle = '#e2e8f0';
         ctx.lineWidth = 1.6;
         for (let b = 0; b < 3; b++) {
           const bx = leftX0 + b * bayW;
-          // Square outer frame of bay
           ctx.strokeRect(bx, topY, bayW, bayH);
-          // Internal X-bracing diagonal struts
           ctx.strokeStyle = 'rgba(203, 213, 225, 0.78)';
           ctx.lineWidth = 1.1;
           ctx.beginPath();
@@ -210,72 +294,226 @@ export const MissionCanvasStage: React.FC = () => {
 
         // Canted ±30° RCS nozzles on outer truss corners + CW/CCW roll pod at center
         for (const side of [-1, 1]) {
-          const rx = side * 27;
+          const rx = side * 33;
           ctx.fillStyle = '#38bdf8'; // +30 deg UP
           ctx.beginPath();
-          ctx.moveTo(rx, -63);
-          ctx.lineTo(rx + side * 7, -69);
-          ctx.lineTo(rx + side * 7, -62);
+          ctx.moveTo(rx, -86);
+          ctx.lineTo(rx + side * 7, -92);
+          ctx.lineTo(rx + side * 7, -85);
           ctx.closePath();
           ctx.fill();
           ctx.fillStyle = '#f59e0b'; // -30 deg DN
           ctx.beginPath();
-          ctx.moveTo(rx, -57);
-          ctx.lineTo(rx + side * 7, -58);
-          ctx.lineTo(rx + side * 7, -51);
+          ctx.moveTo(rx, -80);
+          ctx.lineTo(rx + side * 7, -81);
+          ctx.lineTo(rx + side * 7, -74);
           ctx.closePath();
           ctx.fill();
         }
         ctx.fillStyle = '#10b981'; // CW/CCW roll jet node
-        ctx.fillRect(-3.5, -62.5, 7, 5);
+        ctx.fillRect(-3.5, -85.5, 7, 5);
 
         // Bell Nozzle pointing -Y (for retro burn when oriented retro-forward)
         ctx.fillStyle = '#94a3b8';
         ctx.strokeStyle = '#e2e8f0';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(-7, -79);
-        ctx.lineTo(-13, -95);
-        ctx.lineTo(13, -95);
-        ctx.lineTo(7, -79);
+        ctx.moveTo(-7, -102);
+        ctx.lineTo(-13, -118);
+        ctx.lineTo(13, -118);
+        ctx.lineTo(7, -102);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
         if (opts.retroFlame) {
-          const fLen = 70 + 18 * Math.sin(pulse * 4);
-          const fGrad = ctx.createLinearGradient(0, -95, 0, -95 - fLen);
-          fGrad.addColorStop(0, '#fef08a');
-          fGrad.addColorStop(0.5, '#f97316');
-          fGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
-          ctx.fillStyle = fGrad;
+          const shimmer = Math.sin(pulse * 6);
+          const fLen = 155 + 26 * shimmer;
+          const fLenMid = fLen * 0.72;
+          const fLenCore = fLen * 0.44;
+          const nozY = -118;
+
+          ctx.save();
+          // 1. Ambient radiant glow illuminating the nozzle exit and space frame
+          const bloom = ctx.createRadialGradient(0, nozY - 9, 6, 0, nozY - 13, 92);
+          bloom.addColorStop(0, 'rgba(254, 240, 138, 0.62)');
+          bloom.addColorStop(0.4, 'rgba(249, 115, 22, 0.34)');
+          bloom.addColorStop(0.78, 'rgba(220, 38, 38, 0.12)');
+          bloom.addColorStop(1, 'rgba(220, 38, 38, 0)');
+          ctx.fillStyle = bloom;
           ctx.beginPath();
-          ctx.moveTo(-12, -95);
-          ctx.quadraticCurveTo(0, -95 - fLen, 12, -95);
+          ctx.arc(0, nozY - 13, 92, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 2. Wide vacuum-expanded outer exhaust fan
+          const outerGrad = ctx.createLinearGradient(0, nozY, 0, nozY - fLen);
+          outerGrad.addColorStop(0, 'rgba(254, 240, 138, 0.96)');
+          outerGrad.addColorStop(0.28, 'rgba(251, 146, 60, 0.85)');
+          outerGrad.addColorStop(0.62, 'rgba(234, 88, 12, 0.52)');
+          outerGrad.addColorStop(0.86, 'rgba(220, 38, 38, 0.22)');
+          outerGrad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+          ctx.fillStyle = outerGrad;
+          ctx.beginPath();
+          ctx.moveTo(-13, nozY);
+          ctx.bezierCurveTo(-36, nozY - fLen * 0.32, -46, nozY - fLen * 0.78, 0, nozY - fLen);
+          ctx.bezierCurveTo(46, nozY - fLen * 0.78, 36, nozY - fLen * 0.32, 13, nozY);
           ctx.closePath();
           ctx.fill();
+
+          // 3. Mid bright gold-orange thrust cone
+          const midGrad = ctx.createLinearGradient(0, nozY, 0, nozY - fLenMid);
+          midGrad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+          midGrad.addColorStop(0.32, 'rgba(254, 240, 138, 0.95)');
+          midGrad.addColorStop(0.72, 'rgba(249, 115, 22, 0.75)');
+          midGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+          ctx.fillStyle = midGrad;
+          ctx.beginPath();
+          ctx.moveTo(-11, nozY);
+          ctx.bezierCurveTo(-24, nozY - fLenMid * 0.4, -18, nozY - fLenMid * 0.85, 0, nozY - fLenMid);
+          ctx.bezierCurveTo(18, nozY - fLenMid * 0.85, 24, nozY - fLenMid * 0.4, 11, nozY);
+          ctx.closePath();
+          ctx.fill();
+
+          // 4. White-hot inner core spike
+          const coreGrad = ctx.createLinearGradient(0, nozY, 0, nozY - fLenCore);
+          coreGrad.addColorStop(0, '#ffffff');
+          coreGrad.addColorStop(0.55, 'rgba(254, 249, 195, 0.95)');
+          coreGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.fillStyle = coreGrad;
+          ctx.beginPath();
+          ctx.moveTo(-7.5, nozY);
+          ctx.quadraticCurveTo(0, nozY - fLenCore * 1.15, 7.5, nozY);
+          ctx.closePath();
+          ctx.fill();
+
+          // 5. Pulsing supersonic Mach shock diamonds down centerline
+          for (let d = 0; d < 3; d++) {
+            const dy = nozY - 19 - d * 24 - ((pulse * 12) % 10);
+            const rxD = 7.5 - d * 1.6;
+            const ryD = 10.5 - d * 2.1;
+            const alpha = 0.82 - d * 0.22;
+            ctx.fillStyle = `rgba(255, 253, 232, ${alpha})`;
+            ctx.beginPath();
+            ctx.moveTo(0, dy - ryD);
+            ctx.lineTo(rxD, dy);
+            ctx.lineTo(0, dy + ryD);
+            ctx.lineTo(-rxD, dy);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // 6. Luminous nozzle-throat exit lip
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.ellipse(0, nozY, 11.5, 3.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
 
-        // Cold-gas N2 plumes from ±30° canted corner jets
-        const drawPlume = (px: number, py: number, dx: number, dy: number, col = 'rgba(56, 189, 248, 0.9)') => {
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 2.8;
+        // Cold-gas N2 plumes from ±30° canted corner jets (pronounced vacuum supersonic cones)
+        const drawPlume = (
+          px: number,
+          py: number,
+          dx: number,
+          dy: number,
+          rgb = '56, 189, 248',
+          lenScale = 1
+        ) => {
+          const angle = Math.atan2(dy, dx);
+          const len = (66 + 15 * Math.sin(pulse * 7 + px * 0.1)) * lenScale;
+          const midLen = len * 0.78;
+          const coreLen = len * 0.48;
+
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(angle);
+
+          // 1. Soft radial throat halo
+          const haloGrad = ctx.createRadialGradient(4, 0, 1, 6, 0, 22 * lenScale);
+          haloGrad.addColorStop(0, `rgba(255, 255, 255, 0.85)`);
+          haloGrad.addColorStop(0.35, `rgba(${rgb}, 0.55)`);
+          haloGrad.addColorStop(1, `rgba(${rgb}, 0)`);
+          ctx.fillStyle = haloGrad;
           ctx.beginPath();
-          ctx.moveTo(px, py);
-          ctx.lineTo(px + dx * (18 + 6 * Math.sin(pulse * 5)), py + dy * (18 + 6 * Math.sin(pulse * 5)));
-          ctx.stroke();
+          ctx.arc(6, 0, 22 * lenScale, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 2. Wide outer vacuum expansion mist fan
+          const outerGrad = ctx.createLinearGradient(0, 0, len, 0);
+          outerGrad.addColorStop(0, `rgba(${rgb}, 0.82)`);
+          outerGrad.addColorStop(0.45, `rgba(${rgb}, 0.42)`);
+          outerGrad.addColorStop(1, `rgba(${rgb}, 0)`);
+          ctx.fillStyle = outerGrad;
+          ctx.beginPath();
+          ctx.moveTo(0, -2.5);
+          ctx.quadraticCurveTo(len * 0.55, -15 * lenScale, len, -21 * lenScale);
+          ctx.lineTo(len, 21 * lenScale);
+          ctx.quadraticCurveTo(len * 0.55, 15 * lenScale, 0, 2.5);
+          ctx.closePath();
+          ctx.fill();
+
+          // 3. Crisp supersonic mid expansion cone
+          const midGrad = ctx.createLinearGradient(0, 0, midLen, 0);
+          midGrad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+          midGrad.addColorStop(0.3, `rgba(${rgb}, 0.95)`);
+          midGrad.addColorStop(0.75, `rgba(${rgb}, 0.55)`);
+          midGrad.addColorStop(1, `rgba(${rgb}, 0)`);
+          ctx.fillStyle = midGrad;
+          ctx.beginPath();
+          ctx.moveTo(0, -2);
+          ctx.lineTo(midLen, -10.5 * lenScale);
+          ctx.lineTo(midLen, 10.5 * lenScale);
+          ctx.lineTo(0, 2);
+          ctx.closePath();
+          ctx.fill();
+
+          // 4. Dense white-icy core spike
+          const coreGrad = ctx.createLinearGradient(0, 0, coreLen, 0);
+          coreGrad.addColorStop(0, '#ffffff');
+          coreGrad.addColorStop(0.6, 'rgba(224, 242, 254, 0.9)');
+          coreGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
+          ctx.fillStyle = coreGrad;
+          ctx.beginPath();
+          ctx.moveTo(0, -1.6);
+          ctx.lineTo(coreLen, -4 * lenScale);
+          ctx.lineTo(coreLen, 4 * lenScale);
+          ctx.lineTo(0, 1.6);
+          ctx.closePath();
+          ctx.fill();
+
+          // 5. Animated supersonic exhaust shock rings travelling outward
+          for (let r = 0; r < 2; r++) {
+            const frac = ((pulse * 0.45 + r * 0.5) % 1);
+            const rxPos = 8 + frac * (len * 0.72);
+            const rRad = 3 + frac * 11 * lenScale;
+            ctx.strokeStyle = `rgba(224, 242, 254, ${(1 - frac) * 0.65})`;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(rxPos, 0, rRad, -0.55, 0.55);
+            ctx.stroke();
+          }
+
+          // 6. Bright nozzle mouth spark
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(1, 0, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
         };
         if (opts.jets.sep) {
-          drawPlume(-33, -65, -0.87, -0.5);
-          drawPlume(33, -65, 0.87, -0.5);
+          // 3× +30° UP separation jets (2 side corners + central 3rd triangle vertex)
+          drawPlume(-39, -88, -0.87, -0.5, '56, 189, 248', 1.05);
+          drawPlume(39, -88, 0.87, -0.5, '56, 189, 248', 1.05);
+          drawPlume(0, -93, 0, -1, '125, 211, 252', 0.82);
         }
         if (opts.jets.cw) {
-          drawPlume(33, -65, 0.87, -0.5, 'rgba(56, 189, 248, 0.92)');
-          drawPlume(-33, -55, -0.87, 0.5, 'rgba(245, 158, 11, 0.92)');
+          drawPlume(39, -88, 0.87, -0.5, '56, 189, 248', 1.05);
+          drawPlume(-39, -78, -0.87, 0.5, '251, 191, 36', 1.05);
         }
         if (opts.jets.ccw) {
-          drawPlume(-33, -65, -0.87, -0.5, 'rgba(56, 189, 248, 0.92)');
-          drawPlume(33, -55, 0.87, 0.5, 'rgba(245, 158, 11, 0.92)');
+          drawPlume(-39, -88, -0.87, -0.5, '56, 189, 248', 1.05);
+          drawPlume(39, -78, 0.87, 0.5, '251, 191, 36', 1.05);
         }
       }
 
@@ -358,78 +596,422 @@ export const MissionCanvasStage: React.FC = () => {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Transfer trajectory curve
+      // Exact circular parking orbit & C1-continuous de-orbit transfer geometry
+      const orbitPt = (theta: number) => ({
+        x: marsX + orbitR * Math.cos(theta),
+        y: marsY + orbitR * Math.sin(theta),
+        velAngle: theta + Math.PI / 2, // forward clockwise orbital velocity tangent angle
+      });
+
+      const thetaBurnStart = -1.06; // (~ -60.7 deg) where Phase 02 finishes & Phase 03 retro burn begins
+      const burnStartPt = orbitPt(thetaBurnStart);
+      const tP0 = { x: burnStartPt.x, y: burnStartPt.y };
+      // Control point along exact orbital tangent at thetaBurnStart for C1 continuity
+      const tP1 = {
+        x: tP0.x + 135 * Math.cos(burnStartPt.velAngle),
+        y: tP0.y + 135 * Math.sin(burnStartPt.velAngle),
+      };
+      // Endpoint directly on 125 km Entry Interface arc (eiR = marsR + 32)
+      const thetaEi = -0.35;
+      const tP2 = {
+        x: marsX + eiR * Math.cos(thetaEi),
+        y: marsY + eiR * Math.sin(thetaEi),
+      };
+
+      const transferPt = (u: number) => {
+        const a = 1 - u;
+        const x = a * a * tP0.x + 2 * a * u * tP1.x + u * u * tP2.x;
+        const y = a * a * tP0.y + 2 * a * u * tP1.y + u * u * tP2.y;
+        const dx = 2 * a * (tP1.x - tP0.x) + 2 * u * (tP2.x - tP1.x);
+        const dy = 2 * a * (tP1.y - tP0.y) + 2 * u * (tP2.y - tP1.y);
+        return { x, y, velAngle: Math.atan2(dy, dx) };
+      };
+
+      // Transfer trajectory curve (tangent-continuous from circular orbit to 125 km EI)
       ctx.strokeStyle = phaseId === 'deorbit' ? '#fbbf24' : 'rgba(148, 163, 184, 0.35)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(430, 155);
-      ctx.quadraticCurveTo(640, 210, 745, 425);
+      ctx.moveTo(tP0.x, tP0.y);
+      ctx.quadraticCurveTo(tP1.x, tP1.y, tP2.x, tP2.y);
       ctx.stroke();
 
-      // Spacecraft position and orientation
-      let capX = 360;
-      let capY = 175;
+      // Helper: draw Host Launch Vehicle Stage 2 (outer payload fairing already jettisoned)
+      const drawHostSecondStage = (
+        sx: number,
+        sy: number,
+        scale: number,
+        rotRad: number,
+        clampOpen: number,
+        alpha = 1
+      ) => {
+        ctx.save();
+        ctx.globalAlpha = clamp(alpha, 0, 1);
+        ctx.translate(sx, sy);
+        ctx.rotate(rotRad);
+        ctx.scale(scale, scale);
+
+        // 1. Aft vacuum bell nozzle (extending left, -X)
+        const nozGrad = ctx.createLinearGradient(-152, -26, -152, 26);
+        nozGrad.addColorStop(0, '#1e293b');
+        nozGrad.addColorStop(0.35, '#475569');
+        nozGrad.addColorStop(0.65, '#334155');
+        nozGrad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = nozGrad;
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-102, -10);
+        ctx.quadraticCurveTo(-124, -18, -148, -26);
+        ctx.lineTo(-148, 26);
+        ctx.quadraticCurveTo(-124, 18, -102, 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Radiative cooling bands on Aeon Vac bell
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 1;
+        for (const bx of [-114, -126, -138]) {
+          const halfH = 11 + ((-102 - bx) / 46) * 14;
+          ctx.beginPath();
+          ctx.moveTo(bx, -halfH);
+          ctx.lineTo(bx, halfH);
+          ctx.stroke();
+        }
+
+        // Aft thrust structure & gimbal struts
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(-102, -18, 12, 36);
+        ctx.strokeRect(-102, -18, 12, 36);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(-90, -24);
+        ctx.lineTo(-102, -12);
+        ctx.moveTo(-90, 24);
+        ctx.lineTo(-102, 12);
+        ctx.stroke();
+
+        // 2. Main 3D-Printed Metallic Alloy Cryogenic Methalox Tank Body (LOX + CH4)
+        const tankGrad = ctx.createLinearGradient(0, -31, 0, 31);
+        tankGrad.addColorStop(0, '#334155');
+        tankGrad.addColorStop(0.24, '#94a3b8');
+        tankGrad.addColorStop(0.45, '#e2e8f0');
+        tankGrad.addColorStop(0.72, '#64748b');
+        tankGrad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = tankGrad;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(-90, -30, 134, 60, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Subtle circumferential 3D-printed additive-layer ring ribs
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.32)';
+        ctx.lineWidth = 0.9;
+        for (let rx = -76; rx <= 32; rx += 18) {
+          ctx.beginPath();
+          ctx.moveTo(rx, -29);
+          ctx.lineTo(rx, 29);
+          ctx.stroke();
+        }
+
+        // Common bulkhead seam & dark graphite branding band
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-26, -30, 14, 60);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.78)';
+        ctx.fillRect(-26, -30, 2.5, 60);
+
+        // Dorsal avionics/propellant raceway tunnel
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-88, -32, 130, 4.5);
+
+        // Stencil markings on Stage 2 tank
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 9.5px "IBM Plex Mono", monospace';
+        ctx.fillText('HOST STAGE 2', -82, 3);
+        ctx.fillStyle = '#334155';
+        ctx.font = '8px "IBM Plex Mono", monospace';
+        ctx.fillText('LOX / CH₄', -6, 4);
+
+        // 3. Exposed Forward Bulkhead Dome & Fairing-Separation Collar (NO OUTER FAIRING)
+        ctx.fillStyle = '#475569';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(44, -29);
+        ctx.quadraticCurveTo(58, -26, 58, 0);
+        ctx.quadraticCurveTo(58, 26, 44, 29);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Exposed fairing separation flange ring + open jettisoned-fairing latch lugs
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(42, -32, 5, 64);
+        ctx.fillStyle = '#f59e0b';
+        for (const ly of [-33, -18, 18, 30]) {
+          ctx.fillRect(45, ly, 4, 3);
+        }
+
+        // 4. Open Exposed Conical Payload Adapter Fitting (PAF) supporting FREYA directly in vacuum
+        const pafGrad = ctx.createLinearGradient(56, -24, 56, 24);
+        pafGrad.addColorStop(0, '#1e293b');
+        pafGrad.addColorStop(0.5, '#64748b');
+        pafGrad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = pafGrad;
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(54, -25);
+        ctx.lineTo(84, -19);
+        ctx.lineTo(84, 19);
+        ctx.lineTo(54, 25);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Structural PAF rib gussets
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(55, -12);
+        ctx.lineTo(83, -9);
+        ctx.moveTo(55, 12);
+        ctx.lineTo(83, 9);
+        ctx.stroke();
+
+        // 5. Motorized Clamp-Band Separation Ring at PAF forward face (x = 84..88)
+        const clampOffset = clampOpen * 7;
+        ctx.fillStyle = clampOpen > 0.05 ? '#fbbf24' : '#eab308';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1;
+        // Upper clamp half
+        ctx.fillRect(83, -21 - clampOffset, 5, 19);
+        ctx.strokeRect(83, -21 - clampOffset, 5, 19);
+        // Lower clamp half
+        ctx.fillRect(83, 2 + clampOffset, 5, 19);
+        ctx.strokeRect(83, 2 + clampOffset, 5, 19);
+
+        // Brief mechanical release flash as clamp-band opens
+        if (clampOpen > 0.05 && clampOpen < 0.92) {
+          const sparkA = Math.sin(clampOpen * Math.PI);
+          ctx.fillStyle = `rgba(254, 240, 138, ${0.75 * sparkA})`;
+          ctx.beginPath();
+          ctx.arc(86, -21 - clampOffset, 4.5, 0, Math.PI * 2);
+          ctx.arc(86, 21 + clampOffset, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Crisp callout labels on Host Second Stage
+        if (alpha > 0.55) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '9.5px "IBM Plex Mono", monospace';
+          ctx.fillText('VACUUM ENGINE', -154, 42);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '600 10px "IBM Plex Mono", monospace';
+          ctx.fillText('HOST SECOND STAGE', -86, -40);
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = '9px "IBM Plex Mono", monospace';
+          ctx.fillText('FAIRING JETTISONED (NO OUTER SHROUD)', -86, 44);
+          ctx.fillStyle = '#7dd3fc';
+          ctx.fillText('EXPOSED PAF', 48, -32);
+        }
+
+        ctx.restore();
+      };
+
+      // Spacecraft position and orientation (center axis collinear with orbital / transfer trajectory)
+      let capX = burnStartPt.x;
+      let capY = burnStartPt.y;
       let capRot = 0; // local +Y is heat shield; -Y is reentry module nozzle
       let withModule = true;
       let retroFlame = false;
+      let showAxisGuide = false;
+      let axisVelAngle = 0;
       const jets = { sep: false, cw: false, ccw: false };
 
-      if (phaseId === 'rideshare') {
-        const sepT = Math.max(0, (p - 0.35) / 0.65);
-        // Host upper stage
-        const hostX = 240 - sepT * 65;
-        const hostY = 185 + sepT * 18;
-        ctx.save();
-        ctx.translate(hostX, hostY);
-        ctx.rotate(-0.18);
-        ctx.fillStyle = '#1e293b';
-        ctx.strokeStyle = '#64748b';
-        ctx.lineWidth = 2;
-        ctx.fillRect(-52, -24, 104, 48);
-        ctx.strokeRect(-52, -24, 104, 48);
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '11px "IBM Plex Mono", monospace';
-        ctx.fillText('HOST STAGE', -36, 4);
-        ctx.restore();
+      let thrusterCallout: { text: string; color: string } | null = null;
+      const thetaSepEnd = -1.16; // Where Phase 01 finishes and Phase 02 begins right on circular orbit
 
-        capX = 305 + sepT * 115;
-        capY = 178 - sepT * 12;
-        capRot = -Math.PI / 2; // shield facing forward (+X) initially
-        jets.sep = sepT > 0.05 && sepT < 0.7;
-      } else if (phaseId === 'orient') {
-        capX = 420 + p * 35;
-        capY = 166 - p * 8;
-        // Slew 90 deg so nozzle faces velocity (+X) for retrograde burn
-        const slew = Math.min(1, p / 0.75);
-        capRot = -Math.PI / 2 - slew * (Math.PI / 2); // ends at -PI (nozzle +X? wait: local -Y rotated -PI/2 is +X)
-        // Wait: in Canvas, rotate(theta) maps local (0, -1) -> (sin(theta), -cos(theta)).
-        // For nozzle (0,-1) to point +X (prograde, firing against velocity), sin(theta)=1 => theta = +PI/2!
-        capRot = -Math.PI / 2 + slew * Math.PI;
-        jets.cw = slew > 0.05 && slew < 0.95;
-      } else {
-        // Deorbit: 0..0.45 burn; 0.45..0.72 180-deg heat-shield slew; 0.72..1.0 module jettison + coast
-        if (p < 0.45) {
-          const bp = p / 0.45;
-          capX = 455 + bp * 95;
-          capY = 158 + bp * 26;
-          capRot = Math.PI / 2; // nozzle pointing +X (retrograde thrust)
-          retroFlame = true;
-        } else if (p < 0.75) {
-          const sp = (p - 0.45) / 0.3;
-          capX = 550 + sp * 75;
-          capY = 184 + sp * 48;
-          capRot = Math.PI / 2 - sp * Math.PI; // slew 180 deg so heat shield (+Y) faces velocity (+X/+Y)
-          jets.ccw = true;
+      if (phaseId === 'rideshare') {
+        const stageScale = 0.86;
+        const capScale = 0.68;
+        // Exact flush mating offset from stage origin to FREYA center along orbital tangent:
+        // PAF face at x=+86*stageScale + REM aft truss at local y=-102*capScale
+        const matedOffset = 86 * stageScale + 102 * capScale;
+        const matedArcTheta = matedOffset / orbitR;
+
+        const thetaCapMated = -1.33;
+        let thetaCap = thetaCapMated;
+        let thetaStage = thetaCapMated - matedArcTheta;
+        let clampOpen = 0;
+        let sepPx = 0;
+        let sepMeters = 0;
+
+        if (p < 0.24) {
+          // Mated directly to Host Second Stage on the circular parking orbit
+          clampOpen = 0;
+          sepPx = 0;
+          thrusterCallout = {
+            text: '● MATED TO HOST SECOND STAGE · OUTER FAIRING ALREADY JETTISONED',
+            color: '#e2e8f0',
+          };
+        } else if (p < 0.34) {
+          // Motorized PAF clamp-band unlatch
+          clampOpen = clamp((p - 0.24) / 0.10, 0, 1);
+          sepPx = clampOpen * 5;
+          sepMeters = clampOpen * 0.2;
+          thetaCap = thetaCapMated + sepPx / orbitR;
+          thrusterCallout = {
+            text: '● PAF CLAMP-BAND UNLATCHED · ARMING N₂ COLD-GAS SEPARATION JETS',
+            color: '#fbbf24',
+          };
+        } else if (p < 0.90) {
+          // Cold-gas N2 jets firing and smoothly translating FREYA forward along the orbital path
+          clampOpen = 1;
+          const jetT = clamp((p - 0.34) / 0.56, 0, 1);
+          const accelFrac = 0.65 * jetT * jetT + 0.35 * jetT;
+          thetaCap = thetaCapMated + 5 / orbitR + accelFrac * (thetaSepEnd - 0.02 - (thetaCapMated + 5 / orbitR));
+          thetaStage = thetaCapMated - matedArcTheta - accelFrac * 0.15;
+          sepPx = (thetaCap - thetaStage - matedArcTheta) * orbitR;
+          sepMeters = accelFrac * state.flight.separationClearanceM;
+          jets.sep = true;
+          thrusterCallout = {
+            text: `● N₂ COLD JETS FIRING: SEPARATING FROM SECOND STAGE (${sepMeters.toFixed(1)} / ${state.flight.separationClearanceM} m)`,
+            color: '#38bdf8',
+          };
         } else {
-          const jp = (p - 0.75) / 0.25;
-          capX = 625 + jp * 95;
-          capY = 232 + jp * 115;
-          capRot = -Math.PI / 4; // heat shield facing descent tangent
-          withModule = false;
-          // Draw jettisoned 3-square space-frame reentry module drifting behind
+          // Safe clearance achieved on parking orbit; cold jets off, ready for retro attitude slew
+          clampOpen = 1;
+          const coastT = clamp((p - 0.90) / 0.10, 0, 1);
+          thetaCap = thetaSepEnd - 0.02 + coastT * 0.02;
+          thetaStage = thetaCapMated - matedArcTheta - 0.15 - coastT * 0.06;
+          sepPx = (thetaCap - thetaStage - matedArcTheta) * orbitR;
+          sepMeters = state.flight.separationClearanceM + coastT * 2.5;
+          thrusterCallout = {
+            text: `● CLEAR OF HOST SECOND STAGE (${sepMeters.toFixed(1)} m) · READY FOR RETRO ORIENTATION`,
+            color: '#34d399',
+          };
+        }
+
+        const stPos = orbitPt(thetaStage);
+        if (sepPx <= 5) {
+          // Physically locked flush to the PAF along the stage tangent
+          const cosR = Math.cos(stPos.velAngle);
+          const sinR = Math.sin(stPos.velAngle);
+          capX = stPos.x + (matedOffset + sepPx) * cosR;
+          capY = stPos.y + (matedOffset + sepPx) * sinR;
+          capRot = stPos.velAngle - Math.PI / 2;
+        } else {
+          const capPos = orbitPt(thetaCap);
+          capX = capPos.x;
+          capY = capPos.y;
+          // Heat shield (+Y) aligned forward along orbital tangent; REM + jets face back toward host stage
+          capRot = capPos.velAngle - Math.PI / 2;
+        }
+
+        // Draw Host Second Stage tangent to the circular parking orbit (no outer fairing)
+        drawHostSecondStage(stPos.x, stPos.y, stageScale, stPos.velAngle, clampOpen, 1);
+
+        // Live separation distance indicator between PAF ring and FREYA REM aft interface
+        if (sepPx > 8) {
+          const pafX = stPos.x + 86 * stageScale * Math.cos(stPos.velAngle);
+          const pafY = stPos.y + 86 * stageScale * Math.sin(stPos.velAngle);
+          const remAftX = capX - 102 * capScale * Math.cos(capRot + Math.PI / 2);
+          const remAftY = capY - 102 * capScale * Math.sin(capRot + Math.PI / 2);
           ctx.save();
-          ctx.translate(capX - 55 - jp * 50, capY - 45 - jp * 25);
-          ctx.rotate(-0.4 - jp * 0.9);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pafX, pafY + 34);
+          ctx.lineTo(remAftX, remAftY + 34);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          const midX = (pafX + remAftX) / 2;
+          const midY = (pafY + remAftY) / 2 + 49;
+          ctx.fillStyle = '#7dd3fc';
+          ctx.font = '600 10px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`SEP ${sepMeters.toFixed(1)} m`, midX, midY);
+          ctx.restore();
+        }
+      } else if (phaseId === 'orient') {
+        // Distant receding Host Second Stage fading smoothly off the left along the orbit
+        if (p < 0.65) {
+          const fade = 1 - p / 0.65;
+          const recTheta = -1.85 - p * 0.25;
+          const recPos = orbitPt(recTheta);
+          drawHostSecondStage(recPos.x, recPos.y, 0.82, recPos.velAngle, 1, fade * 0.82);
+        }
+        // FREYA rides directly along the circular parking orbit from thetaSepEnd to thetaBurnStart
+        const theta = thetaSepEnd + p * (thetaBurnStart - thetaSepEnd);
+        const pos = orbitPt(theta);
+        capX = pos.x;
+        capY = pos.y;
+        axisVelAngle = pos.velAngle;
+
+        // Smooth cold-gas RCS slew from heat-shield-forward (velAngle - PI/2) to exact
+        // retrograde alignment (velAngle + PI/2): center axis ON orbital path, engine pointed AGAINST forward velocity!
+        const rawSlew = clamp(p / 0.85, 0, 1);
+        const slew = rawSlew * rawSlew * (3 - 2 * rawSlew); // smoothstep settle onto orbital tangent
+        capRot = (pos.velAngle - Math.PI / 2) + slew * Math.PI;
+        jets.cw = rawSlew > 0.02 && rawSlew < 0.96;
+        showAxisGuide = rawSlew >= 0.78;
+
+        if (jets.cw) {
+          thrusterCallout = {
+            text: '● N₂ COLD-GAS RCS: SLEWING ENGINE AGAINST FORWARD ORBITAL TRAJECTORY',
+            color: '#38bdf8',
+          };
+        } else if (rawSlew >= 0.96) {
+          thrusterCallout = {
+            text: '● CENTER AXIS ALIGNED WITH ORBITAL PATH · RETRO ENGINE LOCKED AGAINST VELOCITY',
+            color: '#34d399',
+          };
+        }
+      } else {
+        // Deorbit: 0..0.48 retro burn along transfer ellipse; 0.48..0.78 180-deg heat-shield slew; 0.78..1.0 REM jettison
+        if (p < 0.48) {
+          const bp = p / 0.48;
+          const pos = transferPt(bp * 0.38);
+          capX = pos.x;
+          capY = pos.y;
+          // Engine nozzle (-Y) points straight along +velAngle (exhaust forward, thrust retrograde)
+          capRot = pos.velAngle + Math.PI / 2;
+          axisVelAngle = pos.velAngle;
+          showAxisGuide = true;
+          retroFlame = true;
+          thrusterCallout = { text: '● MAIN RETRO ENGINE: FULL THRUST BURN ALONG ORBITAL TANGENT', color: '#fb923c' };
+        } else if (p < 0.78) {
+          const sp = (p - 0.48) / 0.3;
+          const pos = transferPt(0.38 + sp * 0.34);
+          capX = pos.x;
+          capY = pos.y;
+          const slew = sp * sp * (3 - 2 * sp);
+          // Slew 180 deg so heat shield (+Y) faces directly into entry velocity (+velAngle)
+          capRot = (pos.velAngle + Math.PI / 2) - slew * Math.PI;
+          jets.ccw = sp > 0.02 && sp < 0.96;
+          thrusterCallout = { text: '● N₂ COLD-GAS RCS: 180° HEAT-SHIELD ENTRY SLEW', color: '#fbbf24' };
+        } else {
+          const jp = (p - 0.78) / 0.22;
+          const pos = transferPt(0.72 + jp * 0.28);
+          capX = pos.x;
+          capY = pos.y;
+          // Heat shield (+Y) locked directly along entry trajectory tangent
+          capRot = pos.velAngle - Math.PI / 2;
+          withModule = false;
+          // Draw jettisoned 3-square space-frame reentry module drifting aft along trajectory
+          const driftAngle = pos.velAngle + Math.PI;
+          ctx.save();
+          ctx.translate(
+            capX + Math.cos(driftAngle) * (62 + jp * 64),
+            capY + Math.sin(driftAngle) * (62 + jp * 64)
+          );
+          ctx.rotate(capRot - jp * 0.85);
           // Internal motor & COPVs
           ctx.fillStyle = 'rgba(220, 38, 38, 0.65)';
           ctx.fillRect(-5, -14, 10, 26);
@@ -458,7 +1040,35 @@ export const MissionCanvasStage: React.FC = () => {
         }
       }
 
-      drawCapsule(capX, capY, 0.72, capRot, {
+      // Subtle center-axis / orbital-tangent alignment reticle when locked for retrograde burn
+      if (showAxisGuide) {
+        const axCos = Math.cos(axisVelAngle);
+        const axSin = Math.sin(axisVelAngle);
+        ctx.save();
+        ctx.strokeStyle = retroFlame ? 'rgba(251, 146, 60, 0.55)' : 'rgba(52, 211, 153, 0.65)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(capX - axCos * 78, capY - axSin * 78);
+        ctx.lineTo(capX + axCos * 128, capY + axSin * 128);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Forward orbital velocity arrow head
+        const tipX = capX + axCos * 132;
+        const tipY = capY + axSin * 132;
+        ctx.fillStyle = retroFlame ? '#fb923c' : '#34d399';
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(tipX - axCos * 9 + axSin * 4.5, tipY - axSin * 9 - axCos * 4.5);
+        ctx.lineTo(tipX - axCos * 9 - axSin * 4.5, tipY - axSin * 9 + axCos * 4.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.font = '600 9.5px "IBM Plex Mono", monospace';
+        ctx.fillText('V_ORB', tipX + 6, tipY + 3);
+        ctx.restore();
+      }
+
+      drawCapsule(capX, capY, 0.68, capRot, {
         withModule,
         coverPresent: true,
         heatIntensity: 0,
@@ -471,7 +1081,14 @@ export const MissionCanvasStage: React.FC = () => {
       ctx.font = '12px "IBM Plex Mono", monospace';
       ctx.fillText(`ORBIT: ${state.mission.orbitKm} km → PERIAPSIS: ${sim.burn.periapsisKm.toFixed(1)} km`, 24, 34);
       ctx.fillText(`Δv DELIVERED: ${sim.deliveredDv.toFixed(1)} m/s (DEMAND: ${sim.dvWithReserveRequired.toFixed(1)} m/s)`, 24, 54);
-      ctx.fillText('125 km ENTRY INTERFACE', 620, 446);
+      if (thrusterCallout) {
+        ctx.fillStyle = thrusterCallout.color;
+        ctx.font = 'bold 12px "IBM Plex Mono", monospace';
+        ctx.fillText(thrusterCallout.text, 24, 76);
+      }
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '12px "IBM Plex Mono", monospace';
+      ctx.fillText('125 km ENTRY INTERFACE', tP2.x + 14, tP2.y + 6);
     }
 
     // =========================================================================
@@ -580,88 +1197,225 @@ export const MissionCanvasStage: React.FC = () => {
       const carrierY = clamp(445 - (frame.carrierAltM / maxAlt) * 300, 95, 435);
       const carrierX = 460 + (state.flight.windMps * 0.4);
 
-      if (phaseId === 'extraction') {
-        // Cover ejecting upward + aeroshell falling below
-        const sep = Math.min(1, p / 0.65);
-        // Falling aeroshell below
-        ctx.save();
-        ctx.translate(carrierX - sep * 45, carrierY + 65 + sep * 180);
-        ctx.rotate(sep * 0.35);
-        ctx.fillStyle = '#64748b';
-        ctx.beginPath();
-        ctx.moveTo(-64, 15);
-        ctx.lineTo(-40, -25);
-        ctx.lineTo(40, -25);
-        ctx.lineTo(64, 15);
-        ctx.quadraticCurveTo(0, 42, -64, 15);
-        ctx.fill();
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = '10px "IBM Plex Mono", monospace';
-        ctx.fillText('AEROSHELL DISCARD', -52, 48);
-        ctx.restore();
+      const MORTAR_FIRE_P = 0.14;
+      const isPreMortar = phaseId === 'extraction' && p < MORTAR_FIRE_P;
+      let extractionBanner: { text: string; color: string } | null = null;
 
-        // Top cover spinning away
-        ctx.save();
-        ctx.translate(carrierX + 55 + sep * 110, carrierY - 60 - sep * 45);
-        ctx.rotate(-sep * 0.8);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 36, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
+      if (isPreMortar) {
+        // Top cover remains firmly seated until exact instant chute mortar fires (p = 0.14)
+        drawCapsule(carrierX, carrierY, 0.72, 0, {
+          withModule: false,
+          coverPresent: true,
+          heatIntensity: 0,
+          retroFlame: false,
+          jets: { sep: false, cw: false, ccw: false },
+        });
+        extractionBanner = {
+          text: '● EXTRACTION GATE ARMED — TOP COVER SEATED · CHUTE MORTAR READY',
+          color: '#fbbf24',
+        };
+      } else {
+        const fireT = phaseId === 'extraction' ? clamp((p - MORTAR_FIRE_P) / 0.18, 0, 1) : 1;
+        const sep = phaseId === 'extraction' ? clamp((p - 0.20) / 0.68, 0, 1) : 1;
+        const chuteOpen =
+          phaseId === 'extraction'
+            ? Math.max(frame.carrierChuteOpen, clamp((p - MORTAR_FIRE_P) / 0.28, 0, 1))
+            : frame.carrierChuteOpen;
 
-      // Carrier DGB Parachute + Carrier Body
-      drawCanopy(carrierX, carrierY - 82, 54, frame.carrierChuteOpen, '#f1f5f9');
-      ctx.save();
-      ctx.translate(carrierX, carrierY);
-      ctx.fillStyle = '#1e293b';
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(-48, -20, 96, 42, 6);
-      ctx.fill();
-      ctx.stroke();
+        if (phaseId === 'extraction') {
+          // Falling aeroshell below (starts seated around carrier at p = 0.14, drops away smoothly as DGB canopy extracts carrier)
+          ctx.save();
+          ctx.translate(carrierX - sep * 48, carrierY + 6 + sep * 210);
+          ctx.rotate(sep * 0.35);
+          ctx.scale(0.72, 0.72);
+          // Open backshell frustum (800 mm = 160 px wide, cover seam at y = -53 -> shoulder y = +31)
+          ctx.fillStyle = '#64748b';
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-80, 31);
+          ctx.lineTo(-53, -53);
+          ctx.lineTo(53, -53);
+          ctx.lineTo(80, 31);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // 70-degree forebody heat shield (shoulder y = +31 -> nose apex y = +60)
+          ctx.fillStyle = '#92400e';
+          ctx.strokeStyle = '#d97706';
+          ctx.beginPath();
+          ctx.moveTo(-80, 31);
+          ctx.lineTo(-14, 55);
+          ctx.quadraticCurveTo(0, 65, 14, 55);
+          ctx.lineTo(80, 31);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Open top cavity rim (3D-CF mating ring)
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#64748b';
+          ctx.beginPath();
+          ctx.ellipse(0, -53, 53, 8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Exposed dark 3D-CF isogrid avionics & heat-shield support deck backing TPS inside discarded aeroshell
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.ellipse(0, 26, 68, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          if (sep > 0.25) {
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '12px "IBM Plex Mono", monospace';
+            ctx.fillText('AEROSHELL + 3D-CF AVIONICS/TPS DECK', -126, 82);
+          }
+          ctx.restore();
 
-      // Draw probe bays inside carrier
-      const count = state.mission.count;
-      for (let i = 0; i < count; i++) {
-        const bx = -34 + (i * 68) / Math.max(1, count - 1);
-        const pr = frame.probes[i];
-        if (!pr || pr.status === 'stowed') {
-          ctx.fillStyle = '#38bdf8';
-          ctx.fillRect(bx - 4, -12, 8, 28);
-        } else {
-          ctx.strokeStyle = '#475569';
-          ctx.strokeRect(bx - 4, -12, 8, 28);
+          // Simultaneous pyrotechnic/gas chute mortar fire flash & gas plume right at top cover seam (p = 0.14..0.30)
+          if (p >= MORTAR_FIRE_P && p <= 0.32) {
+            const burstT = clamp((p - MORTAR_FIRE_P) / 0.18, 0, 1);
+            const burstAlpha = Math.sin(burstT * Math.PI);
+            const flashY = carrierY - 38;
+            ctx.save();
+            const bloom = ctx.createRadialGradient(carrierX, flashY, 4, carrierX, flashY - 12, 48 + burstT * 42);
+            bloom.addColorStop(0, `rgba(255, 251, 235, ${0.95 * burstAlpha})`);
+            bloom.addColorStop(0.32, `rgba(251, 191, 36, ${0.82 * burstAlpha})`);
+            bloom.addColorStop(0.68, `rgba(249, 115, 22, ${0.42 * burstAlpha})`);
+            bloom.addColorStop(1, 'rgba(249, 115, 22, 0)');
+            ctx.fillStyle = bloom;
+            ctx.beginPath();
+            ctx.arc(carrierX, flashY - 10, 48 + burstT * 42, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Expanding mortar gas jets pushing canopy & top cover simultaneously upward
+            ctx.strokeStyle = `rgba(254, 240, 138, ${0.85 * burstAlpha})`;
+            ctx.lineWidth = 2.2;
+            for (const ang of [-1.85, -1.57, -1.25, -0.95]) {
+              const r0 = 8;
+              const r1 = 26 + burstT * 48;
+              ctx.beginPath();
+              ctx.moveTo(carrierX + Math.cos(ang) * r0, flashY + Math.sin(ang) * r0);
+              ctx.lineTo(carrierX + Math.cos(ang) * r1, flashY + Math.sin(ang) * r1);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          // Top cover ejecting SIMULTANEOUSLY with mortar fire starting directly from capsule top seam (carrierX, carrierY - 40)
+          ctx.save();
+          const coverX = carrierX + fireT * 78 + sep * 95;
+          const coverY = carrierY - 40 - fireT * 52 - sep * 42;
+          ctx.translate(coverX, coverY);
+          ctx.rotate(-(fireT * 0.45 + sep * 0.65));
+          ctx.fillStyle = '#cbd5e1';
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(-38, 2.5);
+          ctx.lineTo(-36.5, -2.5);
+          ctx.lineTo(36.5, -2.5);
+          ctx.lineTo(38, 2.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          if (fireT > 0.25) {
+            ctx.fillStyle = '#fde68a';
+            ctx.font = '600 9.5px "IBM Plex Mono", monospace';
+            ctx.fillText('TOP COVER EJECTING', coverX - 38, coverY - 14);
+          }
+
+          extractionBanner =
+            p < 0.34
+              ? {
+                  text: '● SIMULTANEOUS CHUTE MORTAR FIRE & TOP COVER EJECTION · DGB CANOPY DEPLOYING',
+                  color: '#fb923c',
+                }
+              : {
+                  text: '● DGB CHUTE INFLATED · CARRIER + MORTAR EXTRACTED · AEROSHELL FALLING AWAY',
+                  color: '#34d399',
+                };
         }
-      }
-      ctx.restore();
 
-      // Draw released probes
-      frame.probes.forEach((pr, idx) => {
-        if (pr.status === 'stowed') return;
-        const spreadX = (idx - (count - 1) / 2) * 82 + clamp(pr.xOffsetM * 0.2, -120, 120);
-        const px = carrierX + spreadX;
-        const py = pr.status === 'landed' ? 445 : clamp(445 - (pr.altM / maxAlt) * 300, 100, 440);
-        drawCanopy(px, py - 44, 24, pr.chuteOpen, '#bae6fd');
+        // Carrier DGB Parachute + Carrier Body + Carrier-OD Integrated-Top Pancake Mortar (ejects through top ring WITH carrier)
+        const canopyY = phaseId === 'extraction' ? carrierY - 38 - chuteOpen * 44 : carrierY - 82;
+        drawCanopy(carrierX, canopyY, 54, chuteOpen, '#f1f5f9');
+
         ctx.save();
-        ctx.translate(px, py);
-        ctx.fillStyle = pr.id === selectedProbeId ? '#38bdf8' : '#e2e8f0';
+        ctx.translate(carrierX, carrierY);
+        // Carrier-OD Integrated-Top Pancake Mortar barrel (exact same width 96 as carrier) + small top-side ring flange + 3× Female REM Latch Fittings
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.roundRect(-5, -14, 10, 24, 2);
+        ctx.roundRect(-48, -30, 96, 11, 2);
         ctx.fill();
+        ctx.stroke();
+        // Small top-side seating flange that interfaced with the top face of the 3D-CF Mating Ring
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.1;
+        ctx.fillRect(-54, -31, 108, 3.5);
+        ctx.strokeRect(-54, -31, 108, 3.5);
+        // 3× Female REM Latch Fittings on top of mortar lid
+        for (const lx of [-34, 0, 34]) {
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 1.0;
+          ctx.fillRect(lx - 3.5, -35, 7, 4);
+          ctx.strokeRect(lx - 3.5, -35, 7, 4);
+        }
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(-5, 10);
-        ctx.lineTo(0, 20);
-        ctx.lineTo(5, 10);
-        ctx.closePath();
+        ctx.roundRect(-48, -20, 96, 42, 6);
         ctx.fill();
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '11px "IBM Plex Mono", monospace';
-        ctx.fillText(`P${pr.id}`, -7, 34);
+        ctx.stroke();
+
+        // Draw probe bays inside carrier
+        const count = state.mission.count;
+        for (let i = 0; i < count; i++) {
+          const bx = -34 + (i * 68) / Math.max(1, count - 1);
+          const pr = frame.probes[i];
+          if (!pr || pr.status === 'stowed') {
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(bx - 4, -12, 8, 28);
+          } else {
+            ctx.strokeStyle = '#475569';
+            ctx.strokeRect(bx - 4, -12, 8, 28);
+          }
+        }
         ctx.restore();
-      });
+
+        // Draw released probes
+        frame.probes.forEach((pr, idx) => {
+          if (pr.status === 'stowed') return;
+          const spreadX = (idx - (count - 1) / 2) * 82 + clamp(pr.xOffsetM * 0.2, -120, 120);
+          const px = carrierX + spreadX;
+          const py = pr.status === 'landed' ? 445 : clamp(445 - (pr.altM / maxAlt) * 300, 100, 440);
+          drawCanopy(px, py - 44, 24, pr.chuteOpen, '#bae6fd');
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.fillStyle = pr.id === selectedProbeId ? '#38bdf8' : '#e2e8f0';
+          ctx.beginPath();
+          ctx.roundRect(-5, -14, 10, 24, 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-5, 10);
+          ctx.lineTo(0, 20);
+          ctx.lineTo(5, 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '11px "IBM Plex Mono", monospace';
+          ctx.fillText(`P${pr.id}`, -7, 34);
+          ctx.restore();
+        });
+      }
 
       ctx.fillStyle = '#e2e8f0';
       ctx.font = '12px "IBM Plex Mono", monospace';
@@ -671,6 +1425,18 @@ export const MissionCanvasStage: React.FC = () => {
         24,
         54
       );
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '10.5px "IBM Plex Mono", monospace';
+      ctx.fillText(
+        `INTERIOR: 100% 3D-PRINTED CF-PEEK CUTOUTS (ZERO METAL) · AVIONICS DECK = HEAT-SHIELD SUPPORT`,
+        24,
+        72
+      );
+      if (extractionBanner) {
+        ctx.fillStyle = extractionBanner.color;
+        ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+        ctx.fillText(extractionBanner.text, 24, 92);
+      }
     }
 
     // =========================================================================
@@ -1015,10 +1781,100 @@ export const MissionCanvasStage: React.FC = () => {
       ctx.fillText(`RX LEVEL: ${sim.linkEval.rxDbm.toFixed(1)} dBm   MARGIN: +${sim.linkEval.linkMarginDb.toFixed(1)} dB`, 470, 396);
       ctx.fillText(`PASS CAPACITY: ${sim.linkEval.dataPerPassMB.toFixed(1)} MB / pass @ ${sim.linkEval.dataRateKbps} kbps`, 470, 420);
       ctx.fillText(`BUFFER CLEARANCE: ${state.mission.bufferMB} MB → ${sim.linkEval.bufferPassesToClear.toFixed(1)} passes`, 470, 444);
+      ctx.fillStyle = '#a5b4fc';
+      ctx.fillText(
+        `EDAC FRAME: ${frame.telemetryEdac.totalFrameBits}b (${frame.telemetryEdac.scheme}) · ${frame.telemetryEdac.frameHex}`,
+        470,
+        468
+      );
     }
 
     ctx.restore();
+
+    if (frameRenderedResolverRef.current) {
+      const resolve = frameRenderedResolverRef.current;
+      frameRenderedResolverRef.current = null;
+      resolve();
+    }
   }, [frame, sim, state, selectedProbeId]);
+
+  const handleCancelExport = () => {
+    captureAbortRef.current = true;
+    recorderRef.current?.abort();
+  };
+
+  const handleDownloadVideo = async () => {
+    if (isExporting || !canvasRef.current) return;
+    const prevPlaying = playing;
+    const prevNormTime = normTime;
+    const totalFrames = 480; // 16 s @ 30 fps (16:9 1280x720 PowerPoint-ready HD)
+
+    captureAbortRef.current = false;
+    setExportError(null);
+    setIsExporting(true);
+    setExportProgress(0);
+    setPlaying(false);
+
+    const recorder = new PowerPointVideoRecorder(1280, 720, 30);
+    recorderRef.current = recorder;
+
+    try {
+      await recorder.init();
+      let currentT = prevNormTime;
+
+      for (let i = 0; i < totalFrames; i++) {
+        if (captureAbortRef.current) break;
+        const targetT = i / (totalFrames - 1);
+
+        if (Math.abs(targetT - currentT) < 1e-6) {
+          await new Promise<void>((r) => requestAnimationFrame(() => r()));
+        } else {
+          await new Promise<void>((resolve) => {
+            let done = false;
+            const finish = () => {
+              if (done) return;
+              done = true;
+              frameRenderedResolverRef.current = null;
+              resolve();
+            };
+            frameRenderedResolverRef.current = finish;
+            setNormTime(targetT);
+            window.setTimeout(finish, 180);
+          });
+          currentT = targetT;
+        }
+
+        if (captureAbortRef.current) break;
+        const canvas = canvasRef.current;
+        if (canvas) {
+          await recorder.addFrame(
+            canvas,
+            latestHeaderRef.current.title,
+            latestHeaderRef.current.meta
+          );
+        }
+        setExportProgress(Math.round(((i + 1) / totalFrames) * 100));
+      }
+
+      if (!captureAbortRef.current) {
+        const result = await recorder.finish();
+        triggerVideoDownload(
+          result.blob,
+          `freya-mission-sim-config-${state.configKey}.${result.extension}`
+        );
+      }
+    } catch (err) {
+      if (!captureAbortRef.current) {
+        setExportError(err instanceof Error ? err.message : 'Video export failed');
+      }
+    } finally {
+      recorderRef.current = null;
+      setNormTime(prevNormTime);
+      setPlaying(prevPlaying);
+      setIsExporting(false);
+      setExportProgress(0);
+    }
+  };
 
   const currentPhaseIdx = frame.phase.index;
 
@@ -1124,27 +1980,63 @@ export const MissionCanvasStage: React.FC = () => {
             </div>
           </div>
 
-          {/* Probe Focus Selector */}
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-slate-500 font-medium">Focus Probe:</span>
-            <div className="flex items-center gap-1">
-              {Array.from({ length: state.mission.count }, (_, idx) => idx + 1).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setSelectedProbeId(id)}
-                  className={`px-2 py-1 font-mono rounded border text-xs transition-colors ${
-                    selectedProbeId === id
-                      ? 'bg-sky-50 border-sky-500 text-sky-800 font-semibold'
-                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  P{id}
-                </button>
-              ))}
+          {/* Probe Focus Selector + PowerPoint Video Export */}
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="text-slate-500 font-medium">Focus Probe:</span>
+              <div className="flex items-center gap-1">
+                {Array.from({ length: state.mission.count }, (_, idx) => idx + 1).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    disabled={isExporting}
+                    onClick={() => setSelectedProbeId(id)}
+                    className={`px-2 py-1 font-mono rounded border text-xs transition-colors disabled:opacity-50 ${
+                      selectedProbeId === id
+                        ? 'bg-sky-50 border-sky-500 text-sky-800 font-semibold'
+                        : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    P{id}
+                  </button>
+                ))}
+              </div>
             </div>
+
+            {isExporting ? (
+              <div className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-medium bg-indigo-50 border border-indigo-300 text-indigo-800 rounded whitespace-nowrap tabular-nums">
+                  <Video className="w-3.5 h-3.5 animate-pulse text-indigo-600" />
+                  Recording {exportProgress}%…
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCancelExport}
+                  className="p-1.5 text-slate-600 hover:text-rose-700 border border-slate-200 rounded hover:bg-rose-50"
+                  title="Cancel video capture"
+                  aria-label="Cancel video capture"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleDownloadVideo}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-900 text-white rounded hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                title="Record full mission simulation as a 16:9 HD PowerPoint-compatible MP4 video"
+              >
+                <Video className="w-3.5 h-3.5 text-sky-400" />
+                Download Video (MP4)
+              </button>
+            )}
           </div>
         </div>
+        {exportError && (
+          <div className="text-xs font-mono text-rose-700 bg-rose-50 border border-rose-200 rounded px-3 py-1.5">
+            Video export error: {exportError}
+          </div>
+        )}
 
         {/* Continuous timeline slider */}
         <div className="flex items-center gap-3">
@@ -1172,16 +2064,21 @@ export const MissionCanvasStage: React.FC = () => {
           <span className="text-slate-500 font-mono">Heritage: {frame.phase.heritageRef}</span>
         </div>
 
-        {/* 13-bit Cumulative Status Word */}
-        <div className="pt-2 border-t border-slate-100">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-medium text-slate-600">
-              Cumulative Telemetry Status Word ({frame.statusBits.length}-bit Frame · Config {state.configKey})
+        {/* Cumulative Telemetry Status Word + SECDED Hamming & CRC-4 Error Detection/Correction Bits */}
+        <div className="pt-2 border-t border-slate-100 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-700">
+              Cumulative Telemetry Status Word ({frame.statusBits.length}-bit Payload +{' '}
+              {frame.telemetryEdac.eccBits.length + frame.telemetryEdac.crcBits.length}-bit EDAC ={' '}
+              <strong>{frame.telemetryEdac.totalFrameBits}-bit Frame</strong> · Config {state.configKey})
             </span>
-            <span className="text-xs font-mono text-slate-500">
-              {frame.statusBits.filter(Boolean).length}/{frame.statusBits.length} bits latched
+            <span className="text-xs font-mono text-slate-600 tabular-nums">
+              {frame.statusBits.filter(Boolean).length}/{frame.statusBits.length} latched · Frame{' '}
+              <strong className="text-slate-900">{frame.telemetryEdac.frameHex}</strong>
             </span>
           </div>
+
+          {/* Payload Milestone Bits */}
           <div className="grid grid-cols-5 sm:grid-cols-9 lg:grid-cols-13 gap-1">
             {Array.from({ length: 13 }, (_, bit) => {
               const na = bit >= frame.statusBits.length;
@@ -1217,6 +2114,96 @@ export const MissionCanvasStage: React.FC = () => {
                 </div>
               );
             })}
+          </div>
+
+          {/* Error Detection & Correction (EDAC) Bits Strip */}
+          <div className="bg-slate-50 border border-slate-200 rounded-md p-2.5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 font-semibold text-indigo-800">
+                  <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
+                  EDAC: {frame.telemetryEdac.scheme}
+                </span>
+                <span className="text-slate-400">·</span>
+                <span className="text-slate-600">1-Bit Auto-Correct (SEC) · 2-Bit Detect (DED) · 4-Bit CRC Burst</span>
+              </div>
+
+              {/* Interactive Bit-Flip EDAC Verification Toggle */}
+              <div className="flex items-center gap-1">
+                {(['clean', '1bit', '2bit'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setEdacTestMode(mode)}
+                    className={`px-2 py-0.5 rounded text-[10px] font-mono border transition-colors cursor-pointer ${
+                      edacTestMode === mode
+                        ? mode === 'clean'
+                          ? 'bg-emerald-600 border-emerald-700 text-white font-semibold'
+                          : mode === '1bit'
+                            ? 'bg-indigo-600 border-indigo-700 text-white font-semibold'
+                            : 'bg-rose-600 border-rose-700 text-white font-semibold'
+                        : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {mode === 'clean' ? 'Nominal Link' : mode === '1bit' ? 'Inject 1-Bit Flip' : 'Inject 2-Bit Flip'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 font-mono tabular-nums">
+              {frame.telemetryEdac.eccBits.map((eb) => (
+                <div
+                  key={eb.label}
+                  className={`px-2 py-1 rounded border text-[11px] font-semibold ${
+                    eb.role === 'DED'
+                      ? 'bg-violet-50 border-violet-300 text-violet-900'
+                      : 'bg-indigo-50 border-indigo-300 text-indigo-900'
+                  }`}
+                  title={
+                    eb.role === 'DED'
+                      ? 'Overall even parity bit (enables Double-Error Detection in SECDED)'
+                      : `Extended Hamming parity bit ${eb.label} (Single-Error Correction)`
+                  }
+                >
+                  {eb.label} {eb.value}
+                </div>
+              ))}
+              <span className="text-slate-300 px-0.5">|</span>
+              {frame.telemetryEdac.crcBits.map((cb) => (
+                <div
+                  key={cb.label}
+                  className="px-2 py-1 rounded border bg-amber-50 border-amber-300 text-amber-900 text-[11px] font-semibold"
+                  title={`ITU-T G.704 CRC-4 (x⁴ + x + 1) check bit ${cb.label}`}
+                >
+                  {cb.label} {cb.value}
+                </div>
+              ))}
+              <div className="ml-auto flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="text-slate-600">
+                  CRC-4: <strong className="text-amber-800">{frame.telemetryEdac.crcHex}</strong>
+                </span>
+                <span className="text-slate-400">·</span>
+                <span className="text-slate-600">
+                  Syndrome: <strong>0x{edacCheck.syndrome.toString(16).toUpperCase()}</strong>
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded font-semibold ${
+                    edacCheck.verdict === 'CLEAN'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : edacCheck.verdict === 'SINGLE-BIT AUTO-CORRECTED'
+                        ? 'bg-indigo-100 text-indigo-800'
+                        : 'bg-rose-100 text-rose-800'
+                  }`}
+                >
+                  {edacCheck.verdict === 'CLEAN'
+                    ? '✓ FRAME VALID'
+                    : edacCheck.verdict === 'SINGLE-BIT AUTO-CORRECTED'
+                      ? `✓ BIT #${edacCheck.correctedBitPosition} AUTO-CORRECTED`
+                      : '✕ 2-BIT ERROR DETECTED (RE-TX)'}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </div>

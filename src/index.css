@@ -47,4 +47,11 @@ input[type="range"].freya-slider {
     break-before: page;
     page-break-before: always;
   }
+  .caution-banner-print {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    background-color: #000000 !important;
+    border: 2px solid #facc15 !important;
+    color: #fde047 !important;
+  }
 }

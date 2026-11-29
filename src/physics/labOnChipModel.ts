@@ -16,7 +16,7 @@ export const LOC_SPEC = {
   chipLengthMm: 30,
   chipWidthMm: 12,
   chipEnvelopeHeightMm: 7.5,
-  chipWithClampHeightMm: 9.2, // Includes scintillator wafer + 3×3 mm SiPM + machined Ti-6Al-4V SiPM clamp bridge
+  chipWithClampHeightMm: 9.2, // Includes scintillator wafer + 3×3 mm SiPM + 3D-printed CF-PEEK cutout SiPM clamp bridge
   pcbThicknessMm: 1.0,
   baseThicknessMm: 2.0,
   lidThicknessMm: 1.0,
@@ -29,11 +29,11 @@ export const LOC_SPEC = {
   microchannelMm: { x0: 4, width: 22, height: 0.6, depth: 0.6 },
   mountingHoleDiameterMm: 1.3,
   baseChipMassG: 5.0,
-  scintSipmClampMassG: 2.0, // Scintillator crystal (0.25g) + SiPM (0.15g) + Digital Counter IC (0.20g) + Ti SiPM Clamp (1.40g)
-  massPerChipG: 7.0,
-  totalChipsMassG: 35.0,
+  scintSipmClampMassG: 1.05, // Scintillator crystal (0.25g) + SiPM (0.15g) + Digital Counter IC (0.20g) + 3D-CF Cutout SiPM Clamp (0.45g)
+  massPerChipG: 6.05,
+  totalChipsMassG: 30.25,
   scintillatorSpec: 'EJ-200 / CsI(Tl) 4.5×4.5×1.5 mm + 3×3 mm SiPM + 24-bit Digital Counter ASIC',
-  sipmClampSpec: 'Machined Ti-6Al-4V dual-finger SiPM clamp bridge + black PEEK light-tight gasket + 2× M1.3 screws',
+  sipmClampSpec: '3D-printed CF-PEEK cutout dual-finger SiPM clamp bridge + black PEEK light-tight gasket & PEEK lock pins (zero metal)',
   powerBreakdownMw: {
     emitters15: 150,
     photosensors15: 75,
@@ -393,16 +393,16 @@ export function evaluateLabOnChip(
   const verificationChecklist: LocVerificationItem[] = [
     {
       id: 'LOC-V1',
-      title: 'Five-Chip Packaging + Per-Module Digital Scintillator & SiPM Clamps',
-      target: '5 modules × 7 g (5 g chip + 2 g scint/SiPM/Ti clamp) = 35 g inside PRB-SCI',
-      measured: `${LOC_SPEC.chipCount} modules = ${totalChipMassG.toFixed(1)} g (${probeMassPct.toFixed(2)}% of probe) + ${prbSciRemainingManifoldG.toFixed(0)} g manifold`,
-      passed: totalChipMassG <= 35.1 && prbSciRemainingManifoldG >= 50,
+      title: 'Five-Chip Packaging + Per-Module Digital Scintillator & 3D-CF SiPM Clamps',
+      target: '5 modules × 6.05 g (5 g chip + 1.05 g scint/SiPM/3D-CF clamp) = 30.25 g inside PRB-SCI',
+      measured: `${LOC_SPEC.chipCount} modules = ${totalChipMassG.toFixed(2)} g (${probeMassPct.toFixed(2)}% of probe) + ${prbSciRemainingManifoldG.toFixed(0)} g manifold`,
+      passed: totalChipMassG <= 31.0 && prbSciRemainingManifoldG >= 50,
     },
     {
       id: 'LOC-V2',
-      title: 'Appendix A SCAD Envelope + Ti SiPM Clamp Assertion',
-      target: 'assert(L > 25 && W > 10) & H_clamp <= 9.5 mm',
-      measured: `L = ${LOC_SPEC.chipLengthMm} mm, W = ${LOC_SPEC.chipWidthMm} mm, H = ${LOC_SPEC.chipEnvelopeHeightMm}/${LOC_SPEC.chipWithClampHeightMm} mm (clamped)`,
+      title: 'Appendix A SCAD Envelope + 3D-Printed CF-PEEK Cutout SiPM Clamp Assertion',
+      target: 'assert(L > 25 && W > 10) & H_clamp <= 9.5 mm (zero interior metal)',
+      measured: `L = ${LOC_SPEC.chipLengthMm} mm, W = ${LOC_SPEC.chipWidthMm} mm, H = ${LOC_SPEC.chipEnvelopeHeightMm}/${LOC_SPEC.chipWithClampHeightMm} mm (3D-CF clamped)`,
       passed: LOC_SPEC.chipLengthMm > 25 && LOC_SPEC.chipWidthMm > 10 && LOC_SPEC.chipWithClampHeightMm <= 9.5,
     },
     {
@@ -485,7 +485,7 @@ export function evaluateLabOnChip(
       ultrasonicMassStatus: 'Calibrated resonance (0.25 cc / ~0.4 g)',
       assignedLocBus: 'Chip 1 (0x10)',
       opticalChannels: 'Stations 1–3 (3 ch)',
-      radiationDetectorPath: 'Chip 1 Digital Scint Counter + Ti SiPM Clamp',
+      radiationDetectorPath: 'Chip 1 Digital Scint Counter + 3D-CF SiPM Clamp',
     },
     {
       tubeIndex: 2,
@@ -494,7 +494,7 @@ export function evaluateLabOnChip(
       ultrasonicMassStatus: 'Calibrated resonance (0.25 cc / ~0.4 g)',
       assignedLocBus: 'Chip 2 (0x11)',
       opticalChannels: 'Stations 1–3 (3 ch)',
-      radiationDetectorPath: 'Chip 2 Digital Scint Counter + Ti SiPM Clamp',
+      radiationDetectorPath: 'Chip 2 Digital Scint Counter + 3D-CF SiPM Clamp',
     },
     {
       tubeIndex: 3,
@@ -503,7 +503,7 @@ export function evaluateLabOnChip(
       ultrasonicMassStatus: 'Calibrated resonance (0.25 cc / ~0.4 g)',
       assignedLocBus: 'Chip 3 (0x12)',
       opticalChannels: 'Stations 1–3 (3 ch)',
-      radiationDetectorPath: 'Chip 3 Digital Scint Counter + Ti SiPM Clamp',
+      radiationDetectorPath: 'Chip 3 Digital Scint Counter + 3D-CF SiPM Clamp',
     },
     {
       tubeIndex: 4,
@@ -512,7 +512,7 @@ export function evaluateLabOnChip(
       ultrasonicMassStatus: 'Calibrated resonance (0.25 cc / ~0.4 g)',
       assignedLocBus: 'Chip 4 (0x13)',
       opticalChannels: 'Stations 1–3 (3 ch)',
-      radiationDetectorPath: 'Chip 4 Digital Scint Counter + Ti SiPM Clamp',
+      radiationDetectorPath: 'Chip 4 Digital Scint Counter + 3D-CF SiPM Clamp',
     },
     {
       tubeIndex: 5,
@@ -521,7 +521,7 @@ export function evaluateLabOnChip(
       ultrasonicMassStatus: 'Calibrated resonance (0.25 cc / ~0.4 g)',
       assignedLocBus: 'Chip 5 (0x14)',
       opticalChannels: 'Stations 1–3 (3 ch)',
-      radiationDetectorPath: 'Chip 5 Digital Scint Counter + Ti SiPM Clamp',
+      radiationDetectorPath: 'Chip 5 Digital Scint Counter + 3D-CF SiPM Clamp',
     },
     {
       tubeIndex: 6,
@@ -663,9 +663,9 @@ export function evaluateLabOnChip(
     {
       reqId: 'FR-BIO-001',
       topic: 'Ordered Preloaded-Tube → Lab-on-Chip + Per-Module Digital Scintillator',
-      summary: 'Configuration-controlled assay sequence & 35 g (5× 7 g) LoC + Ti SiPM clamp array inside PRB-SCI.',
-      measured: `Protocol: ${state.science.protocol} · 5 LoC w/ Scint & SiPM clamps (35 g) + ${prbSciRemainingManifoldG.toFixed(0)} g manifold`,
-      passed: totalChipMassG <= 35.1 && mechanicalIntegration.allClearancesPass,
+      summary: 'Configuration-controlled assay sequence & 30.25 g (5× 6.05 g) LoC + 3D-CF SiPM clamp array inside PRB-SCI.',
+      measured: `Protocol: ${state.science.protocol} · 5 LoC w/ Scint & 3D-CF clamps (30.3 g) + ${prbSciRemainingManifoldG.toFixed(0)} g manifold`,
+      passed: totalChipMassG <= 31.0 && mechanicalIntegration.allClearancesPass,
     },
     {
       reqId: 'FR-BIO-002',
@@ -736,50 +736,123 @@ export function evaluateLabOnChip(
 }
 
 export function getAppendixALocScadSource(viewMode: LocViewMode = 'exploded'): string {
-  return `// FREYA LOC conceptual packaging model, mm. Not a qualified pressure vessel.
-// Enhanced with per-module Digital Scintillator Radiation Counter + Machined Ti-6Al-4V SiPM Clamps.
+  return `// FREYA LOC conceptual packaging & gas-assay model, mm. Not a qualified pressure vessel.
+// 100% 3D-Printed CF-PEEK skeletonized frame & dual-finger SiPM clamp bridge w/ cutouts (ZERO interior metal).
+// Includes: Barbed Gas Input Fitting for small flexible PTFE/silicone tube from Sample Tube Top Seal,
+//           Internal Gas Distribution Plenum & Headspace Gas Microchannels across all 3 optical chambers,
+//           Pressure/Temp Sensor Branch, and Filtered Exhaust/Check-Valve Port.
 // Set view_mode to "assembled", "exploded", or "base".
 view_mode="${viewMode}";
 $fn=48;
 L=30; W=12; base_h=2; lid_h=1; pcb_h=1;
 xs=[9,15,21]; chamber_r=2;
 assert(L>25 && W>10);
+
 module holes(h){for(x=[2,L-2],y=[2,W-2]) translate([x,y,-0.1]) cylinder(h=h+0.2,r=0.65);}
-module base(){difference(){cube([L,W,base_h]); holes(base_h); for(x=xs) translate([x,W/2,1])
-  cylinder(h=1.1,r=chamber_r); translate([4,5.7,1.5]) cube([22,0.6,0.6]);}}
-module lid(){difference(){cube([L,W,lid_h]);holes(lid_h);for(x=[4,26])translate([x,6,-0.1])cylinder(h=1.2,r=0.6);}}
+
+module gas_channels_cutout(){
+  // Main headspace gas distribution channel connecting Gas Input (x=4) -> Cell 1 (9) -> Cell 2 (15) -> Cell 3 (21) -> Vent (26)
+  translate([4, 5.65, 1.35]) cube([22, 0.70, 0.75]);
+  // Parallel gas bypass & pressure-equalization microchannels around each assay chamber
+  for(x=xs){
+    translate([x - 2.4, 2.6, 1.45]) cube([4.8, 0.45, 0.65]);
+    translate([x - 2.4, 2.6, 1.45]) cube([0.45, 3.2, 0.65]);
+    translate([x + 1.95, 2.6, 1.45]) cube([0.45, 3.2, 0.65]);
+  }
+  // Micro-sensor gas tap branch to pressure/humidity transducer pad (x=24.2, y=9.0)
+  translate([24.0, 6.0, 1.45]) cube([0.5, 3.0, 0.65]);
+  translate([24.25, 9.2, 1.35]) cylinder(h=0.75, r=0.85);
+}
+
+module base(){
+  difference(){
+    cube([L,W,base_h]);
+    holes(base_h);
+    for(x=xs) translate([x,W/2,0.9]) cylinder(h=1.2,r=chamber_r);
+    gas_channels_cutout();
+  }
+}
+
+module lid(){
+  difference(){
+    cube([L,W,lid_h]);
+    holes(lid_h);
+    for(x=[4,26]) translate([x,6,-0.1]) cylinder(h=1.2,r=0.65); // Gas inlet (x=4) & vent/return (x=26)
+  }
+}
+
+module barbed_gas_input_fitting(z0){
+  // Barbed Gas Input Fitting at x=4, y=6 receiving small flexible tube from Sample Tube Top Sealing Cap
+  color("#EA580C") translate([4, 6, z0]) difference(){
+    union(){
+      cylinder(h=1.2, r=1.45);                      // Sealing collar / O-ring flange on optical lid
+      translate([0,0,1.2]) cylinder(h=2.8, r=0.85); // Nipple stem
+      translate([0,0,2.2]) cylinder(h=0.9, r1=1.25, r2=0.88); // Lower retention barb
+      translate([0,0,3.2]) cylinder(h=0.9, r1=1.25, r2=0.82); // Upper retention barb
+    }
+    translate([0,0,-0.2]) cylinder(h=4.6, r=0.55);  // Internal Ø1.1 mm gas bore
+  }
+  // Small flexible silicone/PTFE gas transfer tube stub routing from Sample Tube Top Seal
+  color([0.22, 0.74, 0.97, 0.78]) translate([4, 6, z0 + 2.8]) difference(){
+    cylinder(h=6.0, r=1.15);
+    translate([0,0,-0.1]) cylinder(h=6.2, r=0.65);
+  }
+}
+
+module exhaust_vent_port(z0){
+  // Filtered gas exhaust / check-valve return port at x=26, y=6
+  color("#FB923C") translate([26, 6, z0]) difference(){
+    cylinder(h=2.2, r=1.15);
+    translate([0,0,-0.1]) cylinder(h=2.4, r=0.60);
+  }
+}
+
 module pcb(){
   difference(){cube([L,W,pcb_h]);holes(pcb_h);}
   // 24-bit Digital Scintillator Radiation Counter ASIC + Discriminator SMD on bare FR-4 PWB
   color("#1E293B") translate([2.6, 1.8, pcb_h]) cube([3.4, 3.0, 0.7]);
 }
-module optics(){for(x=xs){color("gold")translate([x-1.5,4.5,1])cube([3,3,0.8]);
-  color("royalblue")translate([x-1,5,2])cube([2,2,0.5]);}}
-module digital_scintillator_and_sipm_clamp(z_top){
+
+module optics(){
+  for(x=xs){
+    color("gold") translate([x-1.5,4.5,1]) cube([3,3,0.8]);
+    color("royalblue") translate([x-1,5,2]) cube([2,2,0.5]);
+  }
+}
+
+module digital_scintillator_and_cf_sipm_clamp(z_top){
   // 4.5x4.5x1.5 mm EJ-200 / CsI(Tl) scintillator crystal coupled over central assay chamber (x=15)
   color("#A855F7") translate([12.75, 3.75, z_top]) cube([4.5, 4.5, 1.5]);
   // 3.2x3.2x0.9 mm Silicon Photomultiplier (SiPM) SMD die flush on scintillator
   color("#1E3A8A") translate([13.4, 4.4, z_top + 1.5]) cube([3.2, 3.2, 0.9]);
-  // Machined Ti-6Al-4V dual-finger SiPM retention clamp bridge spanning chip width W=12 mm + M1.3 side lugs
-  color("#CBD5E1") {
-    translate([11.8, -0.6, z_top + 2.4]) cube([6.4, W + 1.2, 1.3]); // Upper spring-bridge beam
+  // 3D-Printed CF-PEEK skeletonized dual-finger SiPM retention clamp bridge w/ triangular lightening cutouts (zero metal)
+  color("#1E293B") {
+    difference() {
+      translate([11.8, -0.6, z_top + 2.4]) cube([6.4, W + 1.2, 1.3]); // Upper CF-PEEK compliant bridge beam
+      for(cy = [1.5, W - 3.3]) translate([13.2, cy, z_top + 2.2]) cube([3.6, 1.8, 1.8]); // Weight-saving cutouts
+    }
     for(sy = [-0.6, W - 0.6]) {
-      translate([12.2, sy, z_top - 1.2]) cube([5.6, 1.2, 3.7]); // Side clamp arms gripping optical lid
-      translate([15, sy + 0.6, z_top + 3.7]) cylinder(d = 2.1, h = 0.8); // M1.3 clamp fasteners
+      translate([12.2, sy, z_top - 1.2]) cube([5.6, 1.2, 3.7]); // Integral 3D-CF compliant clamp arms
+      translate([15, sy + 0.6, z_top + 3.7]) cylinder(d = 2.1, h = 0.8); // Black PEEK lock pins (no metal screws)
     }
   }
 }
+
 module assembly(){
   e=view_mode=="exploded"?5:0;
-  color("seagreen")pcb();
+  color("seagreen") pcb();
   optics();
-  color("lightgray")translate([0,0,2.5+e])base();
-  color([0.5,0.8,1,0.45])translate([0,0,4.5+2*e])lid();
-  color("orange")for(x=[4,26])translate([x,6,5.5+2*e])difference(){cylinder(h=2,r=1.1);translate([0,0,-0.1])cylinder(h=2.2,r=0.6);}
-  digital_scintillator_and_sipm_clamp(5.5 + 2.4*e);
+  color("lightgray") translate([0,0,2.5+e]) base();
+  // Highlight internal gas channels flow volume in translucent cyan
+  color([0.05, 0.65, 0.91, 0.65]) translate([0,0,2.5+e]) gas_channels_cutout();
+  color([0.5,0.8,1,0.45]) translate([0,0,4.5+2*e]) lid();
+  barbed_gas_input_fitting(5.5 + 2*e);
+  exhaust_vent_port(5.5 + 2*e);
+  digital_scintillator_and_cf_sipm_clamp(5.5 + 2.4*e);
 }
-if(view_mode=="base")base();else assembly();
-// Optical stations: three independent readout sites along one conceptual manifold.
-// Radiation counter: per-module EJ-200/CsI(Tl) scintillator + clamped 3x3 mm SiPM + 24-bit digital SPI counter.
+
+if(view_mode=="base") base(); else assembly();
+// Gas Flow: Sample Tube Top Sealing Cap -> Small Flexible Tube -> Barbed Gas Input Fitting (x=4) ->
+//           Headspace Gas Channels -> Cells 1..3 (x=9,15,21) -> Pressure/Temp Tap -> Vent Port (x=26).
 `;
 }

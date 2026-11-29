@@ -2,6 +2,15 @@ import React, { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Play, Sparkles, XCircle } from 'lucide-react';
 import { useFreya } from '../context/FreyaContext';
 import { runCoordinateOptimizer, TRADE_STUDIES } from '../physics/tradeOptimizer';
+import { CalcSourcesButton, CalcSourcesModal, type CalcSourceSectionId } from './CalcSourcesModal';
+
+const STUDY_TO_CALC_SECTION: Record<string, CalcSourceSectionId> = {
+  mission: 'trades-study-arrival',
+  shield: 'trades-study-entry-tps',
+  chute: 'trades-study-probe-soil',
+  propulsion: 'trades-study-propulsion',
+  science: 'trades-study-science-rf',
+};
 
 export const TradeStudiesSection: React.FC = () => {
   const {
@@ -16,6 +25,7 @@ export const TradeStudiesSection: React.FC = () => {
   } = useFreya();
   const [selectedStudyId, setSelectedStudyId] = useState<string>(TRADE_STUDIES[0].id);
   const [iterations, setIterations] = useState<number>(8);
+  const [activeCalcSection, setActiveCalcSection] = useState<CalcSourceSectionId | null>(null);
   const [optOutput, setOptOutput] = useState<{
     studyId: string;
     bestState: typeof state;
@@ -53,6 +63,7 @@ export const TradeStudiesSection: React.FC = () => {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <CalcSourcesButton onClick={() => setActiveCalcSection('trades-executive')} />
             <button
               type="button"
               onClick={() => runAllTradeStudies()}
@@ -112,6 +123,13 @@ export const TradeStudiesSection: React.FC = () => {
                       </div>
                     ))}
                   </div>
+                  <div className="pt-1 border-t border-slate-100">
+                    <CalcSourcesButton
+                      compact
+                      label="Calcs & Sources"
+                      onClick={() => setActiveCalcSection(STUDY_TO_CALC_SECTION[rep.studyId] ?? 'trades-executive')}
+                    />
+                  </div>
                 </div>
               ))}
             </div>
@@ -147,6 +165,21 @@ export const TradeStudiesSection: React.FC = () => {
 
       {/* Minimum-Mass Reallocation vs. Baseline SRS Target Allocation Comparison */}
       <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-4 py-2.5">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">
+              Mass Reallocation &amp; Target Cap Executive Summary (Config {state.configKey})
+            </h3>
+            <p className="text-[11px] font-mono text-slate-500">
+              Bottom-up CBE × 1.20 AIAA S-120A MGA vs. Baseline SRS Vehicle &amp; Single-Probe Allocation Caps
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <CalcSourcesButton compact label="Vehicle Mass Calcs & Sources" onClick={() => setActiveCalcSection('trades-vehicle-mass')} />
+            <CalcSourcesButton compact label="Probe Mass Calcs & Sources" onClick={() => setActiveCalcSection('trades-probe-mass')} />
+          </div>
+        </div>
+
         {/* 4-KPI Reallocation vs Target Executive Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono tabular-nums">
           <div className="bg-white border border-slate-200 rounded-lg p-3.5">
@@ -192,18 +225,21 @@ export const TradeStudiesSection: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Vehicle Minimum-Mass Reallocation vs Target Allocation Ledger */}
           <div className="lg:col-span-8 bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-3">
+            <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-semibold text-slate-900">
                   Minimum-Mass Reallocation vs. Target Allocation (Config {state.configKey} · {mb.targetTotalWetKg.toFixed(1)} kg Target)
                 </h3>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Reallocated from finalized architecture: bare FR-4 PWBs, triangular 3-square space-frame REM, 180° micro-COPVs, wide 70 mm pancake mortar, rabbit-ear antennas &amp; per-LoC digital scintillators with Ti SiPM clamps (+20% MGA on every item).
+                  Reallocated for the smooth-OML 2-piece ultra-thin stainless steel clamshell (strictly inward 12+12 bent flange tabs, inward seam flanges &amp; 12 vertical longitudinal internal stiffeners), flush-OML 3D-CF top cover mating ring (MAS-RNG, 24 M3 screw holes), Carrier-OD Integrated-Top 3D-CF Pancake Mortar (small top-side ring flange &amp; 3× female REM latch fittings), structural adhesive glue-bonded 1-piece 3D-CF honeycomb space-frame avionics deck (carrier recessed ≤ 35 mm above TPS), and 100% 3D-CF zero-metal interior (+20% MGA on every item).
                 </p>
               </div>
-              <span className={`text-xs font-mono font-semibold ${mb.closesWithinTarget ? 'text-emerald-700' : 'text-rose-700'}`}>
-                {mb.closesWithinTarget ? '✓ UNDER TARGET' : '✕ EXCEEDS TARGET'} · {mb.reallocatedTotalWithMgaKg.toFixed(3)} / {mb.targetTotalWetKg.toFixed(3)} kg
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`text-xs font-mono font-semibold ${mb.closesWithinTarget ? 'text-emerald-700' : 'text-rose-700'}`}>
+                  {mb.closesWithinTarget ? '✓ UNDER TARGET' : '✕ EXCEEDS TARGET'} · {mb.reallocatedTotalWithMgaKg.toFixed(3)} / {mb.targetTotalWetKg.toFixed(3)} kg
+                </span>
+                <CalcSourcesButton compact onClick={() => setActiveCalcSection('trades-vehicle-mass')} />
+              </div>
             </div>
 
             <div className="overflow-x-auto border border-slate-200 rounded">
@@ -347,17 +383,20 @@ export const TradeStudiesSection: React.FC = () => {
           <div className="lg:col-span-4 space-y-5">
             {/* Right-Sized N2 Cold-Gas Card */}
             <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
                 <h3 className="text-sm font-semibold text-slate-900">N₂ Cold-Gas Supply (Needed + 20%)</h3>
-                <label className="flex items-center gap-1.5 text-[11px] font-mono text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={state.flight.autoSizeNitrogen20Pct}
-                    onChange={(e) => updateFlight({ autoSizeNitrogen20Pct: e.target.checked })}
-                    className="accent-orange-600"
-                  />
-                  Auto-Size
-                </label>
+                <div className="flex items-center gap-2">
+                  <label className="flex items-center gap-1.5 text-[11px] font-mono text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={state.flight.autoSizeNitrogen20Pct}
+                      onChange={(e) => updateFlight({ autoSizeNitrogen20Pct: e.target.checked })}
+                      className="accent-orange-600"
+                    />
+                    Auto-Size
+                  </label>
+                  <CalcSourcesButton compact label="Calcs & Sources" onClick={() => setActiveCalcSection('trades-n2-supply')} />
+                </div>
               </div>
               <div className="space-y-1.5 text-xs font-mono tabular-nums">
                 <div className="flex justify-between text-slate-600">
@@ -393,16 +432,19 @@ export const TradeStudiesSection: React.FC = () => {
 
             {/* Single Probe Minimum-Mass Reallocation vs 2.000 kg Target */}
             <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
-              <div className="flex items-baseline justify-between border-b border-slate-100 pb-2">
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-2">
                 <div>
                   <h3 className="text-sm font-semibold text-slate-900">Single Probe Reallocation vs Target</h3>
                   <div className="text-[10px] font-mono text-slate-500">
-                    Includes 5× LoC + Digital Scintillators &amp; Ti SiPM Clamps
+                    100% 3D-CF Cutout Interior (Zero Metal) · 5× LoC + 3D-CF SiPM Clamps
                   </div>
                 </div>
-                <span className="text-[11px] font-mono text-emerald-700 font-semibold">
-                  −{mb.probeSavingsVsTargetPct.toFixed(1)}%
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-mono text-emerald-700 font-semibold">
+                    −{mb.probeSavingsVsTargetPct.toFixed(1)}%
+                  </span>
+                  <CalcSourcesButton compact label="Calcs & Sources" onClick={() => setActiveCalcSection('trades-probe-mass')} />
+                </div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-[11px] font-mono tabular-nums text-left">
@@ -462,11 +504,17 @@ export const TradeStudiesSection: React.FC = () => {
 
       {/* Individual Trade Study Explorer */}
       <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-5">
-        <div className="border-b border-slate-100 pb-3">
-          <h3 className="text-base font-semibold text-slate-900">Interactive Single-Discipline Trade Study Explorer</h3>
-          <p className="text-xs text-slate-600 mt-0.5">
-            Inspect or run coordinate-descent optimization on any individual discipline below.
-          </p>
+        <div className="border-b border-slate-100 pb-3 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">Interactive Single-Discipline Trade Study Explorer</h3>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Inspect or run coordinate-descent optimization on any individual discipline below.
+            </p>
+          </div>
+          <CalcSourcesButton
+            label={`Calculations & Sources (${study.id.toUpperCase()})`}
+            onClick={() => setActiveCalcSection(STUDY_TO_CALC_SECTION[study.id] ?? 'trades-executive')}
+          />
         </div>
 
         <div className="flex flex-wrap gap-1.5 p-1 bg-slate-100 rounded-lg">
@@ -543,11 +591,18 @@ export const TradeStudiesSection: React.FC = () => {
 
           <div className="lg:col-span-6 space-y-4">
             <div className="border border-slate-200 rounded overflow-hidden">
-              <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs font-mono">
+              <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
                 <span>Active State vs Optimized Candidate</span>
-                <span className={currentEval.feasible ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-semibold'}>
-                  Active: {currentEval.feasible ? '✓ FEASIBLE' : '✕ INFEASIBLE'}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className={currentEval.feasible ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-semibold'}>
+                    Active: {currentEval.feasible ? '✓ FEASIBLE' : '✕ INFEASIBLE'}
+                  </span>
+                  <CalcSourcesButton
+                    compact
+                    label="Calcs & Sources"
+                    onClick={() => setActiveCalcSection(STUDY_TO_CALC_SECTION[study.id] ?? 'trades-executive')}
+                  />
+                </div>
               </div>
               <table className="w-full text-xs text-left font-mono tabular-nums">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
@@ -580,6 +635,8 @@ export const TradeStudiesSection: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <CalcSourcesModal sectionId={activeCalcSection} onClose={() => setActiveCalcSection(null)} />
     </div>
   );
 };

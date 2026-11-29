@@ -124,26 +124,70 @@ export const ProbeScienceSection: React.FC = () => {
               )}
             </div>
             <svg
-              viewBox="0 0 540 220"
+              viewBox="0 0 540 242"
               className="w-full h-auto bg-slate-50 rounded border border-slate-200 cursor-crosshair"
               onMouseMove={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 const x = ((e.clientX - rect.left) / rect.width) * 540;
-                const v = Math.round(20 + ((x - 48) / 470) * 140);
+                const v = Math.round(20 + ((x - 56) / 462) * 140);
                 setSweepHoverV(Math.max(20, Math.min(160, v)));
               }}
               onMouseLeave={() => setSweepHoverV(null)}
             >
+              {/* Horizontal grid lines & Y-axis scale numbers (Depth cm) */}
+              {[0, 0.25, 0.5, 0.75, 1].map((f) => {
+                const y = 186 - f * 154;
+                return (
+                  <g key={f}>
+                    {f > 0 && <line x1={56} y1={y} x2={518} y2={y} stroke="#e2e8f0" strokeWidth={1} />}
+                    <line x1={51} y1={y} x2={56} y2={y} stroke="#94a3b8" strokeWidth={1} />
+                    <text x={48} y={y + 3} textAnchor="end" fontSize={8.5} fill="#475569" fontFamily="IBM Plex Mono">
+                      {(maxDepthCm * f).toFixed(0)}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Vertical grid lines & X-axis scale numbers (Impact Speed m/s) */}
+              {[20, 40, 60, 80, 100, 120, 140, 160].map((vTick) => {
+                const x = 56 + ((vTick - 20) / 140) * 462;
+                return (
+                  <g key={vTick}>
+                    {vTick > 20 && <line x1={x} y1={32} x2={x} y2={186} stroke="#e2e8f0" strokeWidth={1} />}
+                    <line x1={x} y1={186} x2={x} y2={191} stroke="#94a3b8" strokeWidth={1} />
+                    <text x={x} y={203} textAnchor="middle" fontSize={8.5} fill="#475569" fontFamily="IBM Plex Mono">
+                      {vTick}
+                    </text>
+                  </g>
+                );
+              })}
+
               {/* Benner 2-5 cm target band */}
               {(() => {
-                const y5 = 185 - (5 / maxDepthCm) * 155;
-                const y2 = 185 - (2 / maxDepthCm) * 155;
+                const y5 = 186 - (5 / maxDepthCm) * 154;
+                const y2 = 186 - (2 / maxDepthCm) * 154;
                 return (
-                  <rect x={48} y={y5} width={470} height={y2 - y5} fill="rgba(16,185,129,0.14)" />
+                  <rect x={56} y={y5} width={462} height={Math.max(2, y2 - y5)} fill="rgba(16,185,129,0.18)" />
                 );
               })()}
-              <line x1={48} y1={30} x2={48} y2={185} stroke="#94a3b8" strokeWidth={1.2} />
-              <line x1={48} y1={185} x2={518} y2={185} stroke="#94a3b8" strokeWidth={1.2} />
+
+              {/* Axes */}
+              <line x1={56} y1={32} x2={56} y2={186} stroke="#94a3b8" strokeWidth={1.2} />
+              <line x1={56} y1={186} x2={518} y2={186} stroke="#94a3b8" strokeWidth={1.2} />
+
+              {/* Y-axis Title */}
+              <text
+                x={14}
+                y={109}
+                textAnchor="middle"
+                fontSize={9}
+                fontWeight={600}
+                fill="#475569"
+                fontFamily="IBM Plex Mono"
+                transform="rotate(-90 14 109)"
+              >
+                Penetration Depth (cm)
+              </text>
 
               {/* Curves */}
               {(['sandCm', 'soilCm', 'rockCm'] as const).map((key, idx) => {
@@ -156,8 +200,8 @@ export const ProbeScienceSection: React.FC = () => {
                     strokeWidth={2}
                     d={speedSweep
                       .map((pt, i) => {
-                        const x = 48 + ((pt.v - 20) / 140) * 470;
-                        const y = 185 - (Math.min(maxDepthCm, pt[key]) / maxDepthCm) * 155;
+                        const x = 56 + ((pt.v - 20) / 140) * 462;
+                        const y = 186 - (Math.min(maxDepthCm, pt[key]) / maxDepthCm) * 154;
                         return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
                       })
                       .join(' ')}
@@ -167,18 +211,21 @@ export const ProbeScienceSection: React.FC = () => {
 
               {/* Current probe impact speed marker */}
               {(() => {
-                const vx = Math.max(48, Math.min(518, 48 + ((repSpeed - 20) / 140) * 470));
+                const vx = Math.max(56, Math.min(518, 56 + ((repSpeed - 20) / 140) * 462));
                 return (
                   <>
-                    <line x1={vx} y1={25} x2={vx} y2={185} stroke="#0f172a" strokeDasharray="3 3" strokeWidth={1.3} />
-                    <text x={vx} y={20} textAnchor="middle" fontSize={9.5} fill="#0f172a" fontFamily="IBM Plex Mono">
+                    <line x1={vx} y1={26} x2={vx} y2={186} stroke="#0f172a" strokeDasharray="3 3" strokeWidth={1.3} />
+                    <text x={vx} y={20} textAnchor="middle" fontSize={9.5} fontWeight={600} fill="#0f172a" fontFamily="IBM Plex Mono">
                       Active {repSpeed.toFixed(1)} m/s
                     </text>
                   </>
                 );
               })()}
 
-              <text x={280} y={208} textAnchor="middle" fontSize={10} fill="#475569" fontFamily="IBM Plex Mono">
+              <text x={287} y={219} textAnchor="middle" fontSize={9} fontWeight={600} fill="#475569" fontFamily="IBM Plex Mono">
+                Impact Speed (m/s)
+              </text>
+              <text x={287} y={233} textAnchor="middle" fontSize={8.5} fill="#64748b" fontFamily="IBM Plex Mono">
                 Sand (Amber) · Duricrust (Blue) · Sandstone (Slate) · Green Band: 2–5 cm Sample Zone
               </text>
             </svg>

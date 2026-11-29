@@ -23,7 +23,7 @@ export function computeTotalStackHeightMm(
   sim: FlightSimulationResult
 ): number {
   // Exact axial span from bottom apex of 70° heat shield (z = 0)
-  // through flush V-band mount at z = capsuleHeightMm to top exit plane of de-orbit bell nozzle (+28 mm above skirt)
+  // through 3× male-to-female REM latch interface at z = capsuleHeightMm to top exit plane of de-orbit bell nozzle (+28 mm above skirt)
   return sim.scadDerived.capsuleHeightMm + state.scad.reentryModuleHeightMm + 28;
 }
 
@@ -308,7 +308,7 @@ export function renderScadBlueprintToCanvas(
     ctx.restore();
   };
 
-  // Reusable Bare FR-4 PWB cross-section renderer (no enclosure, visible SMD ICs, gold ENIG pads & M2.5 standoffs)
+  // Reusable Bare FR-4 PWB cross-section renderer (no enclosure, visible SMD ICs, gold ENIG pads & 3D-printed CF-PEEK standoffs)
   const drawBarePwbEdge = (
     x: number,
     y: number,
@@ -319,15 +319,18 @@ export function renderScadBlueprintToCanvas(
     showStandoffs = true
   ) => {
     ctx.save();
-    // Standoffs & orange silicone shock-isolation grommets underneath board corners
+    // 3D-printed CF-PEEK hex standoffs & orange silicone shock-isolation grommets (ZERO interior metal)
     if (showStandoffs) {
       const sOff = Math.min(6, pw * 0.14);
       for (const sx of [x + sOff, x + pw - sOff]) {
-        ctx.fillStyle = '#cbd5e1'; // Ti/brass M2.5 hex standoff
-        ctx.fillRect(sx - 1.8, y + ph, 3.6, 5.5);
+        ctx.fillStyle = '#1e293b'; // 3D-printed CF-PEEK hex standoff
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 0.6;
+        ctx.fillRect(sx - 2.0, y + ph, 4.0, 5.5);
+        ctx.strokeRect(sx - 2.0, y + ph, 4.0, 5.5);
         ctx.fillStyle = '#f97316'; // silicone vibration damper grommet
         ctx.fillRect(sx - 3.2, y + ph - 0.5, 6.4, 2.2);
-        ctx.fillStyle = '#e2e8f0'; // M2.5 socket-head screw top
+        ctx.fillStyle = '#334155'; // Black PEEK snap-lock pin head (no metal bolt)
         ctx.fillRect(sx - 2.2, y - 2.2, 4.4, 2.2);
       }
     }
@@ -375,7 +378,8 @@ export function renderScadBlueprintToCanvas(
     // 1. Bottom-Left Photorealistic International COTS Bare-PWB & Mounting Hardware Strip (ALL SCAD DRAWINGS)
     const stripX = pad + 4;
     const stripW = bx - stripX - 6;
-    if (stripW > 260) {
+    const items = getCotsItemsForView(viewMode, configKey);
+    if (stripW > 260 && items.length > 0) {
       ctx.fillStyle = 'rgba(8, 16, 28, 0.96)';
       ctx.fillRect(stripX, by, stripW, bh);
       ctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
@@ -401,10 +405,9 @@ export function renderScadBlueprintToCanvas(
         stripW - 12
       );
 
-      const items = getCotsItemsForView(viewMode, configKey);
       const cellW = stripW / items.length;
       const thumbH = bh - 18;
-      const thumbW = Math.round(thumbH * 1.33);
+      const thumbW = Math.round(thumbH * 1.62);
       items.forEach((item, idx) => {
         const cx0 = stripX + idx * cellW;
         if (idx > 0) {
@@ -419,10 +422,33 @@ export function renderScadBlueprintToCanvas(
         const img = getCotsImage(item.id);
         if (img) {
           ctx.save();
+          const thumbGrad = ctx.createRadialGradient(
+            ix + thumbW / 2,
+            iy + thumbH / 2,
+            thumbH * 0.1,
+            ix + thumbW / 2,
+            iy + thumbH / 2,
+            thumbW * 0.65
+          );
+          thumbGrad.addColorStop(0, '#1e293b');
+          thumbGrad.addColorStop(1, '#09111f');
+          ctx.fillStyle = thumbGrad;
+          ctx.fillRect(ix, iy, thumbW, thumbH);
           ctx.beginPath();
           ctx.rect(ix, iy, thumbW, thumbH);
           ctx.clip();
-          ctx.drawImage(img, ix, iy, thumbW, thumbH);
+          const imgAspect = (img.naturalWidth || 16) / (img.naturalHeight || 9);
+          const boxAspect = thumbW / thumbH;
+          let dw = thumbW;
+          let dh = thumbH;
+          if (imgAspect > boxAspect) {
+            dh = thumbW / imgAspect;
+          } else {
+            dw = thumbH * imgAspect;
+          }
+          const dx = ix + (thumbW - dw) / 2;
+          const dy = iy + (thumbH - dh) / 2;
+          ctx.drawImage(img, dx, dy, dw, dh);
           ctx.restore();
           ctx.strokeStyle = item.accent;
           ctx.lineWidth = 0.8;
@@ -937,11 +963,11 @@ export function renderScadBlueprintToCanvas(
   // VIEW 7: EXPANDED REENTRY MODULE & MOUNTING DETAIL (reentry_module)
   // =========================================================================
   if (viewMode === 'reentry_module') {
-    const bcdMm = scad.reentryModuleDiameterMm - 18;
+    const latchBcdMm = derived.remLatchBoltCircleMm;
     const copvSpanMm = scad.reentryModuleDiameterMm * 0.56;
     drawHeaderBar(
       `FREYA CONFIG ${configKey} — TRIANGULAR SPACE-FRAME REENTRY MODULE (3-VIEW DETAIL)`,
-      `TRI-TRUSS TOP + 3× SQUARE SPACE-FRAME BAYS · V-BAND Ø${bcdMm.toFixed(0)} mm · 8× RCS (6×±30°@120° + CW/CCW)`
+      `TRI-TRUSS + 3× SQUARE BAYS · 3× MALE RELEASE LATCHES (BCD Ø${latchBcdMm.toFixed(0)} mm) · 8× RCS (6×±30° + CW/CCW)`
     );
 
     const pTop = contentTop + 4;
@@ -957,13 +983,13 @@ export function renderScadBlueprintToCanvas(
     const botY = pTop + topH + 8;
     const botH = pBot - botY;
 
-    drawSubPanelFrame(leftX, pTop, leftW, pH, 'VIEW 1 · ELEVATION A-A: 3× SQUARE SPACE FRAMES (0°–180°)', '#38bdf8');
-    drawSubPanelFrame(midX, pTop, midW, topH, 'VIEW 2 · PLAN B-B: TRIANGULAR SPACE FRAME (120° + CW/CCW)', '#fb923c');
-    drawSubPanelFrame(midX, botY, midW, botH, 'VIEW 3 · SIDE C-C: 3× SQUARE SPACE FRAMES (90°–270°)', '#34d399');
+    drawSubPanelFrame(leftX, pTop, leftW, pH, 'VIEW 1 · ELEVATION A-A: 3× SQUARE BAYS + 3× MALE RELEASE LATCHES', '#38bdf8');
+    drawSubPanelFrame(midX, pTop, midW, topH, 'VIEW 2 · PLAN B-B: TRI-FRAME + 3× MALE LATCHES (0°/120°/240°)', '#fb923c');
+    drawSubPanelFrame(midX, botY, midW, botH, 'VIEW 3 · SIDE C-C: 3× SQUARE BAYS + 3× MALE RELEASE PINS', '#34d399');
 
     const scx = leftX + leftW * 0.52;
     const scaleA = Math.min(
-      (leftW * 0.44) / (scad.reentryModuleDiameterMm + 75),
+      (leftW - 115) / (scad.reentryModuleDiameterMm + 75),
       (pH - 122) / (scad.reentryModuleHeightMm + 95)
     );
     const scale = scaleA;
@@ -982,41 +1008,49 @@ export function renderScadBlueprintToCanvas(
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Ghost mating top cover rim
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+    // Ghost Integrated-Top Pancake Mortar lid + 3× Female Latch Receptacles underneath REM
+    const ghostMortarR = Math.min(leftW * 0.46, (derived.mortarOuterDiameterMm / 2) * scale);
+    ctx.fillStyle = 'rgba(251, 146, 60, 0.10)';
+    ctx.strokeStyle = 'rgba(251, 146, 60, 0.55)';
     ctx.setLineDash([4, 3]);
-    ctx.fillRect(scx - modR * 1.06, zY(0), modR * 2.12, 16 * scale);
-    ctx.strokeRect(scx - modR * 1.06, zY(0), modR * 2.12, 16 * scale);
+    ctx.fillRect(scx - ghostMortarR, zY(0), ghostMortarR * 2, 18 * scale);
+    ctx.strokeRect(scx - ghostMortarR, zY(0), ghostMortarR * 2, 18 * scale);
     ctx.setLineDash([]);
 
-    // Marmon V-band flange (z = 0..14)
-    const flangePath = () => ctx.rect(scx - modR - 6 * scale, zY(14), (modR + 6 * scale) * 2, 14 * scale);
-    ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
-    ctx.beginPath();
-    flangePath();
-    ctx.fill();
-    fillHatch(flangePath, 45, 5, 'rgba(250, 204, 21, 0.35)');
-    ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(scx - modR - 6 * scale, zY(14), (modR + 6 * scale) * 2, 14 * scale);
-
-    // 4× M5 Ti bolts + spring pushers + umbilical
-    const boltOff = (bcdMm / 2) * scale;
-    for (const s of [-1, 1]) {
-      const bx = scx + s * boltOff;
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(bx - 2, zY(22), 4, 28 * scale);
-      ctx.fillRect(bx - 4, zY(24), 8, 3.5);
-      const px = scx + s * (boltOff - 14 * scale);
+    // 3× Male Release Mechanisms on bottom of REM (at 0°, 120°, 240° projected -> +R, -0.5R) engaging Mortar 3× Female Latch Fittings
+    const latchXProj = [modR, -modR * 0.5];
+    for (const lxOff of latchXProj) {
+      const bx = scx + lxOff;
+      // Ghost female latch receptacle collar on top of Integrated-Top Pancake Mortar
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 1.0;
+      ctx.fillRect(bx - 6.5, zY(2), 13, 14 * scale);
+      ctx.strokeRect(bx - 6.5, zY(2), 13, 14 * scale);
+      // Male release mechanism housing under REM base corner (z = 0..16)
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.32)';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(bx - 6, zY(16), 12, 16 * scale);
+      ctx.strokeRect(bx - 6, zY(16), 12, 16 * scale);
+      // Downward-protruding male latch pin & chamfered lead-in tip engaged in female receptacle
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(bx - 2.6, zY(0), 5.2, 11 * scale);
+      // Spring kick-off pusher beside each male latch
+      const px = bx + (lxOff > 0 ? -9 : 9);
       ctx.strokeStyle = '#34d399';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      for (let k = 0; k <= 5; k++) ctx.lineTo(px + (k % 2 === 0 ? -2.2 : 2.2), zY(12 - k * 3));
+      for (let k = 0; k <= 5; k++) ctx.lineTo(px + (k % 2 === 0 ? -2.0 : 2.0), zY(10 - k * 2.4));
       ctx.stroke();
     }
+    ctx.fillStyle = '#fde047';
+    ctx.font = '700 6.2px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`3× MALE RELEASE LATCHES (BCD Ø${latchBcdMm}) -> MORTAR 3× FEMALE FITTINGS`, scx, zY(-22));
+    // Breakaway data/power umbilical connector
     ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(scx - modR + 8 * scale, zY(18), 8 * scale, 18 * scale);
+    ctx.fillRect(scx - modR * 0.16, zY(16), 7 * scale, 16 * scale);
 
     // Internal Y-spider base beam (z = 26..40)
     const spiderPath = () => ctx.rect(scx - modR + 3, zY(40), (modR - 3) * 2, 14 * scale);
@@ -1094,7 +1128,7 @@ export function renderScadBlueprintToCanvas(
     // Dual 180°-Opposed N₂ COPV Tanks (90° & 270°, projected symmetrically) + Tank Support Struts & Cradles
     const tankD = derived.n2TankOuterDiameterMm * scale;
     const tankL = derived.n2TankLengthMm * scale;
-    const tankOffX = modR * 0.65;
+    const tankOffX = modR * 0.52;
     const tankBotZ = 52;
     const tankTopY = zY(tankBotZ) - tankL;
     for (const s of [-1, 1]) {
@@ -1260,7 +1294,7 @@ export function renderScadBlueprintToCanvas(
     ctx.restore();
 
     drawDimArrow(scx - modR, baseY + 22, scx + modR, baseY + 22, `3× Square Truss Span ${scad.reentryModuleDiameterMm} mm`, '#cbd5e1', 10);
-    drawDimArrow(scx - boltOff, baseY + 38, scx + boltOff, baseY + 38, `V-Band BCD Ø${bcdMm.toFixed(0)} mm (8× M5)`, '#facc15', 10);
+    drawDimArrow(scx - modR, baseY + 38, scx + modR, baseY + 38, `3× Male Release Latches BCD Ø${latchBcdMm.toFixed(0)} mm (120°)`, '#facc15', 10);
     drawDimArrow(scx - modR - 24, zY(0), scx - modR - 24, zY(scad.reentryModuleHeightMm), `Truss ${scad.reentryModuleHeightMm}`, '#94a3b8', 8);
     drawDimArrow(scx - modR - 52, zY(0), scx - modR - 52, zY(nozzleTopZ), `Tot ${(scad.reentryModuleHeightMm + 28).toFixed(0)}`, '#f87171', 8);
     drawDimArrow(scx - tankOffX, zY(nozzleTopZ) - 14, scx + tankOffX, zY(nozzleTopZ) - 14, `180° Balanced COPV Span ${copvSpanMm.toFixed(0)} mm`, '#38bdf8', 6);
@@ -1270,7 +1304,6 @@ export function renderScadBlueprintToCanvas(
     const pcy = pTop + 18 + (topH - 18) * 0.50;
     const pScale = Math.min((midW - 96) / (scad.reentryModuleDiameterMm + 76), (topH - 72) / (scad.reentryModuleDiameterMm + 76));
     const prOuter = (scad.reentryModuleDiameterMm / 2) * pScale;
-    const prBcd = (bcdMm / 2) * pScale;
 
     drawCalibratedMmGrid(pcx, pcy, pScale, 25, 50, midX + 1, pTop + 19, midW - 2, topH - 20);
     ctx.save();
@@ -1288,20 +1321,25 @@ export function renderScadBlueprintToCanvas(
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Circular Marmon V-band mating flange (dashed interface ring underneath the triangular truss)
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.70)';
-    ctx.lineWidth = 1.2;
+    // 3× Male Release Mechanism Latches at 0°, 120°, 240° (directly beneath triangle vertices, engaging Mortar 3× Female Fittings)
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+    ctx.lineWidth = 1.0;
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
-    ctx.arc(pcx, pcy, prBcd * 0.88, 0, Math.PI * 2);
+    ctx.arc(pcx, pcy, prOuter, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3;
-      ctx.fillStyle = i % 2 === 0 ? '#facc15' : '#34d399';
+    for (let i = 0; i < 3; i++) {
+      const a = (i * 2 * Math.PI) / 3;
+      const lx = pcx + Math.cos(a) * prOuter;
+      const ly = pcy + Math.sin(a) * prOuter;
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(pcx + Math.cos(a) * prBcd * 0.88, pcy + Math.sin(a) * prBcd * 0.88, 2.1, 0, Math.PI * 2);
+      ctx.arc(lx, ly, 4.2, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
     }
 
     // Equilateral Triangle-Shaped Space Frame (3 corners at 0°, 120°, 240°)
@@ -1310,7 +1348,7 @@ export function renderScadBlueprintToCanvas(
     // Explicit Structural Support Struts in Plan B-B:
     // 1. 6× Radial Engine Mount Struts from central thrust ring to triangular frame chords & vertices
     const pMotorR = prOuter * 0.28;
-    const pTankOffY = prOuter * 0.44;
+    const pTankOffY = prOuter * 0.52;
     const pTankR = Math.max(6, (derived.n2TankOuterDiameterMm / 2) * pScale);
     ctx.strokeStyle = '#fb923c';
     ctx.lineWidth = 1.6;
@@ -1495,12 +1533,17 @@ export function renderScadBlueprintToCanvas(
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // V-Band Flange
-    ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
-    ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 1.1;
-    ctx.fillRect(ccx - cModR - 4 * cScale, czY(14), (cModR + 4 * cScale) * 2, 14 * cScale);
-    ctx.strokeRect(ccx - cModR - 4 * cScale, czY(14), (cModR + 4 * cScale) * 2, 14 * cScale);
+    // 3× Male Release Mechanisms on bottom of REM (projected at 0° center & ±0.866R for 120°/240°)
+    for (const s of [-0.866, 0, 0.866]) {
+      const lx = ccx + s * cModR;
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.34)';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.0;
+      ctx.fillRect(lx - 4.5, czY(14), 9, 14 * cScale);
+      ctx.strokeRect(lx - 4.5, czY(14), 9, 14 * cScale);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(lx - 2, czY(0), 4, 8 * cScale);
+    }
 
     // Central Motor + Bell Nozzle + Diagonal Engine Support Struts
     const cMotR = cModR * 0.27;
@@ -1533,7 +1576,7 @@ export function renderScadBlueprintToCanvas(
     // Side-by-side 180°-Opposed Twin N₂ COPVs (90° left, 270° right) + Tubular Saddle Struts
     const cTankD = derived.n2TankOuterDiameterMm * cScale;
     const cTankL = derived.n2TankLengthMm * cScale;
-    const cTankOff = cModR * 0.60;
+    const cTankOff = cModR * 0.52;
     const cTankTopY = czY(52) - cTankL;
     for (const s of [-1, 1]) {
       const tx = ccx + s * cTankOff;
@@ -1613,9 +1656,9 @@ export function renderScadBlueprintToCanvas(
         tx: triVerts[0].x,
         ty: triVerts[0].y,
         lines: [
-          '1. TRIANGULAR SPACE FRAME & STRUTS',
+          '1. TRIANGULAR SPACE FRAME & 3× LATCHES',
           'Equilateral 120° plan + 3× square bays',
-          'Radial engine, tank & RCS gusset struts',
+          `3× Male Release Pins -> Mortar 3× Female`,
         ],
         accent: '#facc15',
       },
@@ -1701,22 +1744,22 @@ export function renderScadBlueprintToCanvas(
 
     const acx = leftX + leftW * 0.52;
     const bcx = midX + midW * 0.52;
-    const scaleA = Math.min(
-      (leftW * 0.50) / (scad.centerChamberRadiusMm * 2.5),
-      (pH - 122) / (scad.pocketDepthMm + 102)
+    const totalAHeightMm = scad.pocketDepthMm + scad.carrierRoofMm + derived.mortarHeightMm;
+    const aScale = Math.min(
+      (leftW - 86) / (Math.max(scad.carrierRadiusMm * 2, derived.mortarFlangeOuterDiameterMm) + 34),
+      (pH - 134) / (totalAHeightMm + 48)
     );
-    const scaleB = Math.min(
-      (midW * 0.44) / (scad.pocketDiameterMm + 56),
-      (pH - 122) / (scad.pocketDepthMm + 68)
+    const bScale = Math.min(
+      (midW - 108) / (scad.pocketDiameterMm + 64),
+      (pH - 122) / (scad.pocketDepthMm + scad.carrierRoofMm + 52)
     );
-    const aScale = Math.min(scaleA, scaleB);
     const aBaseY = pTop + pH - 54;
     const azY = (z: number) => aBaseY - z * aScale;
     const ctrR = scad.centerChamberRadiusMm * aScale;
-    const foamW = ctrR * 1.44;
+    const foamW = scad.carrierRadiusMm * aScale;
 
     drawCalibratedMmGrid(acx, aBaseY, aScale, 25, 50, leftX + 1, pTop + 19, leftW - 2, pH - 20);
-    drawCalibratedMmGrid(bcx, aBaseY, aScale, 25, 50, midX + 1, pTop + 19, midW - 2, pH - 20);
+    drawCalibratedMmGrid(bcx, aBaseY, bScale, 25, 50, midX + 1, pTop + 19, midW - 2, pH - 20);
 
     // VIEW 1 · DETAIL A: Structural Parachute Shroud Mounts, 2× Coiled Piano-Wire Antennas, Mortar & 4-Tier Bare-PWB Stack
     for (const s of [-1, 1]) {
@@ -1733,62 +1776,105 @@ export function renderScadBlueprintToCanvas(
     }
 
     const roofTopY = azY(scad.pocketDepthMm + scad.carrierRoofMm);
-    const roofH = Math.max(6, scad.carrierRoofMm * aScale);
+    const roofH = Math.max(4, scad.carrierRoofMm * aScale);
     ctx.fillStyle = 'rgba(96, 165, 250, 0.35)';
     ctx.strokeStyle = '#60a5fa';
     ctx.fillRect(acx - foamW, roofTopY, foamW * 2, roofH);
     ctx.strokeRect(acx - foamW, roofTopY, foamW * 2, roofH);
 
-    // SHORT, WIDE 70 mm PANCAKE PARACHUTE MORTAR (Full Top-Cover Width, Seated ON Roof -> Frees 100% of Central Bay!)
-    const mWVisual = foamW * 0.94; // Spans full top-cover width in zoomed Detail A
-    const mHpx = Math.max(22, derived.mortarHeightMm * aScale * 0.56);
+    // CARRIER-OD INTEGRATED-TOP 3D-CF PANCAKE MORTAR (== Carrier OD so it ejects through 3D-CF top ring WITH carrier)
+    // + Small outward top-side seating flange interfacing with top of 3D-CF ring + 3× Female REM Latch Fittings on top!
+    const mWVisual = foamW;
+    const mFlangeVisual = (derived.mortarFlangeOuterDiameterMm / 2) * aScale;
+    const mHpx = derived.mortarHeightMm * aScale;
     const mortarTopY = roofTopY - mHpx;
-    ctx.fillStyle = 'rgba(251, 146, 60, 0.24)';
-    ctx.strokeStyle = '#fb923c';
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.88)';
+    ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 1.4;
     ctx.fillRect(acx - mWVisual, mortarTopY, mWVisual * 2, mHpx);
     ctx.strokeRect(acx - mWVisual, mortarTopY, mWVisual * 2, mHpx);
-    // Spun Al-7075 Sabot pusher plate + central pyro gas-generator breech at mortar floor
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.52)';
+    // Small top-side seating flange interfacing with the top face of the 3D-CF Mating Ring
+    const mFlangeHpx = Math.max(3.5, derived.mortarIntegratedTopFlangeMm * aScale);
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.1;
+    ctx.fillRect(acx - mFlangeVisual, mortarTopY, mFlangeVisual * 2, mFlangeHpx);
+    ctx.strokeRect(acx - mFlangeVisual, mortarTopY, mFlangeVisual * 2, mFlangeHpx);
+    // 3× Female Latch Fittings on top of Integrated-Top Pancake Mortar (mating to 3× Male REM release pins)
+    const femLatchOff = mWVisual * (derived.remLatchBoltCircleMm / derived.mortarOuterDiameterMm);
+    for (const s of [-1, 0, 1]) {
+      const fx = acx + s * femLatchOff;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.1;
+      ctx.fillRect(fx - 4.5, mortarTopY - 5.5, 9, 5.5);
+      ctx.strokeRect(fx - 4.5, mortarTopY - 5.5, 9, 5.5);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(fx - 1.5, mortarTopY - 4.5, 3, 3.5);
+    }
+    // Triangular weight-saving truss cutouts along 3D-printed CF-PEEK mortar sidewall
+    ctx.fillStyle = '#08101c';
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 0.7;
+    const mCutCount = 10;
+    for (let k = 0; k < mCutCount; k++) {
+      const cxT = acx - mWVisual + 6 + ((mWVisual * 2 - 12) * (k + 0.5)) / mCutCount;
+      const triW = Math.max(4, ((mWVisual * 2 - 12) / mCutCount) * 0.42);
+      ctx.beginPath();
+      if (k % 2 === 0) {
+        ctx.moveTo(cxT - triW, roofTopY - 6);
+        ctx.lineTo(cxT + triW, roofTopY - 6);
+        ctx.lineTo(cxT, mortarTopY + 6);
+      } else {
+        ctx.moveTo(cxT - triW, mortarTopY + 6);
+        ctx.lineTo(cxT + triW, mortarTopY + 6);
+        ctx.lineTo(cxT, roofTopY - 6);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    // 3D-Printed CF-PEEK perforated Sabot pusher plate + central pyro breech at mortar floor (zero metal)
+    ctx.fillStyle = '#334155';
     ctx.fillRect(acx - mWVisual + 3, roofTopY - 5, mWVisual * 2 - 6, 4);
     ctx.fillStyle = '#ef4444';
     ctx.fillRect(acx - 16, roofTopY - 8, 32, 6);
-    // Low-profile packed DGB canopy pleats inside wide 70 mm pancake mortar
-    ctx.strokeStyle = 'rgba(254, 215, 170, 0.55)';
-    ctx.lineWidth = 0.85;
+    // Low-profile packed bright orange DGB canopy pleats inside Carrier-OD CF pancake mortar
+    ctx.strokeStyle = 'rgba(251, 146, 60, 0.72)';
+    ctx.lineWidth = 1.0;
     for (let k = -3; k <= 3; k++) {
       const px = acx + k * (mWVisual * 0.24);
       ctx.beginPath();
-      ctx.moveTo(px, mortarTopY + 3);
+      ctx.moveTo(px, mortarTopY + 5);
       ctx.lineTo(px, roofTopY - 7);
       ctx.stroke();
     }
     ctx.fillStyle = '#fed7aa';
-    ctx.font = '700 6.5px "IBM Plex Mono", monospace';
+    ctx.font = '700 6.1px "IBM Plex Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(`WIDE PANCAKE DGB MORTAR · Ø${derived.mortarOuterDiameterMm}×${derived.mortarHeightMm} mm (${derived.mortarVolumeL.toFixed(1)} L)`, acx, mortarTopY + mHpx * 0.44);
-    ctx.fillStyle = '#fca5a5';
-    ctx.font = '700 5.8px "IBM Plex Mono", monospace';
-    ctx.fillText('PYRO BREECH + SABOT', acx, roofTopY - 9.5);
+    ctx.fillText(`CARRIER-OD MORTAR Ø${derived.mortarOuterDiameterMm}×${derived.mortarHeightMm} + TOP FLANGE Ø${derived.mortarFlangeOuterDiameterMm}`, acx, mortarTopY + mHpx * 0.48);
+    ctx.fillStyle = '#fde047';
+    ctx.font = '700 5.6px "IBM Plex Mono", monospace';
+    ctx.fillText(`3× FEMALE REM LATCH FITTINGS (Ø${derived.remLatchBoltCircleMm})`, acx, mortarTopY - 8);
 
-    // Forged Ti-6Al-4V Parachute Shroud Clevis Mounts on Outer Perimeter Flange + Shroud Risers to Swivel
+    // 3× Integral 3D-Printed CF-PEEK Parachute Shroud Anchor Loops (Zero Ti/Metal Clevises) + Kevlar Risers
     for (const s of [-1, 1]) {
       const lx = acx + s * (mWVisual - 6);
-      // Under-roof Ti load-spreader backing plate + through-roof M4 shear bolts
-      ctx.fillStyle = '#94a3b8';
+      // Integral 3D-printed CF-PEEK under-roof load-spreader boss + PEEK shear pins
+      ctx.fillStyle = '#334155';
       ctx.fillRect(lx - 9, roofTopY + roofH, 18, 3.2);
-      ctx.fillStyle = '#f8fafc';
+      ctx.fillStyle = '#475569';
       ctx.fillRect(lx - 5, roofTopY - 2, 1.8, roofH + 6);
       ctx.fillRect(lx + 3.2, roofTopY - 2, 1.8, roofH + 6);
-      // Forged Ti bridle clevis lug at outer mortar flange
-      ctx.fillStyle = '#cbd5e1';
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 0.9;
-      ctx.fillRect(lx - 3.5, mortarTopY - 9, 7, 9);
-      ctx.strokeRect(lx - 3.5, mortarTopY - 9, 7, 9);
+      // Integral 3D-printed CF-PEEK shroud anchor loop with lightening eye
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 0.95;
+      ctx.fillRect(lx - 3.8, mortarTopY - 9, 7.6, 9);
+      ctx.strokeRect(lx - 3.8, mortarTopY - 9, 7.6, 9);
       ctx.fillStyle = '#08101c';
       ctx.beginPath();
-      ctx.arc(lx, mortarTopY - 5, 2.0, 0, Math.PI * 2);
+      ctx.arc(lx, mortarTopY - 5, 2.2, 0, Math.PI * 2);
       ctx.fill();
       // Braided Kevlar parachute shroud riser line to central swivel
       ctx.strokeStyle = '#facc15';
@@ -1798,7 +1884,7 @@ export function renderScadBlueprintToCanvas(
       ctx.lineTo(acx, mortarTopY - 22);
       ctx.stroke();
     }
-    // Central Titanium Swivel Ring at Shroud Apex
+    // Central Dyneema/CF Shroud Swivel Ring at Apex
     ctx.strokeStyle = '#facc15';
     ctx.fillStyle = '#0f172a';
     ctx.lineWidth = 1.4;
@@ -1809,7 +1895,7 @@ export function renderScadBlueprintToCanvas(
     ctx.fillStyle = '#fde047';
     ctx.font = '700 6.0px "IBM Plex Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('DGB SHROUD SWIVEL', acx, mortarTopY - 30);
+    ctx.fillText('3D-CF SHROUD LOOPS -> SWIVEL', acx, mortarTopY - 30);
 
     // 2× Coiled-to-Straight Spring-Steel Piano-Wire "Rabbit-Ear" V-Dipole UHF Antennas on Outer Roof Rim Brackets
     for (const s of [-1, 1]) {
@@ -1894,12 +1980,11 @@ export function renderScadBlueprintToCanvas(
     ctx.setLineDash([]);
 
     drawDimArrow(acx - ctrR, aBaseY + 18, acx + ctrR, aBaseY + 18, `Freed Bay Ø${scad.centerChamberRadiusMm * 2} mm`, '#38bdf8', 7);
-    drawDimArrow(acx - mWVisual, aBaseY + 34, acx + mWVisual, aBaseY + 34, `Wide Mortar Ø${derived.mortarOuterDiameterMm}×${derived.mortarHeightMm} mm`, '#fb923c', 6);
+    drawDimArrow(acx - mWVisual, aBaseY + 34, acx + mWVisual, aBaseY + 34, `Carrier-OD Mortar Ø${derived.mortarOuterDiameterMm}×${derived.mortarHeightMm} mm`, '#fb923c', 6);
     drawDimArrow(acx - foamW - 20, mortarTopY, acx - foamW - 20, roofTopY, `H=${derived.mortarHeightMm}`, '#fb923c', 6);
     drawDimArrow(acx - foamW - 20, azY(0), acx - foamW - 20, azY(scad.pocketDepthMm), `Bay ${scad.pocketDepthMm}`, '#d4b183', 6);
 
     // VIEW 2 · DETAIL B: Working SMA Pin-Puller + Pivoting Bellcrank + Latch Pawl Release Mechanism
-    const bScale = aScale;
     const bBaseY = aBaseY;
     const bzY = (z: number) => bBaseY - z * bScale;
     const pockR = (scad.pocketDiameterMm / 2) * bScale;
@@ -1940,11 +2025,11 @@ export function renderScadBlueprintToCanvas(
 
     const prbUpR = (scad.probeUpperDiameterMm / 2) * bScale;
     const prbLowR = (scad.probeLowerDiameterMm / 2) * bScale;
-    const pRoofZ = scad.pocketDepthMm - 14;
-    const pUpH = Math.min(82, scad.pocketDepthMm * 0.31);
-    const pLowH = Math.min(126, scad.pocketDepthMm * 0.46);
-    const pNoseH = 38;
-    const pNoseZ = pRoofZ - pUpH - pLowH - pNoseH;
+    const pUpH = scad.probeUpperLengthMm;
+    const pLowH = scad.probeLowerLengthMm - scad.probeNoseLengthMm;
+    const pNoseH = scad.probeNoseLengthMm;
+    const pNoseZ = Math.max(6, scad.pocketDepthMm - derived.probeTotalLengthMm - 14);
+    const pRoofZ = pNoseZ + pNoseH + pLowH + pUpH;
 
     ctx.fillStyle = 'rgba(92, 159, 137, 0.34)';
     ctx.strokeStyle = '#5c9f89';
@@ -1965,8 +2050,8 @@ export function renderScadBlueprintToCanvas(
     drawBarePwbEdge(bcx - prbUpR * 0.78, bzY(pRoofZ - 32), prbUpR * 1.56, 8, '', '#34d399', true);
     drawBarePwbEdge(bcx - prbUpR * 0.78, bzY(pRoofZ - 54), prbUpR * 1.56, 8, '', '#38bdf8', true);
 
-    // Lower Probe Barrel with Machined Retention Detent Grooves at z = 34 mm (where latch pawls lock)
-    const latchZ = 34;
+    // Lower Probe Barrel with Machined Retention Detent Grooves (where latch pawls lock cleanly above nose cone)
+    const latchZ = pNoseZ + pNoseH + 18;
     const latchY = bzY(latchZ);
     ctx.fillStyle = 'rgba(92, 159, 137, 0.28)';
     ctx.strokeStyle = '#5c9f89';
@@ -1989,8 +2074,7 @@ export function renderScadBlueprintToCanvas(
     ctx.fill();
     ctx.stroke();
 
-    // WORKING RELEASE MECHANISM ON BOTH FLANKS:
-    // SMA Pin-Puller Actuator -> Clevis Link -> Pivoting Ti Bellcrank on Shear Pin -> Return Spring + Locking Latch Pawl
+    // WORKING 100% 3D-PRINTED CF-PEEK CUTOUT RELEASE MECHANISM ON BOTH FLANKS (ZERO METAL):
     for (const s of [-1, 1]) {
       const wallX = bcx + s * pockR;
       const actX = bcx + s * (pockR + 15 * bScale);
@@ -1998,46 +2082,46 @@ export function renderScadBlueprintToCanvas(
       const pivX = bcx + s * (pockR + 7 * bScale);
       const pivY = latchY - 7;
 
-      // Al-7075 recessed latch housing pocket inside foam wall
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-      ctx.strokeStyle = '#94a3b8';
+      // 3D-Printed CF-PEEK recessed skeletonized latch housing pocket inside foam wall (zero Al-7075)
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+      ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 0.85;
       ctx.fillRect(s === 1 ? wallX : wallX - 24 * bScale, actY - 9, 24 * bScale, (latchY - actY) + 22);
       ctx.strokeRect(s === 1 ? wallX : wallX - 24 * bScale, actY - 9, 24 * bScale, (latchY - actY) + 22);
 
-      // 1. Cylindrical SMA Pin-Puller Actuator (energized by Arduino PWB)
+      // 1. Thermal/SMA Non-Metallic Release Actuator (energized by Arduino PWB)
       ctx.fillStyle = '#dc2626';
       ctx.strokeStyle = '#fca5a5';
       ctx.fillRect(actX - 4.5, actY - 7, 9, 14);
       ctx.strokeRect(actX - 4.5, actY - 7, 9, 14);
 
-      // 2. Vertical pull rod from SMA pin-puller down to upper bellcrank arm
-      ctx.strokeStyle = '#f8fafc';
+      // 2. Dyneema/CF vertical pull link from actuator down to upper CF bellcrank arm
+      ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(actX, actY + 7);
       ctx.lineTo(actX, pivY - 5);
       ctx.stroke();
 
-      // 3. Pivoting Ti-6Al-4V Bellcrank Lever (L-shaped cam rotating around shear pivot pin)
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 2.4;
+      // 3. 3D-Printed CF-PEEK Skeletonized Truss Bellcrank Lever (dark CF with cutouts, NO Ti/metal)
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.8;
       ctx.beginPath();
       ctx.moveTo(actX, pivY - 5);
       ctx.lineTo(pivX, pivY);
       ctx.lineTo(wallX - s * 2, latchY);
       ctx.stroke();
 
-      // Shear Pivot Pin
+      // PEEK Pivot Pin
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath();
-      ctx.arc(pivX, pivY, 2.6, 0, Math.PI * 2);
+      ctx.arc(pivX, pivY, 2.4, 0, Math.PI * 2);
       ctx.fill();
 
-      // 4. Locking Latch Pawl engaged into probe retention groove
-      ctx.fillStyle = '#facc15';
-      ctx.strokeStyle = '#fef08a';
-      ctx.lineWidth = 0.8;
+      // 4. 3D-Printed CF-PEEK Compliant Locking Latch Pawl engaged into probe retention groove
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
       ctx.moveTo(wallX, latchY - 3.5);
       ctx.lineTo(bcx + s * (prbLowR - 2.5), latchY - 1.5);
@@ -2047,7 +2131,7 @@ export function renderScadBlueprintToCanvas(
       ctx.fill();
       ctx.stroke();
 
-      // 5. Coil Return Spring beneath bellcrank
+      // 5. Integral 3D-Printed CF-PEEK Compliant Return Flexure beneath bellcrank
       ctx.strokeStyle = '#34d399';
       ctx.lineWidth = 1.0;
       ctx.beginPath();
@@ -2123,8 +2207,16 @@ export function renderScadBlueprintToCanvas(
     ctx.fill();
     ctx.stroke();
 
-    // Wide 70 mm Pancake Parachute Mortar footprint (dashed outer bore) + 3× Outer Forged Ti Shroud Clevises @ 120°
-    const rMortarPlan = Math.min(rCar * 1.07, (derived.mortarOuterDiameterMm / 2) * rScale);
+    // Carrier-OD Integrated-Top Pancake Mortar (== Carrier OD) + Small Top-Side Flange + 3× Female REM Latch Fittings @ 120°
+    const rMortarPlan = rCar;
+    const rMortarFlangePlan = Math.min(rCar * 1.14, (derived.mortarFlangeOuterDiameterMm / 2) * rScale);
+    const rFemLatchPlan = (derived.remLatchBoltCircleMm / 2) * rScale;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.70)';
+    ctx.lineWidth = 1.0;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.arc(rcx, rcy, rMortarFlangePlan, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.fillStyle = 'rgba(251, 146, 60, 0.10)';
     ctx.strokeStyle = '#fb923c';
     ctx.lineWidth = 1.4;
@@ -2156,9 +2248,24 @@ export function renderScadBlueprintToCanvas(
       ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 1.0;
       ctx.beginPath();
-      ctx.arc(lx, ly, 4.2, 0, Math.PI * 2);
+      ctx.arc(lx, ly, 4.0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      // 3× Female REM Latch Fittings on top of mortar lid @ 0°, 120°, 240°
+      const fa = (k * 2 * Math.PI) / 3;
+      const flx = rcx + Math.cos(fa) * rFemLatchPlan;
+      const fly = rcy + Math.sin(fa) * rFemLatchPlan;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(flx, fly, 4.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(flx, fly, 1.8, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // 2× Coiled-to-Straight Rabbit-Ear Piano-Wire UHF Antenna Standoffs (0° & 180°) springing outward + coax feeds
@@ -2229,11 +2336,11 @@ export function renderScadBlueprintToCanvas(
 
     // Right-Bottom Framed Schedule Notes (zero overlap!)
     const crNotes: [string, string, string][] = [
-      ['1. WORKING SMA BELLCRANK RELEASE', `Pin-puller -> pivot cam -> locking pawl + wave spring`, '#f87171'],
-      ['2. PARACHUTE SHROUD MOUNTS (3×)', `Forged Ti-6Al-4V clevises + backing plates -> ${m.pcmChuteM.toFixed(1)}m DGB`, '#facc15'],
-      ['3. 2× RABBIT-EAR PIANO-WIRE ANTs', 'Coiled stowed -> spring straight (±38° V-dipole; probes match)', '#e879f9'],
-      ['4. ARDUINO + DIGITAL ALTIMETER PWBs', 'Bare ATmega328P + BMP390/MS5611 + external static port', '#22d3ee'],
-      ['5. 400 MHz RADIO TX + BATTERY PACK', 'Bare RF PWB (dual coax) + Li-SOCl₂/18650 cradle + BMS', '#fb923c'],
+      ['1. 3D-CF SINGLE-BAR RELEASE LATCHES', `Simplified CF-PEEK pivot bar + micro linear solenoid actuator (zero metal)`, '#f87171'],
+      ['2. CARRIER-OD INTEGRATED-TOP MORTAR', `Ø${derived.mortarOuterDiameterMm}×${derived.mortarHeightMm}mm + Top Flange Ø${derived.mortarFlangeOuterDiameterMm} + 3× Female REM Latches`, '#facc15'],
+      ['3. 2× RABBIT-EAR ANTENNAS (CF BOSS)', 'Coiled stowed -> spring straight (±38° V-dipole; probes match)', '#e879f9'],
+      ['4. BARE PWBs ON 3D-CF CUTOUT RAILS', 'Arduino + BMP390 + 400 MHz TX on CF hex standoffs (no metal)', '#22d3ee'],
+      ['5. 3D-CF CUTOUT BATTERY CRADLE + BMS', 'Open-truss CF-PEEK cradle w/ triangular cutouts & CF straps', '#fb923c'],
     ];
     const rowStep = (botH - 26) / crNotes.length;
     ctx.save();
@@ -2253,8 +2360,8 @@ export function renderScadBlueprintToCanvas(
     drawGraphicScaleBar(leftX + 8, pTop + 24, aScale, 100, 50);
     drawTitleBlock(
       'CARRIER AVIONICS & RELEASE 3-VIEW',
-      `FREYA-REL-${configKey}-R10`,
-      `SMA BELLCRANK LATCH | 3× SHROUD CLEVIS | 2× RABBIT-EAR ANT`,
+      `FREYA-REL-${configKey}-R12`,
+      `SINGLE-BAR 3D-CF LATCH + MICRO ACTUATOR | 3× SHROUDS | 2× RABBIT-EAR`,
       `ARDUINO + ALTIMETER + 400MHz TX + BATT BARE PWBs`
     );
     return;
@@ -2280,37 +2387,47 @@ export function renderScadBlueprintToCanvas(
     const xB = xA + panelW + gapP;
     const xC = xB + panelW + gapP;
 
-    drawSubPanelFrame(xA, pTop, panelW, pH, 'DETAIL A: NOSE SEAL & 3× SPRING ANCHORS (z=0..78mm)', '#fbbf24');
-    drawSubPanelFrame(xB, pTop, panelW, pH, 'DETAIL B: 7-TUBE CAROUSEL, BEARING & PIEZO (z=112..184mm)', '#34d399');
-    drawSubPanelFrame(xC, pTop, panelW, pH, 'DETAIL C: SPLINE HUB, STEPPER & DROGUE BAY (z=178..300mm)', '#38bdf8');
+    drawSubPanelFrame(xA, pTop, panelW, pH, 'DETAIL A: OPEN INTAKE (NO BASE SCRAPER) & 3× ANCHORS', '#fbbf24');
+    drawSubPanelFrame(xB, pTop, panelW, pH, 'DETAIL B: UPPER SCRAPER (CAROUSEL<->COVER) & ROTATING FILL', '#34d399');
+    drawSubPanelFrame(xC, pTop, panelW, pH, 'DETAIL C: SPLINE HUB, 8-CELL BATT & DROGUE BAY', '#38bdf8');
 
-    // Unified true isotropic scale across all 3 probe mechanism detail panels
+    // Unified true 1:1 isotropic scale across all 3 probe mechanism detail panels (matching Capsule Section & Probe Rev C)
+    const drawColW = panelW - 118;
     const sharedProbeMechSc = Math.min(
-      (panelW * 0.39) / (scad.probeLowerDiameterMm + 48),
-      (pH - 110) / 98,
-      (panelW * 0.40) / (scad.probeUpperDiameterMm + 14),
-      (pH - 108) / 138
+      (drawColW - 46) / (scad.probeUpperDiameterMm + 30),
+      (pH - 108) / 146
     );
+    const wallLowPx = 2.0 * sharedProbeMechSc;
+    const wallUpPx = 2.5 * sharedProbeMechSc;
 
-    // PANEL A
+    // PANEL A: OPEN REGOLITH INTAKE (NO BASE SCRAPER/WIPER!) + 3× RADIAL ANCHORS (z = -50 .. +86 mm)
     {
-      const acx = xA + panelW * 0.42;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(xA + 1, pTop + 19, panelW - 2, pH - 20);
+      ctx.clip();
+
       const sc = sharedProbeMechSc;
-      const z0Y = pTop + pH - 58;
+      const acx = xA + 36 + (drawColW - 22) * 0.48;
+      const z0Y = pTop + pH - 52 - scad.augerStrokeMm * sc;
       const zy = (z: number) => z0Y - z * sc;
       const rL = (scad.probeLowerDiameterMm / 2) * sc;
       const augR = (scad.augerDiameterMm / 2) * sc;
       const pinsOut = scad.probeKinematicState !== 'stowed';
       drawCalibratedMmGrid(acx, z0Y, sc, 10, 20, xA + 1, pTop + 19, panelW - 2, pH - 20);
 
+      // Subsurface regolith dust/sand/microbial zone below nose tip
+      ctx.fillStyle = 'rgba(185, 99, 59, 0.22)';
+      ctx.fillRect(acx - rL - 10, zy(4), (rL + 10) * 2, (scad.augerStrokeMm + 8) * sc);
+
       for (const s of [-1, 1]) {
         const nPath = () => {
           ctx.moveTo(acx + s * 10.5 * sc, zy(0));
-          ctx.lineTo(acx + s * rL, zy(42));
-          ctx.lineTo(acx + s * (rL - 5 * sc), zy(42));
-          ctx.lineTo(acx + s * (rL - 5 * sc), zy(50));
-          ctx.lineTo(acx + s * (rL - 8 * sc), zy(50));
-          ctx.lineTo(acx + s * (augR + 2.5 * sc), zy(0));
+          ctx.lineTo(acx + s * rL, zy(scad.probeNoseLengthMm));
+          ctx.lineTo(acx + s * (rL - wallLowPx * 1.8), zy(scad.probeNoseLengthMm));
+          ctx.lineTo(acx + s * (rL - wallLowPx * 1.8), zy(scad.probeNoseLengthMm + 7));
+          ctx.lineTo(acx + s * (rL - wallLowPx * 3.0), zy(scad.probeNoseLengthMm + 7));
+          ctx.lineTo(acx + s * (augR + 2.0 * sc), zy(0));
           ctx.closePath();
         };
         ctx.fillStyle = 'rgba(148, 163, 184, 0.36)';
@@ -2324,42 +2441,71 @@ export function renderScadBlueprintToCanvas(
         nPath();
         ctx.stroke();
 
+        // Exact 2.0 mm CFRP lower barrel wall above Ti nose cone
         ctx.fillStyle = 'rgba(59, 130, 246, 0.32)';
         ctx.strokeStyle = '#60a5fa';
-        ctx.fillRect(s === -1 ? acx - rL : acx + rL - 4 * sc, zy(76), 4 * sc, 34 * sc);
-        ctx.strokeRect(s === -1 ? acx - rL : acx + rL - 4 * sc, zy(76), 4 * sc, 34 * sc);
+        ctx.fillRect(s === -1 ? acx - rL : acx + rL - wallLowPx, zy(84), wallLowPx, (84 - scad.probeNoseLengthMm) * sc);
+        ctx.strokeRect(s === -1 ? acx - rL : acx + rL - wallLowPx, zy(84), wallLowPx, (84 - scad.probeNoseLengthMm) * sc);
         ctx.fillStyle = '#f97316';
         ctx.beginPath();
-        ctx.arc(acx + s * (rL - 4.5 * sc), zy(45), 2.3, 0, Math.PI * 2);
+        ctx.arc(acx + s * (rL - wallLowPx * 1.6), zy(44.5), 2.2, 0, Math.PI * 2);
         ctx.fill();
-
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(acx + s * augR + (s === -1 ? -4 * sc : 0), zy(11), 4 * sc, 4 * sc);
-        ctx.fillRect(acx + s * augR + (s === -1 ? -4 * sc : 0), zy(19), 4 * sc, 4 * sc);
       }
 
-      const augBot = scad.probeKinematicState === 'full_depth' ? -22 : 0;
+      // Helical auger collecting dust, sand & microbial material UP through unobstructed open bore (true stroke)
+      const augBot =
+        scad.probeKinematicState === 'full_depth'
+          ? -scad.augerStrokeMm
+          : scad.probeKinematicState === 'transfer'
+            ? 20
+            : 0;
       ctx.fillStyle = '#e2e8f0';
       ctx.strokeStyle = '#0f172a';
-      ctx.fillRect(acx - augR, zy(76), augR * 2, (76 - augBot) * sc);
-      ctx.strokeRect(acx - augR, zy(76), augR * 2, (76 - augBot) * sc);
-      for (let zf = augBot + 4; zf < 72; zf += 8) {
+      ctx.fillRect(acx - augR, zy(84), augR * 2, (84 - augBot) * sc);
+      ctx.strokeRect(acx - augR, zy(84), augR * 2, (84 - augBot) * sc);
+      for (let zf = augBot + 4; zf < 80; zf += 8) {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
         ctx.moveTo(acx - augR - 1, zy(zf));
         ctx.lineTo(acx + augR + 1, zy(zf + 4.5));
         ctx.stroke();
+        // Orange-brown regolith/sand/microbe grains riding UP the auger flutes
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.arc(acx - augR * 0.45, zy(zf + 3.2), 1.7, 0, Math.PI * 2);
+        ctx.arc(acx + augR * 0.42, zy(zf + 5.2), 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Upward soil-lift arrows in open bore
+      ctx.strokeStyle = '#fbbf24';
+      ctx.fillStyle = '#fbbf24';
+      ctx.lineWidth = 1.2;
+      for (const s of [-1, 1]) {
+        const ax = acx + s * (augR + 1.4 * sc);
+        ctx.beginPath();
+        ctx.moveTo(ax, zy(4));
+        ctx.lineTo(ax, zy(24));
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(ax, zy(26));
+        ctx.lineTo(ax - 2.3, zy(20));
+        ctx.lineTo(ax + 2.3, zy(20));
+        ctx.closePath();
+        ctx.fill();
       }
 
+      // 3× Radial barbed anchor pins (Ø5 × 20 mm) at z = 49 mm
       for (const s of [-1, 1]) {
-        const pinStart = (pinsOut ? 25 : 13) * sc;
+        const pinStart = (pinsOut ? 22 : 12) * sc;
         const pinLen = 20 * sc;
         const p0 = s === -1 ? acx - pinStart - pinLen : acx + pinStart;
         ctx.fillStyle = '#475569';
-        ctx.fillRect(acx + s * (rL - 10 * sc) + (s === -1 ? -10 * sc : 0), zy(54), 10 * sc, 10 * sc);
+        ctx.fillRect(s === -1 ? acx - rL + wallLowPx : acx + rL - wallLowPx - 9 * sc, zy(54), 9 * sc, 10 * sc);
         ctx.strokeStyle = '#facc15';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        const sp0 = acx + s * (augR + 4 * sc);
+        const sp0 = acx + s * (augR + 3 * sc);
         const sp1 = s === -1 ? p0 + pinLen : p0;
         for (let k = 0; k <= 6; k++) {
           const sx = sp0 + ((sp1 - sp0) * k) / 6;
@@ -2375,61 +2521,93 @@ export function renderScadBlueprintToCanvas(
         const tip = s === -1 ? p0 : p0 + pinLen;
         ctx.beginPath();
         ctx.moveTo(tip, zy(52));
-        ctx.lineTo(tip + s * 6 * sc, zy(49));
+        ctx.lineTo(tip + s * 5 * sc, zy(49));
         ctx.lineTo(tip, zy(46));
         ctx.closePath();
         ctx.fill();
       }
 
       // Panel A detailed dimensions
-      drawDimArrow(acx - rL, z0Y + 20, acx + rL, z0Y + 20, `Lower Ø${scad.probeLowerDiameterMm} mm`, '#60a5fa', 8);
-      drawDimArrow(acx - 10.5 * sc, z0Y + 36, acx + 10.5 * sc, z0Y + 36, `Tip Ø21`, '#cbd5e1', 6);
-      drawDimArrow(acx - rL - 26, zy(0), acx - rL - 26, zy(42), `42`, '#cbd5e1', 6);
-      drawDimArrow(acx - rL - 48, zy(0), acx - rL - 48, zy(49), `z=49`, '#fbbf24', 6);
+      const dimBotY = pTop + pH - 32;
+      drawDimArrow(acx - rL, dimBotY, acx + rL, dimBotY, `Lower Ø${scad.probeLowerDiameterMm} mm`, '#60a5fa', 7);
+      drawDimArrow(acx - 10.5 * sc, dimBotY + 16, acx + 10.5 * sc, dimBotY + 16, `Tip Ø21`, '#cbd5e1', 5);
+      drawDimArrow(acx - rL - 18, zy(0), acx - rL - 18, zy(scad.probeNoseLengthMm), `${scad.probeNoseLengthMm}`, '#cbd5e1', 5);
+      drawDimArrow(acx - rL - 36, zy(0), acx - rL - 36, zy(49), `z=49`, '#fbbf24', 5);
+      if (scad.probeKinematicState === 'full_depth') {
+        drawDimArrow(acx - rL - 18, zy(-scad.augerStrokeMm), acx - rL - 18, zy(0), `-${scad.augerStrokeMm}`, '#fbbf24', 5);
+      }
 
-      const colAX = xA + panelW * 0.65;
+      const colAX = xA + drawColW + 6;
       drawLeaderColumn(
         [
-          { tx: acx + rL, ty: zy(66), lines: ['CFRP BARREL', 'Wall 2.0 mm'], accent: '#60a5fa' },
+          { tx: acx + rL, ty: zy(72), lines: ['CFRP BARREL', 'Ø65 · Wall 2.0mm'], accent: '#60a5fa' },
           { tx: acx + (pinsOut ? 42 : 30) * sc, ty: zy(49), lines: ['3× ANCHOR PINS', 'Ø5×20 · z=49mm', pinsOut ? 'DEPLOYED' : 'STOWED'], accent: '#fbbf24' },
-          { tx: acx + rL - 4 * sc, ty: zy(44), lines: ['M58×1.5 THREAD', '+ Viton O-ring'], accent: '#f97316' },
-          { tx: acx + augR + 2 * sc, ty: zy(15), lines: ['2× PTFE WIPER', 'Dust-tight bore'], accent: '#38bdf8' },
-          { tx: acx + augR, ty: zy(4), lines: ['TI-6AL-4V NOSE', `Auger Ø${scad.augerDiameterMm}`], accent: '#cbd5e1' },
+          { tx: acx + rL - wallLowPx * 1.5, ty: zy(44), lines: ['M58×1.5 THREAD', '+ Viton O-ring'], accent: '#f97316' },
+          { tx: acx + augR + 1.5 * sc, ty: zy(16), lines: ['OPEN INTAKE BORE', 'NO base scraper!', 'Dust/sand/microbes'], accent: '#34d399' },
+          { tx: acx + augR, ty: zy(Math.min(-6, augBot + 14)), lines: ['AUGER LIFTS SOIL', `Ø${scad.augerDiameterMm} · -${scad.augerStrokeMm}mm strk`], accent: '#fbbf24' },
         ],
         colAX,
         'left',
         pTop + 26,
         pBot - 30,
-        xA + panelW - colAX - 14
+        panelW - drawColW - 14
       );
+      ctx.restore();
     }
 
-    // PANEL B
+    // PANEL B: UPPER INTER-LAYER SCRAPER (STRICTLY BETWEEN CAROUSEL & SEALING COVER) + ROTATING 7-TUBE FILL (z = 108..202 mm)
     {
-      const bcx = xB + panelW * 0.40;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(xB + 1, pTop + 19, panelW - 2, pH - 20);
+      ctx.clip();
+
       const sc = sharedProbeMechSc;
-      const zBase = 110;
+      const bcx = xB + 36 + (drawColW - 22) * 0.48;
+      const zBase = 108;
       const yBot = pTop + pH - 54;
       const zy = (z: number) => yBot - (z - zBase) * sc;
       const rL = (scad.probeLowerDiameterMm / 2) * sc;
       const slR = 16 * sc;
       const tR = scad.tubeCircleRadiusMm * sc;
       const tW = scad.tubeDiameterMm * sc;
+      const tubeTopZ = scad.tubeBottomMm + scad.tubeHeightMm;
+      const coverZ = scad.scraperZMm + 5; // Carousel sealing cover sits strictly ABOVE scraper blade
       drawCalibratedMmGrid(bcx, zy(0), sc, 10, 20, xB + 1, pTop + 19, panelW - 2, pH - 20);
 
+      // Exact 2.0 mm Ø65 mm lower barrel wall up to z = 200 mm
       for (const s of [-1, 1]) {
         ctx.fillStyle = 'rgba(59, 130, 246, 0.30)';
         ctx.strokeStyle = '#60a5fa';
-        ctx.fillRect(s === -1 ? bcx - rL : bcx + rL - 3.5 * sc, zy(184), 3.5 * sc, 74 * sc);
-        ctx.strokeRect(s === -1 ? bcx - rL : bcx + rL - 3.5 * sc, zy(184), 3.5 * sc, 74 * sc);
+        ctx.fillRect(s === -1 ? bcx - rL : bcx + rL - wallLowPx, zy(scad.probeLowerLengthMm), wallLowPx, (scad.probeLowerLengthMm - 110) * sc);
+        ctx.strokeRect(s === -1 ? bcx - rL : bcx + rL - wallLowPx, zy(scad.probeLowerLengthMm), wallLowPx, (scad.probeLowerLengthMm - 110) * sc);
       }
+      // Central auger guide sleeve up to carousel top (open window at scraper station!)
       ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
       ctx.strokeStyle = '#94a3b8';
-      ctx.fillRect(bcx - slR, zy(182), slR * 2, 70 * sc);
-      ctx.strokeRect(bcx - slR, zy(182), slR * 2, 70 * sc);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(bcx - 5 * sc, zy(184), 10 * sc, 74 * sc);
+      ctx.fillRect(bcx - slR, zy(tubeTopZ), slR * 2, (tubeTopZ - 112) * sc);
+      ctx.strokeRect(bcx - slR, zy(tubeTopZ), slR * 2, (tubeTopZ - 112) * sc);
 
+      // Central helical auger lifting regolith/sand/microbes up to scraper blade
+      ctx.fillStyle = '#e2e8f0';
+      ctx.strokeStyle = '#0f172a';
+      ctx.fillRect(bcx - 5 * sc, zy(196), 10 * sc, 84 * sc);
+      ctx.strokeRect(bcx - 5 * sc, zy(196), 10 * sc, 84 * sc);
+      for (let zf = 114; zf <= scad.scraperZMm + 2; zf += 8) {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.moveTo(bcx - 5 * sc - 1, zy(zf));
+        ctx.lineTo(bcx + 5 * sc + 1, zy(zf + 4));
+        ctx.stroke();
+        // Lifted soil particles on flights
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.arc(bcx + 2.5 * sc, zy(zf + 2.5), 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Thin-section carousel bearing on central sleeve
       for (const s of [-1, 1]) {
         const bx = s === -1 ? bcx - slR - 6 * sc : bcx + slR;
         ctx.fillStyle = 'rgba(250, 204, 21, 0.35)';
@@ -2442,78 +2620,163 @@ export function renderScadBlueprintToCanvas(
         ctx.fill();
       }
 
+      // Rotating 7-tube carousel plate & vials
       ctx.fillStyle = 'rgba(92, 159, 137, 0.30)';
       ctx.strokeStyle = '#5c9f89';
       ctx.fillRect(bcx - tR - tW * 0.65, zy(scad.tubeBottomMm), (tR + tW * 0.65) * 2, 4.5 * sc);
+
       for (const s of [-1, 1]) {
         const vx = bcx + s * tR;
-        ctx.fillStyle = s === 1 ? 'rgba(16, 185, 129, 0.55)' : 'rgba(92, 159, 137, 0.38)';
+        ctx.fillStyle = s === 1 ? 'rgba(16, 185, 129, 0.42)' : 'rgba(92, 159, 137, 0.34)';
         ctx.strokeStyle = s === 1 ? '#a7f3d0' : '#5c9f89';
-        ctx.fillRect(vx - tW / 2, zy(scad.tubeBottomMm + scad.tubeHeightMm), tW, scad.tubeHeightMm * sc);
-        ctx.strokeRect(vx - tW / 2, zy(scad.tubeBottomMm + scad.tubeHeightMm), tW, scad.tubeHeightMm * sc);
+        ctx.fillRect(vx - tW / 2, zy(tubeTopZ), tW, scad.tubeHeightMm * sc);
+        ctx.strokeRect(vx - tW / 2, zy(tubeTopZ), tW, scad.tubeHeightMm * sc);
+        // Ultrasonic piezo mass transducer under each tube
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(vx - tW * 0.42, zy(scad.tubeBottomMm - 4.5), tW * 0.84, 3.5 * sc);
-        const sealDrop = scad.probeKinematicState === 'sealed' ? 0 : 4;
-        ctx.fillStyle = '#f97316';
-        ctx.fillRect(vx - tW * 0.45, zy(scad.tubeBottomMm + scad.tubeHeightMm + 3 + sealDrop), tW * 0.9, 3.2 * sc);
+
+        // Regolith/sand/microbe fill inside sample tubes
+        const fillH = (s === -1 ? 0.68 : 0.48) * scad.tubeHeightMm * sc;
+        ctx.fillStyle = 'rgba(217, 119, 6, 0.72)';
+        ctx.fillRect(vx - tW / 2 + 1.2, zy(scad.tubeBottomMm) - fillH, tW - 2.4, fillH);
+        ctx.fillStyle = '#fde68a';
+        for (let g = 0; g < 5; g++) {
+          ctx.beginPath();
+          ctx.arc(vx - tW * 0.25 + (g % 3) * tW * 0.24, zy(scad.tubeBottomMm) - fillH * (0.25 + g * 0.14), 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2;
+      // CAROUSEL SEALING COVER sitting strictly ABOVE the scraper (z = coverZ..coverZ+4)
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.32)';
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(bcx - rL + wallLowPx, zy(coverZ + 4), (rL - wallLowPx) * 2, 4 * sc);
+      ctx.strokeRect(bcx - rL + wallLowPx, zy(coverZ + 4), (rL - wallLowPx) * 2, 4 * sc);
+      // Left tube (already filled & rotated): sealed under cover w/ silicone gasket & flexible gas tube -> Lab-on-Chip!
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(bcx - tR - tW * 0.48, zy(coverZ), tW * 0.96, 3.5 * sc);
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(bcx - rL + 4 * sc, zy(scad.scraperZMm));
-      ctx.lineTo(bcx + rL - 4 * sc, zy(scad.scraperZMm));
+      ctx.moveTo(bcx - tR, zy(coverZ + 4));
+      ctx.bezierCurveTo(bcx - tR, zy(coverZ + 12), bcx - tR - 6 * sc, zy(coverZ + 16), bcx - tR - 5 * sc, zy(198));
       ctx.stroke();
-      ctx.strokeStyle = '#a7f3d0';
+
+      // UPPER SCRAPER BLADE strictly BETWEEN top of 7-tube carousel (tubeTopZ) & Carousel Sealing Cover (coverZ)!
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#e0f2fe';
       ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.moveTo(bcx + 5 * sc, zy(scad.scraperZMm + 2));
-      ctx.lineTo(bcx + tR, zy(scad.tubeBottomMm + scad.tubeHeightMm + 2));
+      ctx.moveTo(bcx + 5.2 * sc, zy(scad.scraperZMm + 2.2));
+      ctx.lineTo(bcx + tR - tW * 0.25, zy(scad.scraperZMm - 1.0));
+      ctx.lineTo(bcx + tR - tW * 0.25, zy(scad.scraperZMm - 3.2));
+      ctx.lineTo(bcx + 5.2 * sc, zy(scad.scraperZMm));
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
+      // Scraped sand/dirt/microbes cascading off scraper blade directly down into open active right tube!
+      ctx.fillStyle = '#f59e0b';
+      for (const [dx, dz] of [
+        [7.5, scad.scraperZMm + 0.5],
+        [11.5, scad.scraperZMm - 1.2],
+        [15.5, scad.scraperZMm - 3.0],
+        [scad.tubeCircleRadiusMm - 1.5, tubeTopZ + 1.0],
+        [scad.tubeCircleRadiusMm + 1.0, tubeTopZ - 3.5],
+        [scad.tubeCircleRadiusMm - 0.5, tubeTopZ - 9.0],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(bcx + dx * sc, zy(dz), 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Carousel rotation arrow (51.4° step to fill next tube)
+      const rotY = zy(scad.tubeBottomMm - 14);
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(bcx + tR * 0.75, rotY);
+      ctx.quadraticCurveTo(bcx, rotY + 9, bcx - tR * 0.75, rotY);
+      ctx.stroke();
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.moveTo(bcx - tR * 0.75 - 4, rotY - 1);
+      ctx.lineTo(bcx - tR * 0.75 + 2, rotY - 3.5);
+      ctx.lineTo(bcx - tR * 0.75 + 1.5, rotY + 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.font = '700 6.8px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('↻ ROTATE 51.4° TO FILL NEXT TUBE', bcx, rotY + 14);
 
       // Panel B detailed dimensions
       drawDimArrow(bcx - tR, yBot + 16, bcx + tR, yBot + 16, `Ring Ø${scad.tubeCircleRadiusMm * 2} mm`, '#34d399', 6);
       drawDimArrow(bcx - slR, yBot + 32, bcx + slR, yBot + 32, `Sleeve Ø32`, '#94a3b8', 6);
-      drawDimArrow(bcx - rL - 22, zy(scad.tubeBottomMm), bcx - rL - 22, zy(scad.tubeBottomMm + scad.tubeHeightMm), `H=${scad.tubeHeightMm}`, '#34d399', 6);
-      drawDimArrow(bcx - rL - 22, zy(scad.tubeBottomMm + scad.tubeHeightMm), bcx - rL - 22, zy(scad.scraperZMm), `+${(scad.scraperZMm - (scad.tubeBottomMm + scad.tubeHeightMm)).toFixed(0)}`, '#38bdf8', 5);
+      drawDimArrow(bcx - rL - 18, zy(scad.tubeBottomMm), bcx - rL - 18, zy(tubeTopZ), `H=${scad.tubeHeightMm}`, '#34d399', 5);
+      drawDimArrow(bcx - rL - 18, zy(tubeTopZ), bcx - rL - 18, zy(coverZ), `Gap`, '#38bdf8', 4);
 
-      const colBX = xB + panelW * 0.64;
+      const colBX = xB + drawColW + 6;
       drawLeaderColumn(
         [
-          { tx: bcx + rL - 6 * sc, ty: zy(scad.scraperZMm), lines: [`SCRAPER z=${scad.scraperZMm}`, 'Slanted funnel', 'SCAD-12 PASS'], accent: '#38bdf8' },
-          { tx: bcx + tR + tW / 2, ty: zy(scad.tubeBottomMm + scad.tubeHeightMm + 3), lines: ['SILICONE SEAL', 'Top/Bot plunger'], accent: '#f97316' },
-          { tx: bcx + tR + tW / 2, ty: zy(scad.tubeBottomMm + 16), lines: ['7-TUBE VIALS', `Ø${scad.tubeDiameterMm}×${scad.tubeHeightMm} mm`], accent: '#34d399' },
-          { tx: bcx + tR + tW * 0.4, ty: zy(scad.tubeBottomMm - 6), lines: ['PIEZO MASS', 'Ultrasonic assay'], accent: '#7dd3fc' },
-          { tx: bcx + slR + 5 * sc, ty: zy(scad.tubeBottomMm - 8), lines: ['THIN BEARING', 'On R=16 sleeve'], accent: '#facc15' },
+          { tx: bcx + rL - wallLowPx, ty: zy(coverZ + 2), lines: [`SEALING COVER z=${coverZ}`, 'Seals filled tubes', 'Flex gas tube -> LoC'], accent: '#fb923c' },
+          { tx: bcx + tR - tW * 0.25, ty: zy(scad.scraperZMm), lines: [`UPPER SCRAPER z=${scad.scraperZMm}`, 'Between carousel & cover', 'Scrapes dirt into tube'], accent: '#38bdf8' },
+          { tx: bcx + tR + tW / 2, ty: zy(scad.tubeBottomMm + 22), lines: ['ACTIVE SAMPLE TUBE', `Ø${scad.tubeDiameterMm}×${scad.tubeHeightMm} · fills then`, 'rotates 51.4° under cover'], accent: '#34d399' },
+          { tx: bcx + tR + tW * 0.4, ty: zy(scad.tubeBottomMm - 6), lines: ['PIEZO MASS', 'Ultrasonic fill check'], accent: '#7dd3fc' },
+          { tx: bcx + slR + 5 * sc, ty: zy(scad.tubeBottomMm - 8), lines: ['CAROUSEL BEARING', 'Indexes 7-tube ring'], accent: '#facc15' },
         ],
         colBX,
         'left',
         pTop + 26,
         pBot - 30,
-        xB + panelW - colBX - 14
+        panelW - drawColW - 14
       );
+      ctx.restore();
     }
 
-    // PANEL C
+    // PANEL C: STEPPED Ø65->Ø100 HOUSING, SPLINE HUB, STEPPER, 5× LoC RING, 8-CELL BATT & DROGUE BAY (z = 178..318 mm)
     {
-      const ccx = xC + panelW * 0.41;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(xC + 1, pTop + 19, panelW - 2, pH - 20);
+      ctx.clip();
+
       const sc = sharedProbeMechSc;
+      const ccx = xC + 36 + (drawColW - 22) * 0.48;
       const zBase = 178;
-      const yBot = pTop + pH - 54;
+      const yBot = pTop + pH - 52;
       const zy = (z: number) => yBot - (z - zBase) * sc;
+      const rL = (scad.probeLowerDiameterMm / 2) * sc;
       const rU = (scad.probeUpperDiameterMm / 2) * sc;
+      const stepZ = scad.probeLowerLengthMm; // 200 mm exact transition from Ø65 -> Ø100
       drawCalibratedMmGrid(ccx, zy(0), sc, 10, 20, xC + 1, pTop + 19, panelW - 2, pH - 20);
 
+      // True stepped Ø65 mm lower barrel (z=178..200) -> 45° shoulder -> Ø100 mm upper housing (z=200..300)
       for (const s of [-1, 1]) {
+        // Lower Ø65 barrel wall (2.0 mm)
         ctx.fillStyle = 'rgba(59, 130, 246, 0.30)';
         ctx.strokeStyle = '#60a5fa';
-        ctx.fillRect(s === -1 ? ccx - rU : ccx + rU - 3.5 * sc, zy(300), 3.5 * sc, 102 * sc);
-        ctx.strokeRect(s === -1 ? ccx - rU : ccx + rU - 3.5 * sc, zy(300), 3.5 * sc, 102 * sc);
+        ctx.fillRect(s === -1 ? ccx - rL : ccx + rL - wallLowPx, zy(stepZ), wallLowPx, (stepZ - zBase) * sc);
+        ctx.strokeRect(s === -1 ? ccx - rL : ccx + rL - wallLowPx, zy(stepZ), wallLowPx, (stepZ - zBase) * sc);
+
+        // Upper Ø100 housing wall (2.5 mm)
+        ctx.fillRect(s === -1 ? ccx - rU : ccx + rU - wallUpPx, zy(derived.probeTotalLengthMm), wallUpPx, scad.probeUpperLengthMm * sc);
+        ctx.strokeRect(s === -1 ? ccx - rU : ccx + rU - wallUpPx, zy(derived.probeTotalLengthMm), wallUpPx, scad.probeUpperLengthMm * sc);
+
+        // Annular stepped shoulder deck (z=200..204 mm) from Ø32 center bore out to Ø100 wall (leaves central spline bore clear!)
+        const shX0 = s === -1 ? ccx - rU + wallUpPx : ccx + 16 * sc;
+        const shW = rU - wallUpPx - 16 * sc;
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.fillRect(shX0, zy(stepZ + 4), shW, 4 * sc);
+        ctx.strokeRect(shX0, zy(stepZ + 4), shW, 4 * sc);
       }
+      // Top cap (z = 297..300 mm)
       ctx.fillStyle = 'rgba(96, 165, 250, 0.35)';
-      ctx.fillRect(ccx - rU, zy(300), rU * 2, 4 * sc);
-      ctx.strokeRect(ccx - rU, zy(300), rU * 2, 4 * sc);
-      // 2× Coiled-to-Straight Spring-Steel Piano-Wire "Rabbit-Ear" V-Dipole UHF Antenna (shared with Carrier)
+      ctx.strokeStyle = '#60a5fa';
+      ctx.fillRect(ccx - rU, zy(derived.probeTotalLengthMm), rU * 2, 3.0 * sc);
+      ctx.strokeRect(ccx - rU, zy(derived.probeTotalLengthMm), rU * 2, 3.0 * sc);
+
+      // 2× Coiled-to-Straight Spring-Steel Piano-Wire "Rabbit-Ear" V-Dipole UHF Antenna
       const isProbeStowedC = scad.probeKinematicState === 'stowed';
       for (const s of [-1, 1]) {
         const ax = ccx + s * 10 * sc;
@@ -2522,52 +2785,46 @@ export function renderScadBlueprintToCanvas(
         ctx.fillStyle = '#facc15';
         ctx.fillRect(ax - 3, zy(301), 6, 2);
         if (isProbeStowedC) {
-          // Stowed coiled flat inside carrier pocket
           ctx.strokeStyle = '#c084fc';
           ctx.lineWidth = 1.4;
           ctx.beginPath();
           ctx.arc(ax, zy(306), 4.2, 0, Math.PI * 2);
           ctx.stroke();
         } else {
-          // Sprung straight outward at ±38° forming Rabbit-Ear V-Dipole
           ctx.strokeStyle = '#c084fc';
           ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.moveTo(ax, zy(304));
-          ctx.lineTo(ax + s * 18, zy(318));
+          ctx.lineTo(ax + s * 16, zy(316));
           ctx.stroke();
           ctx.fillStyle = '#e879f9';
           ctx.beginPath();
-          ctx.arc(ax + s * 18, zy(318), 1.8, 0, Math.PI * 2);
+          ctx.arc(ax + s * 16, zy(316), 1.8, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      // Drogue Bay Floor + Stowed 0.85 m Drogue Pack
+      // Drogue Bay Floor (z=278 mm) + Stowed 0.85 m Drogue Pack
       ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
       ctx.strokeStyle = '#e2e8f0';
-      ctx.fillRect(ccx - rU + 3.5 * sc, zy(drogueFloorZ + 3), (rU - 3.5 * sc) * 2, 3 * sc);
-      ctx.strokeRect(ccx - rU + 3.5 * sc, zy(drogueFloorZ + 3), (rU - 3.5 * sc) * 2, 3 * sc);
+      ctx.fillRect(ccx - rU + wallUpPx, zy(drogueFloorZ + 3), (rU - wallUpPx) * 2, 3 * sc);
+      ctx.strokeRect(ccx - rU + wallUpPx, zy(drogueFloorZ + 3), (rU - wallUpPx) * 2, 3 * sc);
       ctx.fillStyle = 'rgba(251, 146, 60, 0.38)';
       ctx.strokeStyle = '#fb923c';
-      ctx.fillRect(ccx - rU + 9 * sc, zy(295), (rU - 9 * sc) * 2, (295 - (drogueFloorZ + 3)) * sc);
-      ctx.strokeRect(ccx - rU + 9 * sc, zy(295), (rU - 9 * sc) * 2, (295 - (drogueFloorZ + 3)) * sc);
+      ctx.fillRect(ccx - rU + 8 * sc, zy(295), (rU - 8 * sc) * 2, (295 - (drogueFloorZ + 3)) * sc);
+      ctx.strokeRect(ccx - rU + 8 * sc, zy(295), (rU - 8 * sc) * 2, (295 - (drogueFloorZ + 3)) * sc);
 
-      // Al-7075 bulkhead + tie rods
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.fillRect(ccx - rU + 3.5 * sc, zy(206), (rU - 3.5 * sc) * 2, 4 * sc);
-      ctx.strokeRect(ccx - rU + 3.5 * sc, zy(206), (rU - 3.5 * sc) * 2, 4 * sc);
+      // 3D-CF vertical avionics standoff rails (z = 204 .. drogueFloorZ)
       for (const s of [-1, 1]) {
         ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.moveTo(ccx + s * 36 * sc, zy(drogueFloorZ));
-        ctx.lineTo(ccx + s * 36 * sc, zy(206));
+        ctx.moveTo(ccx + s * 42 * sc, zy(drogueFloorZ));
+        ctx.lineTo(ccx + s * 42 * sc, zy(stepZ + 4));
         ctx.stroke();
       }
 
-      // Auger + spline hub + stepper
+      // Auger shaft + Spline Hub (z=186..202 mm, Ø26 mm) + Hollow-Bore NEMA-8 Stepper (z=204..226 mm, Ø30 mm)
       const augerZ0 =
         scad.probeKinematicState === 'full_depth'
           ? -scad.augerStrokeMm
@@ -2585,74 +2842,690 @@ export function renderScadBlueprintToCanvas(
       ctx.strokeRect(ccx - 13 * sc, zy(scad.driveHubZMm + scad.driveHubHeightMm), 26 * sc, scad.driveHubHeightMm * sc);
       ctx.fillStyle = 'rgba(100, 116, 139, 0.52)';
       ctx.strokeStyle = '#cbd5e1';
-      ctx.fillRect(ccx - 15 * sc, zy(scad.driveHubZMm + scad.driveHubHeightMm + 24), 30 * sc, 20 * sc);
-      ctx.strokeRect(ccx - 15 * sc, zy(scad.driveHubZMm + scad.driveHubHeightMm + 24), 30 * sc, 20 * sc);
+      ctx.fillRect(ccx - 15 * sc, zy(226), 30 * sc, 22 * sc);
+      ctx.strokeRect(ccx - 15 * sc, zy(226), 30 * sc, 22 * sc);
 
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(ccx - 22 * sc, zy(drogueFloorZ - 5));
-      ctx.lineTo(ccx - 22 * sc, zy(206));
-      ctx.stroke();
-
-      // 5-Chip Lab-on-Chip Assay Ring (z = 208..238 mm @ R = 33.5 mm, SCAD-13/14)
+      // 5-Chip Lab-on-Chip Assay Ring (true 9.2 × 30 mm @ R = 33.5 mm, z = 208..238 mm) + barbed gas inlets & flex tubes
       for (const s of [-1, 1]) {
-        const chipX = s === -1 ? ccx - 37.25 * sc : ccx + 29.75 * sc;
+        const chipW = 9.2 * sc;
+        const chipX = s === -1 ? ccx - 33.5 * sc - chipW / 2 : ccx + 33.5 * sc - chipW / 2;
         ctx.fillStyle = 'rgba(46, 139, 87, 0.52)';
         ctx.strokeStyle = '#6ee7b7';
-        ctx.fillRect(chipX, zy(238), 7.5 * sc, 30 * sc);
-        ctx.strokeRect(chipX, zy(238), 7.5 * sc, 30 * sc);
-        // Orange fluidic port stub into bulkhead manifold
+        ctx.fillRect(chipX, zy(238), chipW, 30 * sc);
+        ctx.strokeRect(chipX, zy(238), chipW, 30 * sc);
+        // Barbed gas input fitting + small flexible gas tube coming from carousel sealing cover
         ctx.fillStyle = '#fb923c';
-        ctx.fillRect(chipX + 2.2 * sc, zy(208), 3 * sc, 2.5 * sc);
+        ctx.fillRect(chipX + chipW * 0.32, zy(208), chipW * 0.36, 3.2 * sc);
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(chipX + chipW * 0.5, zy(204.8));
+        ctx.quadraticCurveTo(chipX + chipW * 0.5, zy(196), ccx + s * 24 * sc, zy(182));
+        ctx.stroke();
       }
 
-      // SiPM, Battery, MCU/UHF cleanly tucked into upper avionics bay
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.35)';
-      ctx.strokeStyle = '#f59e0b';
-      ctx.fillRect(ccx - rU + 6 * sc, zy(262), 18 * sc, 20 * sc);
-      ctx.fillStyle = 'rgba(16, 185, 129, 0.35)';
-      ctx.strokeStyle = '#10b981';
-      ctx.fillRect(ccx + rU - 14 * sc, zy(268), 10 * sc, 28 * sc);
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.32)';
-      ctx.strokeStyle = '#38bdf8';
-      ctx.fillRect(ccx - 18 * sc, zy(272), 36 * sc, 10 * sc);
+      // Upper Electronics & Power Bay (z = 242..276 mm): Non-overlapping Left Bare PWBs + Right 8-Cell (2×4) 3D-CF Battery Carriage
+      // Left: 3 stacked bare FR-4 PWBs (RPi0 MCU, 400 MHz UHF, HV/SPI)
+      const pwbX = ccx - rU + 6 * sc;
+      const pwbW = rU - 11 * sc;
+      drawBarePwbEdge(pwbX, zy(273), pwbW, Math.max(5.5, 5.5 * sc), '', '#38bdf8', true);
+      drawBarePwbEdge(pwbX, zy(262), pwbW, Math.max(5.5, 5.5 * sc), '', '#34d399', true);
+      drawBarePwbEdge(pwbX, zy(251), pwbW, Math.max(5.5, 5.5 * sc), '', '#a855f7', true);
+
+      // Right: 8-Cell (2×4) 3D-CF Battery Carriage (exact 8 amber cells, clean clearance from PWBs)
+      const battX = ccx + 6 * sc;
+      const battW = rU - 12 * sc;
+      const battH = 30 * sc;
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.fillRect(battX, zy(274), battW, battH);
+      ctx.strokeRect(battX, zy(274), battW, battH);
+      ctx.fillStyle = '#f59e0b';
+      const cellPadX = 2.2 * sc;
+      const cellPadY = 2.0 * sc;
+      const cellW = (battW - cellPadX * 3) / 2;
+      const cellH = (battH - cellPadY * 5) / 4;
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 2; c++) {
+          ctx.fillRect(
+            battX + cellPadX + c * (cellW + cellPadX),
+            zy(274) + cellPadY + r * (cellH + cellPadY),
+            cellW,
+            cellH
+          );
+        }
+      }
 
       // Panel C detailed dimensions
       drawDimArrow(ccx - rU, yBot + 16, ccx + rU, yBot + 16, `Upper Ø${scad.probeUpperDiameterMm} mm`, '#60a5fa', 6);
-      drawDimArrow(ccx - rU - 22, zy(drogueFloorZ), ccx - rU - 22, zy(300), `22`, '#fb923c', 6);
-      drawDimArrow(ccx - rU - 22, zy(scad.driveHubZMm), ccx - rU - 22, zy(scad.driveHubZMm + scad.driveHubHeightMm), `${scad.driveHubHeightMm}`, '#facc15', 5);
-      drawDimArrow(ccx - rU - 44, zy(202), ccx - rU - 44, zy(drogueFloorZ), `Bay 76`, '#94a3b8', 6);
+      drawDimArrow(ccx - rL, yBot + 32, ccx + rL, yBot + 32, `Lower Ø${scad.probeLowerDiameterMm}`, '#94a3b8', 5);
+      drawDimArrow(ccx - rU - 18, zy(drogueFloorZ), ccx - rU - 18, zy(derived.probeTotalLengthMm), `22`, '#fb923c', 5);
+      drawDimArrow(ccx - rU - 18, zy(stepZ), ccx - rU - 18, zy(drogueFloorZ), `78`, '#94a3b8', 5);
+      drawDimArrow(ccx - rL - 18, zy(scad.driveHubZMm), ccx - rL - 18, zy(scad.driveHubZMm + scad.driveHubHeightMm), `${scad.driveHubHeightMm}`, '#facc15', 4);
 
-      const colCX = xC + panelW * 0.65;
+      const colCX = xC + drawColW + 6;
       drawLeaderColumn(
         [
           { tx: ccx + 16, ty: zy(314), lines: ['2× RABBIT-EAR ANT', 'Coiled->straight ±38°'], accent: '#e879f9' },
           {
-            tx: ccx + rU - 10 * sc,
+            tx: ccx + rU - 8 * sc,
             ty: zy(drogueFloorZ + 9),
             lines: ['DROGUE CHUTE BAY', `Floor z=${drogueFloorZ} mm`, `Clears +${drogueClearMm.toFixed(0)}mm`],
             accent: '#fb923c',
           },
-          { tx: ccx + 18 * sc, ty: zy(267), lines: ['MCU + UHF + CELL', '20+ Wh · 72h close'], accent: '#38bdf8' },
-          { tx: ccx + 37 * sc, ty: zy(223), lines: ['LAB-ON-CHIP RING', '5× 30×12×7.5 (25g)', 'SCAD-13/14 PASS'], accent: '#6ee7b7' },
-          { tx: ccx + 15 * sc, ty: zy(scad.driveHubZMm + 28), lines: ['NEMA-8 STEPPER', 'Hollow-bore gear'], accent: '#cbd5e1' },
+          { tx: battX + battW, ty: zy(259), lines: ['8-CELL 3D-CF BATT', '2×4 pack + bare PWBs', '20+ Wh · 72h close'], accent: '#f59e0b' },
+          { tx: ccx + 38 * sc, ty: zy(223), lines: ['5× LAB-ON-CHIP RING', '9.2×30mm · flex gas', 'SCAD-13/14 PASS'], accent: '#6ee7b7' },
+          { tx: ccx + 15 * sc, ty: zy(215), lines: ['NEMA-8 STEPPER', 'Hollow-bore gear'], accent: '#cbd5e1' },
           { tx: ccx + 13 * sc, ty: zy(scad.driveHubZMm + 8), lines: ['SPLINE HUB', `SCAD-08 ${liveMetrics.hubEngageMm.toFixed(1)}mm`], accent: '#facc15' },
         ],
         colCX,
         'left',
         pTop + 26,
         pBot - 28,
-        xC + panelW - colCX - 14
+        panelW - drawColW - 14
       );
+      ctx.restore();
     }
 
     drawGraphicScaleBar(xA + 8, pTop + 24, sharedProbeMechSc, 50, 20);
     drawTitleBlock(
       'PROBE INTEGRAL MECHANISMS',
-      'FREYA-PRB-MECH-R10',
-      `UNIFIED 1:1 SCALE (A=B=C) | SPLINE ${liveMetrics.hubEngageMm.toFixed(1)}mm | DROGUE +${drogueClearMm.toFixed(0)}mm`,
-      `STATE: ${scad.probeKinematicState.toUpperCase()} | AUGER ${scad.augerLengthMm}mm | ALL DIMS IN MM`
+      'FREYA-PRB-MECH-R12',
+      `OPEN INTAKE -> UPPER SCRAPER (CAROUSEL<->COVER) -> ROTATING 7-TUBE FILL`,
+      `STATE: ${scad.probeKinematicState.toUpperCase()} | 8-CELL BATT | ALL DIMS IN MM`
+    );
+    return;
+  }
+
+  // =========================================================================
+  // VIEW 8B: PARACHUTE MORTAR MODULE CUTAWAY (mortar_cutaway)
+  // Shows internal pleated DGB canopy, coiled Kevlar shrouds, sabot & breech
+  // =========================================================================
+  if (viewMode === 'mortar_cutaway') {
+    const mortarOd = derived.mortarOuterDiameterMm;
+    const mortarR = mortarOd / 2;
+    const flangeOd = derived.mortarFlangeOuterDiameterMm;
+    const flangeR = flangeOd / 2;
+    const mortarH = derived.mortarHeightMm;
+    const flangeT = derived.mortarIntegratedTopFlangeMm;
+    const ringId = derived.matingRingInnerRadiusMm * 2;
+    const ringOd = derived.matingRingOuterRadiusMm * 2;
+    const latchBcd = derived.remLatchBoltCircleMm;
+    const latchR = latchBcd / 2;
+    const shroudCount = configKey === 'A' ? 12 : 16;
+    const shroudLenM = (m.pcmChuteM * 1.7).toFixed(2);
+    const radialClearMm = (ringId - mortarOd) / 2;
+
+    drawHeaderBar(
+      `INTEGRATED-TOP PANCAKE MORTAR — 120° CUTAWAY (INTERNAL ${(m.pcmChuteM * 1000).toFixed(0)} mm DGB CHUTE & COILED KEVLAR SHROUDS)`,
+      `CARRIER-OD Ø${mortarOd.toFixed(0)}×${mortarH.toFixed(0)} mm (${derived.mortarVolumeL.toFixed(2)} L) · TOP FLANGE Ø${flangeOd.toFixed(0)} mm · 3× FEMALE REM LATCHES @ BCD Ø${latchBcd.toFixed(0)} mm · RING CLEAR +${radialClearMm.toFixed(1)} mm`
+    );
+
+    const pTop = contentTop + 4;
+    const pBot = h - pad - 10;
+    const pH = pBot - pTop;
+    const totalW = w - (pad + 10) * 2;
+    const leftW = Math.round(totalW * 0.44);
+    const rightW = Math.round(totalW * 0.24);
+    const midW = totalW - leftW - rightW - 20;
+    const leftX = pad + 10;
+    const midX = leftX + leftW + 10;
+    const rightX = midX + midW + 10;
+
+    const midTopH = Math.round((pH - 10) * 0.52);
+    const midBotY = pTop + midTopH + 10;
+    const midBotH = pBot - midBotY - titleBlockH - 6;
+
+    drawSubPanelFrame(
+      leftX,
+      pTop,
+      leftW,
+      pH,
+      'SECTION A-A: MORTAR CUTAWAY ELEVATION (PLEATED DGB CANOPY + COILED SHROUDS + BREECH)',
+      '#f97316'
+    );
+    drawSubPanelFrame(
+      midX,
+      pTop,
+      midW,
+      midTopH,
+      'VIEW B-B: SPLIT PLAN (LEFT: 3× FEMALE LATCH LID · RIGHT: CUTAWAY CANOPY & SHROUD COILS)',
+      '#38bdf8'
+    );
+    drawSubPanelFrame(
+      midX,
+      midBotY,
+      midW,
+      Math.max(135, midBotH),
+      'VIEW C-C: 120° CUTAWAY HARDWARE PHOTOGRAPH (INTERNAL DGB CHUTE & COILED SHROUDS)',
+      '#facc15'
+    );
+
+    // -----------------------------------------------------------------------
+    // PANEL 1 (LEFT): Full Cutaway Cross-Section Elevation
+    // -----------------------------------------------------------------------
+    {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(leftX + 1, pTop + 19, leftW - 2, pH - 20);
+      ctx.clip();
+
+      const elevSc = Math.min((leftW - 125) / (Math.max(flangeOd, ringOd) + 30), (pH - 175) / (mortarH + 62));
+      const ecx = leftX + leftW * 0.44;
+      const eBotY = pTop + pH * 0.72;
+      const ez = (zMm: number) => eBotY - zMm * elevSc;
+
+      drawCalibratedMmGrid(ecx, eBotY, elevSc, 25, 50, leftX + 1, pTop + 19, leftW - 2, pH - 20);
+
+      const mRpx = mortarR * elevSc;
+      const fRpx = flangeR * elevSc;
+      const ringInPx = (ringId / 2) * elevSc;
+      const ringOutPx = (ringOd / 2) * elevSc;
+      const wallPx = Math.max(5, 7 * elevSc);
+      const flangeTpx = Math.max(5, flangeT * elevSc);
+
+      // Ghost 3D-CF Top Cover Mating Ring (shows mortar barrel ejecting cleanly through bore)
+      for (const s of [-1, 1]) {
+        const rx0 = s === -1 ? ecx - ringOutPx : ecx + ringInPx;
+        const rw = Math.max(8, ringOutPx - ringInPx);
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.16)';
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.65)';
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.1;
+        ctx.fillRect(rx0, ez(mortarH - flangeT), rw, 16 * elevSc);
+        ctx.strokeRect(rx0, ez(mortarH - flangeT), rw, 16 * elevSc);
+        ctx.setLineDash([]);
+      }
+
+      // Ghost Carrier Top Deck directly beneath mortar (same OD as mortar barrel!)
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.12)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.48)';
+      ctx.setLineDash([5, 3]);
+      ctx.fillRect(ecx - mRpx, ez(0), mRpx * 2, 26 * elevSc);
+      ctx.strokeRect(ecx - mRpx, ez(0), mRpx * 2, 26 * elevSc);
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 7.5px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`CARRIER TOP (MATCHED OD Ø${mortarOd.toFixed(0)} mm — EJECTS WITH MORTAR)`, ecx, ez(-15));
+
+      // Ghost REM Bottom Male Release Pins above 3× female latches
+      for (const s of [-1, 1]) {
+        const lx = ecx + s * latchR * elevSc;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.rect(lx - 9 * elevSc, ez(mortarH + 34), 18 * elevSc, 22 * elevSc);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Downward alignment arrow
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lx, ez(mortarH + 12));
+        ctx.lineTo(lx, ez(mortarH + 3));
+        ctx.stroke();
+      }
+
+      // 3D-CF Mortar Housing Cross-Section (bottom floor, outer walls, top lid & small top flange)
+      const shellPath = () => {
+        ctx.moveTo(ecx - fRpx, ez(mortarH));
+        ctx.lineTo(ecx + fRpx, ez(mortarH));
+        ctx.lineTo(ecx + fRpx, ez(mortarH - flangeT));
+        ctx.lineTo(ecx + mRpx, ez(mortarH - flangeT));
+        ctx.lineTo(ecx + mRpx, ez(0));
+        ctx.lineTo(ecx - mRpx, ez(0));
+        ctx.lineTo(ecx - mRpx, ez(mortarH - flangeT));
+        ctx.lineTo(ecx - fRpx, ez(mortarH - flangeT));
+        ctx.closePath();
+      };
+      ctx.fillStyle = 'rgba(51, 65, 85, 0.75)';
+      ctx.beginPath();
+      shellPath();
+      ctx.fill();
+      fillHatch(shellPath, 45, 7, 'rgba(148, 163, 184, 0.25)');
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      shellPath();
+      ctx.stroke();
+
+      // Carve dark internal parachute & shroud chamber
+      const cavLeft = ecx - mRpx + wallPx;
+      const cavRight = ecx + mRpx - wallPx;
+      const cavTop = ez(mortarH - flangeT - 3);
+      const cavBot = ez(7);
+      ctx.fillStyle = '#070f1d';
+      ctx.fillRect(cavLeft, cavTop, cavRight - cavLeft, cavBot - cavTop);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cavLeft, cavTop, cavRight - cavLeft, cavBot - cavTop);
+
+      // 3× Top Female REM Latch Receptacles (cutaway pockets on left/right + center rear boss)
+      for (const s of [-1, 1]) {
+        const lx = ecx + s * latchR * elevSc;
+        ctx.fillStyle = '#475569';
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(lx - 18 * elevSc, ez(mortarH + 6), 36 * elevSc, 14 * elevSc);
+        ctx.strokeRect(lx - 18 * elevSc, ez(mortarH + 6), 36 * elevSc, 14 * elevSc);
+        // Inner recessed female locking pocket
+        ctx.fillStyle = '#0b1526';
+        ctx.fillRect(lx - 10 * elevSc, ez(mortarH + 6), 20 * elevSc, 10 * elevSc);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.strokeRect(lx - 10 * elevSc, ez(mortarH + 6), 20 * elevSc, 10 * elevSc);
+      }
+
+      // Central Pyro / High-Force Helical Spring Ejection Breech (Red-Anodized Cylinder)
+      const breechW = 54 * elevSc;
+      const breechH = 32 * elevSc;
+      ctx.fillStyle = 'rgba(185, 28, 28, 0.78)';
+      ctx.strokeStyle = '#fca5a5';
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(ecx - breechW / 2, cavBot - breechH, breechW, breechH);
+      ctx.strokeRect(ecx - breechW / 2, cavBot - breechH, breechW, breechH);
+      // Helical spring coils inside breech
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      const spTop = cavBot - breechH + 6;
+      const spBot = cavBot - 4;
+      for (let k = 0; k <= 8; k++) {
+        const sy = spBot - ((spBot - spTop) * k) / 8;
+        const sx = ecx + (k % 2 === 0 ? -breechW * 0.25 : breechW * 0.25);
+        if (k === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+
+      // Perforated 3D-CF Sabot Pusher Disc directly above breech
+      const canopyRpx = (mortarR - 38) * elevSc;
+      const sabotY = ez(24);
+      const sabotH = Math.max(4, 5 * elevSc);
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.1;
+      ctx.fillRect(ecx - canopyRpx - 6 * elevSc, sabotY, (canopyRpx + 6 * elevSc) * 2, sabotH);
+      ctx.strokeRect(ecx - canopyRpx - 6 * elevSc, sabotY, (canopyRpx + 6 * elevSc) * 2, sabotH);
+      // Sabot gas-vent perforations
+      ctx.fillStyle = '#070f1d';
+      for (const px of [-0.72, -0.46, 0.46, 0.72]) {
+        ctx.fillRect(ecx + px * canopyRpx - 2.5, sabotY + 1, 5, sabotH - 2);
+      }
+
+      // Accordion-Pleated Bright Aerospace-Orange DGB Parachute Canopy
+      const pleatCount = 9;
+      const canopyBotY = sabotY - 2;
+      const canopyTopY = cavTop + 16 * elevSc;
+      const pleatH = (canopyBotY - canopyTopY) / pleatCount;
+      for (let k = 0; k < pleatCount; k++) {
+        const py0 = canopyBotY - (k + 1) * pleatH;
+        const inset = k % 2 === 0 ? 0 : 7 * elevSc;
+        const wHalf = canopyRpx - inset;
+        const grad = ctx.createLinearGradient(ecx - wHalf, py0, ecx + wHalf, py0);
+        grad.addColorStop(0, '#c2410c');
+        grad.addColorStop(0.5, '#fb923c');
+        grad.addColorStop(1, '#c2410c');
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#fed7aa';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.roundRect(ecx - wHalf, py0 + 0.8, wHalf * 2, Math.max(2, pleatH - 1.6), 3);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Neatly Coiled Golden-Yellow Braided Kevlar Shroud Bundles (Annular Perimeter Channel + Riser Swivel)
+      for (const s of [-1, 1]) {
+        const chCenter = ecx + s * (canopyRpx + (mRpx - wallPx - canopyRpx) * 0.54);
+        const chW = Math.max(10, (mRpx - wallPx - canopyRpx) * 0.78);
+        // 5 vertical loops of braided Kevlar shroud coils
+        for (let r = 0; r < 5; r++) {
+          const rx = chCenter + (r - 2) * (chW / 5.4);
+          ctx.strokeStyle = r % 2 === 0 ? '#facc15' : '#eab308';
+          ctx.lineWidth = 2.1;
+          ctx.beginPath();
+          ctx.moveTo(rx, cavTop + 12 * elevSc);
+          ctx.lineTo(rx, cavBot - 10 * elevSc);
+          ctx.quadraticCurveTo(rx, cavBot - 3 * elevSc, rx - s * 4, cavBot - 5 * elevSc);
+          ctx.stroke();
+        }
+        // Bottom serpentine fold loops under sabot perimeter
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.arc(chCenter - s * 8 * elevSc, cavBot - 8 * elevSc, 7 * elevSc, 0, Math.PI, false);
+        ctx.stroke();
+
+        // Integral 3D-CF Anchor Loop & Upper Bridle to Central Swivel Knot
+        const ancX = ecx + s * (canopyRpx + 2 * elevSc);
+        const ancY = cavTop + 11 * elevSc;
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(ancX, ancY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Yellow braided riser bridle converging to central swivel knot
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(ancX, ancY);
+        ctx.lineTo(ecx, cavTop + 5 * elevSc);
+        ctx.stroke();
+      }
+      // Central braided Kevlar swivel knot
+      ctx.fillStyle = '#eab308';
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(ecx, cavTop + 5 * elevSc, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // ASME Dimensions on Cutaway Elevation
+      drawDimArrow(ecx - fRpx, ez(mortarH) - 24, ecx + fRpx, ez(mortarH) - 24, `Top Flange Ø${flangeOd.toFixed(0)}`, '#34d399', 6);
+      drawDimArrow(ecx - mRpx, ez(-36), ecx + mRpx, ez(-36), `Mortar Barrel == Carrier OD Ø${mortarOd.toFixed(0)}`, '#f97316', 6);
+      drawDimArrow(ecx - fRpx - 22, ez(0), ecx - fRpx - 22, ez(mortarH), `H ${mortarH.toFixed(0)}`, '#cbd5e1', 6);
+      drawDimArrow(ecx - latchR * elevSc, ez(mortarH + 40), ecx + latchR * elevSc, ez(mortarH + 40), `3× Female Latch BCD Ø${latchBcd.toFixed(0)}`, '#38bdf8', 6);
+
+      // Clean Leader Callouts on Right Side of Elevation
+      const leaderX = leftX + leftW - 14;
+      drawLeaderColumn(
+        [
+          {
+            tx: ecx + latchR * elevSc + 10 * elevSc,
+            ty: ez(mortarH + 2),
+            lines: ['3× FEMALE REM LATCHES', 'Mates to REM male pins'],
+            accent: '#38bdf8',
+          },
+          {
+            tx: ecx + fRpx - 4,
+            ty: ez(mortarH - flangeT / 2),
+            lines: ['SMALL TOP RING FLANGE', `Ø${flangeOd.toFixed(0)} · 12× M3`],
+            accent: '#34d399',
+          },
+          {
+            tx: ecx + 6,
+            ty: cavTop + 5 * elevSc,
+            lines: ['CENTRAL RISER SWIVEL', '3× 3D-CF anchor loops'],
+            accent: '#facc15',
+          },
+          {
+            tx: ecx + canopyRpx * 0.5,
+            ty: (canopyTopY + canopyBotY) / 2,
+            lines: [`${(m.pcmChuteM * 1000).toFixed(0)} mm DGB CANOPY`, 'Accordion-pleated orange'],
+            accent: '#fb923c',
+          },
+          {
+            tx: ecx + mRpx - wallPx - 8 * elevSc,
+            ty: (cavTop + cavBot) * 0.62,
+            lines: ['COILED KEVLAR SHROUDS', `${shroudCount}× lines (~${shroudLenM} m)`],
+            accent: '#facc15',
+          },
+          {
+            tx: ecx + breechW * 0.45,
+            ty: cavBot - breechH * 0.5,
+            lines: ['PYRO / SPRING BREECH', '+ Perforated CF sabot'],
+            accent: '#f87171',
+          },
+        ],
+        leaderX,
+        'right',
+        pTop + 26,
+        pBot - 18,
+        Math.max(105, leftW * 0.28)
+      );
+
+      ctx.restore();
+    }
+
+    // -----------------------------------------------------------------------
+    // PANEL 2 (CENTER-TOP): Split Plan View (Left = Lid, Right = Cutaway)
+    // -----------------------------------------------------------------------
+    {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(midX + 1, pTop + 19, midW - 2, midTopH - 20);
+      ctx.clip();
+
+      const pCx = midX + midW * 0.5;
+      const pCy = pTop + 22 + (midTopH - 34) * 0.5;
+      const planSc = Math.min((midW - 44) / (flangeOd + 24), (midTopH - 52) / (flangeOd + 24));
+      const fR = flangeR * planSc;
+      const mR = mortarR * planSc;
+      const cR = (mortarR - 36) * planSc;
+      const lR = latchR * planSc;
+
+      // Outer Flange Ring
+      ctx.fillStyle = 'rgba(51, 65, 85, 0.68)';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(pCx, pCy, fR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 12× M3 Top Flange Holes
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI * 2) / 12;
+        const hr = (mortarR + (flangeR - mortarR) * 0.56) * planSc;
+        ctx.fillStyle = '#08101c';
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(pCx + Math.cos(a) * hr, pCy + Math.sin(a) * hr, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Right Half (Cutaway Open Interior): Coiled Kevlar Shroud Annular Channel + Pleated Orange Canopy
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(pCx, pCy, mR - 3, -Math.PI / 2, Math.PI / 2);
+      ctx.closePath();
+      ctx.clip();
+
+      ctx.fillStyle = '#070f1d';
+      ctx.fillRect(pCx, pCy - mR, mR, mR * 2);
+
+      // Coiled Kevlar Shroud Rings in Outer Channel
+      for (let ring = 0; ring < 3; ring++) {
+        const rr = cR + 4 + ring * ((mR - cR - 9) / 2.5);
+        ctx.strokeStyle = ring % 2 === 0 ? '#facc15' : '#eab308';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(pCx, pCy, rr, -Math.PI / 2, Math.PI / 2);
+        ctx.stroke();
+      }
+
+      // Radially Pleated Orange DGB Canopy Gores
+      ctx.fillStyle = 'rgba(234, 88, 12, 0.82)';
+      ctx.strokeStyle = '#fed7aa';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.arc(pCx, pCy, cR, -Math.PI / 2, Math.PI / 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      for (let g = -5; g <= 5; g++) {
+        const ga = (g * Math.PI) / 12;
+        ctx.strokeStyle = 'rgba(124, 45, 18, 0.75)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pCx, pCy);
+        ctx.lineTo(pCx + Math.cos(ga) * cR, pCy + Math.sin(ga) * cR);
+        ctx.stroke();
+      }
+
+      // Central Pyro Breech + Riser Swivel Hub
+      ctx.fillStyle = '#991b1b';
+      ctx.strokeStyle = '#fca5a5';
+      ctx.beginPath();
+      ctx.arc(pCx, pCy, 26 * planSc, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(pCx, pCy, 9 * planSc, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Left Half (Closed CF Top Lid)
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(pCx, pCy, mR, Math.PI / 2, (Math.PI * 3) / 2);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+
+      // 3× Female REM Latch Receptacles (0°, 120°, 240° rotated so 2 appear on left lid + 1 cutaway)
+      for (const deg of [120, 240, 0]) {
+        const rad = (deg * Math.PI) / 180;
+        const lx = pCx + Math.cos(rad) * lR;
+        const ly = pCy + Math.sin(rad) * lR;
+        ctx.fillStyle = deg === 0 ? 'rgba(71, 85, 105, 0.45)' : '#475569';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 16 * planSc, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#08101c';
+        ctx.beginPath();
+        ctx.arc(lx, ly, 8 * planSc, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Split section center line
+      ctx.strokeStyle = '#facc15';
+      ctx.setLineDash([5, 3]);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pCx, pCy - fR - 8);
+      ctx.lineTo(pCx, pCy + fR + 8);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 7.2px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('CLOSED TOP LID', pCx - 8, pCy - fR - 2);
+      ctx.fillStyle = '#fb923c';
+      ctx.textAlign = 'left';
+      ctx.fillText('CUTAWAY INTERIOR', pCx + 8, pCy - fR - 2);
+
+      ctx.restore();
+    }
+
+    // -----------------------------------------------------------------------
+    // PANEL 3 (CENTER-BOTTOM): Embedded Photorealistic 120° Cutaway Hardware View
+    // -----------------------------------------------------------------------
+    {
+      const img = getCotsImage('dgb_parachute_cutaway');
+      const boxX = midX + 6;
+      const boxY = midBotY + 22;
+      const boxW = midW - 12;
+      const boxH = Math.max(105, midBotH - 28);
+      ctx.save();
+      const boxGrad = ctx.createRadialGradient(
+        boxX + boxW / 2,
+        boxY + boxH / 2,
+        boxH * 0.12,
+        boxX + boxW / 2,
+        boxY + boxH / 2,
+        boxW * 0.62
+      );
+      boxGrad.addColorStop(0, '#1e293b');
+      boxGrad.addColorStop(1, '#09111f');
+      ctx.fillStyle = boxGrad;
+      ctx.fillRect(boxX, boxY, boxW, boxH);
+      if (img) {
+        const imgAspect = img.naturalWidth / img.naturalHeight;
+        const boxAspect = boxW / boxH;
+        let dw = boxW;
+        let dh = boxH;
+        if (imgAspect > boxAspect) {
+          dh = boxW / imgAspect;
+        } else {
+          dw = boxH * imgAspect;
+        }
+        const dx = boxX + (boxW - dw) / 2;
+        const dy = boxY + (boxH - dh) / 2;
+        ctx.drawImage(img, dx, dy, dw, dh);
+      } else {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 9px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Loading Cutaway Mortar Hardware View…', boxX + boxW / 2, boxY + boxH / 2);
+      }
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+      ctx.restore();
+    }
+
+    // -----------------------------------------------------------------------
+    // PANEL 4 (RIGHT COLUMN): Mortar & DGB Parachute Specs + Extraction Sequence
+    // -----------------------------------------------------------------------
+    const dimH = drawDimSummaryBox(rightX, pTop, rightW, 'MORTAR & DGB PARACHUTE SPECS', [
+      ['Mortar OD (==Car)', `Ø${mortarOd.toFixed(1)} mm`],
+      ['Mortar Height', `${mortarH.toFixed(1)} mm (${derived.mortarVolumeL.toFixed(2)} L)`],
+      ['Top Ring Flange', `Ø${flangeOd.toFixed(1)} × ${flangeT.toFixed(1)} mm (12× M3)`],
+      ['Mating Ring Bore', `Ø${ringId.toFixed(1)} (+${radialClearMm.toFixed(1)} mm/side)`],
+      ['REM Latch Array', `3× Female @ BCD Ø${latchBcd.toFixed(0)} mm`],
+      ['DGB Canopy OD', `${(m.pcmChuteM * 1000).toFixed(0)} mm (Disk-Gap-Band)`],
+      ['Kevlar Shrouds', `${shroudCount}× coiled · ~${shroudLenM} m ea`],
+      ['Riser Anchors', `3× integral 3D-CF + swivel`],
+      ['Ejection Breech', `Central pyro / spring + sabot`],
+      ['Extract Gate', `M=${liveMetrics.extMach.toFixed(2)} · q=${liveMetrics.extQPa.toFixed(0)} Pa`],
+    ]);
+
+    const seqY = pTop + dimH + 10;
+    const seqH = Math.max(92, pBot - seqY - titleBlockH - 6);
+    ctx.save();
+    ctx.fillStyle = 'rgba(8, 16, 28, 0.90)';
+    ctx.fillRect(rightX, seqY, rightW, seqH);
+    ctx.strokeStyle = 'rgba(249, 115, 22, 0.48)';
+    ctx.strokeRect(rightX, seqY, rightW, seqH);
+    ctx.fillStyle = '#fb923c';
+    ctx.font = '700 8px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('CHUTE EXTRACTION SEQUENCE', rightX + 8, seqY + 7);
+
+    const steps: [string, string][] = [
+      ['1. REM JETTISON', '3× male pins release from top female latches'],
+      ['2. MORTAR FIRE', 'Pyro/spring breech drives perforated CF sabot'],
+      ['3. CANOPY DEPLOY', 'Pleated DGB canopy exits aft into supersonic wake'],
+      ['4. SHROUD PAYOUT', 'Perimeter coiled Kevlar lines pay out tangle-free'],
+      ['5. RING EJECTION', `Mortar & Carrier (Ø${mortarOd.toFixed(0)}) clear Ø${ringId.toFixed(0)} ring`],
+    ];
+    let sy = seqY + 23;
+    for (const [k, v] of steps) {
+      if (sy + 14 > seqY + seqH - 4) break;
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 7.2px "IBM Plex Mono", monospace';
+      ctx.fillText(k, rightX + 8, sy, rightW - 16);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '7.0px "IBM Plex Mono", monospace';
+      ctx.fillText(v, rightX + 8, sy + 9.5, rightW - 16);
+      sy += 22;
+    }
+    ctx.restore();
+
+    drawTitleBlock(
+      'PARACHUTE MORTAR MODULE CUTAWAY',
+      `FREYA-MRT-CUT-${configKey}-R12`,
+      `CARRIER-OD Ø${mortarOd.toFixed(0)}×${mortarH.toFixed(0)} | ${(m.pcmChuteM * 1000).toFixed(0)}mm DGB + ${shroudCount}× COILED SHROUDS`,
+      `3× FEMALE REM LATCHES | FLANGE Ø${flangeOd.toFixed(0)} | ALL DIMS IN MM`
     );
     return;
   }
@@ -2672,8 +3545,8 @@ export function renderScadBlueprintToCanvas(
     const cellVolUl = Math.PI * 2 * 2 * 1;
 
     drawHeaderBar(
-      `FREYA LAB-ON-CHIP + DIGITAL SCINTILLATOR & Ti SiPM CLAMPS (30×12×9.2 mm CLAMPED)`,
-      `MODE: ${locMode.toUpperCase()} · 5 MODULES/PROBE (35 g = 1.75%) · 3 CELLS (${cellVolUl.toFixed(2)} µL) · 5× DIGITAL SCINT COUNTERS · 355 mW ACTIVE`
+      `FREYA LAB-ON-CHIP + DIGITAL SCINTILLATOR & 3D-CF CUTOUT SiPM CLAMPS (30×12×9.2 mm CLAMPED)`,
+      `MODE: ${locMode.toUpperCase()} · 5 MODULES/PROBE (30.25 g = 1.51%) · 3 CELLS (${cellVolUl.toFixed(2)} µL) · 3D-CF CUTOUTS (ZERO METAL) · 355 mW`
     );
 
     const pTop = contentTop + 4;
@@ -2692,7 +3565,7 @@ export function renderScadBlueprintToCanvas(
       pTop,
       leftW,
       pH,
-      `VIEW A-A: 3D ISO STACK + SCINTILLATOR & Ti SiPM CLAMP (${locMode.toUpperCase()})`,
+      `VIEW A-A: 3D ISO — GAS CHANNELS, BARBED INLET & SiPM CLAMP (${locMode.toUpperCase()})`,
       '#38bdf8'
     );
     drawSubPanelFrame(
@@ -2700,7 +3573,7 @@ export function renderScadBlueprintToCanvas(
       pTop,
       rightW,
       topRightH,
-      'VIEW B-B: TOP PLAN 30×12 mm (CELLS + SCINT/SiPM CLAMP + 24-BIT COUNTER)',
+      'VIEW B-B: TOP PLAN — MICROFLUIDIC GAS CHANNELS + FLEX TUBE FROM SAMPLE TUBE SEAL',
       '#22c55e'
     );
     drawSubPanelFrame(
@@ -2708,7 +3581,7 @@ export function renderScadBlueprintToCanvas(
       botRightY,
       rightW,
       Math.max(150, botRightH),
-      'SECTION C-C: Y = 6.0 mm OPTICAL, SCINTILLATOR & Ti SiPM CLAMP STACK (H = 9.2 mm)',
+      'SECTION C-C: BARBED GAS INPUT FITTING -> HEADSPACE GAS CHANNEL -> 3 OPTICAL CELLS',
       '#fb923c'
     );
 
@@ -2729,8 +3602,8 @@ export function renderScadBlueprintToCanvas(
       const cx = xMm - L / 2;
       const cy = yMm - W / 2;
       const cz = zMm;
-      const sx = isoOx + (cx - cy * 0.85) * isoSc * 0.866;
-      const sy = isoOy + (cx * 0.42 + cy * 0.52) * isoSc * 0.72 - cz * isoSc * 0.96;
+      const sx = isoOx + (cx - cy) * isoSc * 0.866;
+      const sy = isoOy + (cx + cy) * isoSc * 0.5 - cz * isoSc;
       return [sx, sy];
     };
 
@@ -2754,7 +3627,6 @@ export function renderScadBlueprintToCanvas(
       const p100 = projectIso(x0 + dx, y0, z0);
       const p110 = projectIso(x0 + dx, y0 + dy, z0);
 
-      // Front face (y = y0)
       ctx.fillStyle = frontFill;
       ctx.beginPath();
       ctx.moveTo(p000[0], p000[1]);
@@ -2767,7 +3639,6 @@ export function renderScadBlueprintToCanvas(
       ctx.lineWidth = 0.85;
       ctx.stroke();
 
-      // Right face (x = x0 + dx)
       ctx.fillStyle = sideFill;
       ctx.beginPath();
       ctx.moveTo(p100[0], p100[1]);
@@ -2778,7 +3649,6 @@ export function renderScadBlueprintToCanvas(
       ctx.fill();
       ctx.stroke();
 
-      // Top face (z = z0 + dz)
       ctx.fillStyle = topFill;
       ctx.beginPath();
       ctx.moveTo(p001[0], p001[1]);
@@ -2808,15 +3678,12 @@ export function renderScadBlueprintToCanvas(
     };
 
     if (locMode !== 'base') {
-      // 1. PCB (seagreen) z=0..1
       drawIsoBox(0, 0, 0, L, W, pcbH, '#2e8b57', '#236b43', '#1c5636', '#6ee7b7');
       for (const hx of [2, L - 2]) {
         for (const hy of [2, W - 2]) {
           drawIsoCircle(hx, hy, pcbH, 0.65, '#08101c', '#6ee7b7');
         }
       }
-
-      // 2. Optics: gold emitters z=1..1.8, royalblue photosensors z=2..2.5, & 24-bit digital radiation counter ASIC
       for (const cx of xs) {
         drawIsoBox(cx - 1.5, 4.5, 1, 3, 3, 0.8, '#facc15', '#ca8a04', '#a16207', '#fef08a');
         drawIsoBox(cx - 1, 5, 2, 2, 2, 0.5, '#3b82f6', '#1d4ed8', '#1e40af', '#93c5fd');
@@ -2824,14 +3691,19 @@ export function renderScadBlueprintToCanvas(
       drawIsoBox(23.2, 4.25, 1.0, 3.5, 3.5, 0.8, '#0f172a', '#1e293b', '#020617', '#2dd4bf');
     }
 
-    // 3. Fluidic Base (lightgray) z = baseZ .. baseZ+2 (or z=0..2 if base mode)
+    // 3. Fluidic Base + Internal Microfluidic GAS CHANNELS (Main + 2× Bypass + P/T Sensor Tap)
     const baseZ = locMode === 'base' ? 0 : 2.5 + eGap;
     drawIsoBox(0, 0, baseZ, L, W, baseH, '#cbd5e1', '#94a3b8', '#64748b', '#e2e8f0');
-    // Microchannel along y=5.7..6.3, x=4..26
-    drawIsoBox(4, 5.7, baseZ + baseH - 0.1, 22, 0.6, 0.1, '#0ea5e9', '#0284c7', '#0369a1', '#38bdf8');
-    // Three 4 mm chambers at xs = [9, 15, 21]
+    // Main headspace gas manifold channel x=4..26, y=5.6..6.4
+    drawIsoBox(4, 5.6, baseZ + baseH - 0.15, 22, 0.8, 0.15, '#22d3ee', '#0ea5e9', '#0284c7', '#67e8f9');
+    // Upper & lower bypass gas equalization channels + vertical splitters
+    drawIsoBox(6, 2.5, baseZ + baseH - 0.12, 18, 0.45, 0.12, '#38bdf8', '#0284c7', '#0369a1', '#7dd3fc');
+    drawIsoBox(6, 9.05, baseZ + baseH - 0.12, 18, 0.45, 0.12, '#38bdf8', '#0284c7', '#0369a1', '#7dd3fc');
+    drawIsoBox(5.8, 2.5, baseZ + baseH - 0.12, 0.45, 7.0, 0.12, '#38bdf8', '#0284c7', '#0369a1', '#7dd3fc');
+    drawIsoBox(23.75, 2.5, baseZ + baseH - 0.12, 0.45, 7.0, 0.12, '#38bdf8', '#0284c7', '#0369a1', '#7dd3fc');
+    // Three 4 mm gas/assay optical chambers at xs = [9, 15, 21]
     for (const cx of xs) {
-      drawIsoCircle(cx, W / 2, baseZ + baseH, 2.0, 'rgba(14, 165, 233, 0.42)', '#0284c7');
+      drawIsoCircle(cx, W / 2, baseZ + baseH, 2.0, 'rgba(34, 211, 238, 0.45)', '#0284c7');
     }
     for (const hx of [2, L - 2]) {
       for (const hy of [2, W - 2]) {
@@ -2840,7 +3712,6 @@ export function renderScadBlueprintToCanvas(
     }
 
     if (locMode !== 'base') {
-      // 4. Translucent sky-blue Lid z = 4.5 + 2*eGap
       const lidZ = 4.5 + 2 * eGap;
       drawIsoBox(
         0,
@@ -2849,9 +3720,9 @@ export function renderScadBlueprintToCanvas(
         L,
         W,
         lidH,
-        'rgba(125, 211, 252, 0.42)',
-        'rgba(56, 189, 248, 0.28)',
-        'rgba(14, 165, 233, 0.24)',
+        'rgba(125, 211, 252, 0.36)',
+        'rgba(56, 189, 248, 0.24)',
+        'rgba(14, 165, 233, 0.22)',
         'rgba(186, 230, 253, 0.78)'
       );
       for (const hx of [2, L - 2]) {
@@ -2860,67 +3731,114 @@ export function renderScadBlueprintToCanvas(
         }
       }
 
-      // 5. Orange fluidic ports at x=[4, 26], y=6, z=5.5+2*eGap, h=2, r=1.1
+      // 5. BARBED GAS INPUT FITTING at x=4 (connects via small flexible tube to Sample Tube Top Seal) + Exhaust Vent at x=26
       const portZ = 5.5 + 2 * eGap;
-      for (const px of [4, 26]) {
-        drawIsoCircle(px, 6, portZ, 1.1, '#ea580c', '#fed7aa');
-        // Vertical wall cylinder silhouette
-        const [lx, ly] = projectIso(px - 0.78, 6 + 0.78, portZ);
-        const [rx, ry] = projectIso(px + 0.78, 6 - 0.78, portZ);
-        const [ltx, lty] = projectIso(px - 0.78, 6 + 0.78, portZ + 2);
-        const [rtx, rty] = projectIso(px + 0.78, 6 - 0.78, portZ + 2);
-        ctx.fillStyle = '#f97316';
-        ctx.beginPath();
-        ctx.moveTo(lx, ly);
-        ctx.lineTo(rx, ry);
-        ctx.lineTo(rtx, rty);
-        ctx.lineTo(ltx, lty);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = '#fed7aa';
-        ctx.lineWidth = 0.8;
-        ctx.stroke();
-        drawIsoCircle(px, 6, portZ + 2, 1.1, '#fb923c', '#ffedd5');
-        drawIsoCircle(px, 6, portZ + 2, 0.6, '#08101c', '#fed7aa');
-      }
+      // Stepped Barbed Gas Input Fitting (x=4)
+      drawIsoCircle(4, 6, portZ, 1.35, '#ea580c', '#fed7aa');
+      drawIsoCircle(4, 6, portZ + 0.8, 1.35, '#f97316', '#fed7aa');
+      drawIsoCircle(4, 6, portZ + 1.8, 1.2, '#fb923c', '#ffedd5');
+      drawIsoCircle(4, 6, portZ + 3.0, 1.1, '#fb923c', '#ffedd5');
+      drawIsoCircle(4, 6, portZ + 3.8, 0.9, '#fdba74', '#fff7ed');
+      drawIsoCircle(4, 6, portZ + 3.8, 0.55, '#08101c', '#fed7aa');
+      // Small flexible silicone/PTFE gas-collection tube arching from Barbed Inlet up to Sample Tube Top Seal!
+      const [bTopX, bTopY] = projectIso(4, 6, portZ + 3.8);
+      const [sealX, sealY] = projectIso(-4.5, 1.5, portZ + 6.5);
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.88)';
+      ctx.lineWidth = Math.max(3.2, isoSc * 0.45);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bTopX, bTopY);
+      ctx.bezierCurveTo(bTopX - 6, bTopY - 24, sealX + 16, sealY - 22, sealX, sealY);
+      ctx.stroke();
+      ctx.strokeStyle = '#08101c';
+      ctx.lineWidth = Math.max(1.1, isoSc * 0.14);
+      ctx.stroke();
+      // Compact Sample Tube Top Seal Cap badge on the flexible tube end
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.85)';
+      ctx.strokeStyle = '#fed7aa';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.arc(sealX, sealY, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#67e8f9';
+      ctx.font = '700 7px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('FLEX TUBE FROM', sealX - 18, sealY - 20);
+      ctx.fillText('SAMPLE TUBE SEAL', sealX - 18, sealY - 11);
 
-      // 6. Per-Module Digital Scintillator Radiation Counter (EJ-200/CsI + 3x3 mm SiPM) + Machined Ti-6Al-4V SiPM Clamp Bridge
+      // Exhaust / Return Vent Port at x=26
+      drawIsoCircle(26, 6, portZ, 1.1, '#ea580c', '#fed7aa');
+      drawIsoCircle(26, 6, portZ + 2, 1.1, '#fb923c', '#ffedd5');
+      drawIsoCircle(26, 6, portZ + 2, 0.55, '#08101c', '#fed7aa');
+
+      // 6. Per-Module Digital Scintillator + 3D-Printed CF-PEEK Cutout SiPM Clamp Bridge
       const scintZ = portZ + (locMode === 'exploded' ? eGap * 0.65 : 0.1);
-      // EJ-200 / CsI(Tl) Scintillator crystal (4.5 x 4.5 x 1.5 mm, translucent violet)
       drawIsoBox(12.75, 3.75, scintZ, 4.5, 4.5, 1.5, '#c084fc', '#9333ea', '#7e22ce', '#f3e8ff');
-      // 3x3 mm SiPM SMD die directly coupled on top of scintillator
       drawIsoBox(13.4, 4.4, scintZ + 1.5, 3.2, 3.2, 0.9, '#1e293b', '#0f172a', '#020617', '#38bdf8');
-      // Machined Ti-6Al-4V Dual-Finger SiPM Retention Clamp Bridge spanning W=12 mm at x=12..18 mm
       const clampZ = scintZ + 2.4 + (locMode === 'exploded' ? eGap * 0.45 : 0);
-      drawIsoBox(12.0, 0.0, clampZ, 6.0, 12.0, 1.2, '#e2e8f0', '#94a3b8', '#64748b', '#38bdf8');
-      // Left & right clamp legs + M1.3 titanium clamp screw heads
-      drawIsoBox(12.2, 0.0, clampZ - 2.4, 5.6, 1.8, 2.4, '#cbd5e1', '#94a3b8', '#475569', '#e2e8f0');
-      drawIsoBox(12.2, 10.2, clampZ - 2.4, 5.6, 1.8, 2.4, '#cbd5e1', '#94a3b8', '#475569', '#e2e8f0');
-      drawIsoCircle(15.0, 1.1, clampZ + 1.2, 0.75, '#facc15', '#fef08a');
-      drawIsoCircle(15.0, 10.9, clampZ + 1.2, 0.75, '#facc15', '#fef08a');
+      drawIsoBox(12.0, 0.0, clampZ, 6.0, 12.0, 1.2, '#334155', '#1e293b', '#0f172a', '#94a3b8');
+      drawIsoBox(12.2, 0.0, clampZ - 2.4, 5.6, 1.8, 2.4, '#1e293b', '#0f172a', '#020617', '#64748b');
+      drawIsoBox(12.2, 10.2, clampZ - 2.4, 5.6, 1.8, 2.4, '#1e293b', '#0f172a', '#020617', '#64748b');
+      drawIsoCircle(15.0, 1.1, clampZ + 1.2, 0.75, '#475569', '#cbd5e1');
+      drawIsoCircle(15.0, 10.9, clampZ + 1.2, 0.75, '#475569', '#cbd5e1');
     }
 
-    // Callout annotations cleanly placed along bottom-left of Panel 1
-    drawDimSummaryBox(leftX + 10, pBot - 114, Math.min(265, leftW - 20), 'LOC + DIGITAL SCINT & SiPM CLAMP', [
+    drawDimSummaryBox(leftX + 10, pBot - 118, Math.min(272, leftW - 20), 'LOC GAS CHANNELS & BARBED INLET', [
       ['Clamped Env.', '30.0 × 12.0 × 9.2 mm'],
-      ['Modules / Probe', '5× 7.0 g = 35.0 g (1.75%)'],
+      ['Gas Input Barb', 'Dual-barb Ø2.5 OD / Ø1.1 bore'],
+      ['Sample Tube Line', 'Flex PTFE tube <- top gas seal'],
+      ['Gas Channels', '0.8mm main + 2× 0.45mm bypass'],
       ['Digital Scint.', '4.5mm EJ-200 + 3mm SiPM + 24b'],
-      ['SiPM Clamps', 'Ti-6Al-4V bridge + 2× M1.3'],
-      ['Active / 1% Duty', '355 mW / 3.55 mW avg'],
-      ['Isolation Ports', 'Ø2.2 OD / Ø1.2 bore @ x=4,26'],
+      ['Modules / Probe', '5× 6.05 g = 30.25 g (355 mW)'],
     ]);
     ctx.restore();
 
     // -----------------------------------------------------------------------
-    // PANEL 2 (TOP-RIGHT): True 1:1 Top Plan View 30 × 12 mm
+    // PANEL 2 (TOP-RIGHT): True 1:1 Top Plan View showing Gas Channels & Flex Tube
     // -----------------------------------------------------------------------
-    const scTop = Math.min((rightW - 110) / L, (topRightH - 75) / W);
-    const topX0 = rightX + (rightW - L * scTop) / 2;
+    const scTop = Math.min((rightW - 165) / L, (topRightH - 76) / W);
+    const topX0 = rightX + 108 + (rightW - 150 - L * scTop) / 2;
     const topY0 = pTop + 26 + (topRightH - 46 - W * scTop) / 2;
 
     drawCalibratedMmGrid(topX0, topY0, scTop, 1, 5, rightX + 1, pTop + 19, rightW - 2, topRightH - 20);
 
     ctx.save();
+    // Schematic Sample Tube Top Seal -> Flexible Gas Transfer Tube -> Barbed Gas Input Fitting (x=4)
+    const sealCapX = rightX + 34;
+    const sealCapY = topY0 + 6 * scTop;
+    const inletPx = topX0 + 4 * scTop;
+    const inletPy = topY0 + 6 * scTop;
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.35)';
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(sealCapX, sealCapY, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.45)';
+    ctx.beginPath();
+    ctx.arc(sealCapX, sealCapY, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fed7aa';
+    ctx.font = '700 6.8px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('SAMPLE TUBE', sealCapX, sealCapY - 24);
+    ctx.fillText('TOP SEAL', sealCapX, sealCapY - 16);
+    // Curved small flexible gas tube connecting sample tube top seal into barbed input fitting
+    ctx.strokeStyle = '#22d3ee';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(sealCapX + 14, sealCapY);
+    ctx.bezierCurveTo(sealCapX + 34, sealCapY - 12, inletPx - 28, inletPy + 12, inletPx - 1.1 * scTop, inletPy);
+    ctx.stroke();
+    ctx.fillStyle = '#67e8f9';
+    ctx.font = '700 6.6px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('FLEX GAS TUBE', (sealCapX + inletPx) * 0.5 - 4, sealCapY + 11);
+
     // Chip outline
     ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
     ctx.strokeStyle = '#e2e8f0';
@@ -2928,23 +3846,51 @@ export function renderScadBlueprintToCanvas(
     ctx.fillRect(topX0, topY0, L * scTop, W * scTop);
     ctx.strokeRect(topX0, topY0, L * scTop, W * scTop);
 
-    // Centerline y = 6 mm
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-    ctx.setLineDash([6, 3, 2, 3]);
-    ctx.beginPath();
-    ctx.moveTo(topX0 - 12, topY0 + 6 * scTop);
-    ctx.lineTo(topX0 + L * scTop + 12, topY0 + 6 * scTop);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // 0.6 mm microchannel x=4..26
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
-    ctx.strokeStyle = '#38bdf8';
+    // Internal Microfluidic GAS CHANNEL NETWORK (Main + 2× Bypass + P/T Sensor Tap)
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.42)';
+    ctx.strokeStyle = '#22d3ee';
     ctx.lineWidth = 0.9;
-    ctx.fillRect(topX0 + 4 * scTop, topY0 + 5.7 * scTop, 22 * scTop, 0.6 * scTop);
-    ctx.strokeRect(topX0 + 4 * scTop, topY0 + 5.7 * scTop, 22 * scTop, 0.6 * scTop);
+    // Main headspace gas channel x=4..26, y=5.6..6.4
+    ctx.fillRect(topX0 + 4 * scTop, topY0 + 5.6 * scTop, 22 * scTop, 0.8 * scTop);
+    ctx.strokeRect(topX0 + 4 * scTop, topY0 + 5.6 * scTop, 22 * scTop, 0.8 * scTop);
+    // Upper & lower bypass gas channels y=2.55, y=9.05, x=6..24 + vertical splitters
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.30)';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.fillRect(topX0 + 6 * scTop, topY0 + 2.55 * scTop, 18 * scTop, 0.45 * scTop);
+    ctx.strokeRect(topX0 + 6 * scTop, topY0 + 2.55 * scTop, 18 * scTop, 0.45 * scTop);
+    ctx.fillRect(topX0 + 6 * scTop, topY0 + 9.0 * scTop, 18 * scTop, 0.45 * scTop);
+    ctx.strokeRect(topX0 + 6 * scTop, topY0 + 9.0 * scTop, 18 * scTop, 0.45 * scTop);
+    ctx.fillRect(topX0 + 5.8 * scTop, topY0 + 2.55 * scTop, 0.45 * scTop, 6.9 * scTop);
+    ctx.fillRect(topX0 + 23.75 * scTop, topY0 + 2.55 * scTop, 0.45 * scTop, 6.9 * scTop);
+    // Pressure/Temp sensor gas tap at x=18, y=6..10.2
+    ctx.fillRect(topX0 + 17.8 * scTop, topY0 + 6.4 * scTop, 0.45 * scTop, 3.6 * scTop);
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.fillRect(topX0 + 17.0 * scTop, topY0 + 9.8 * scTop, 2.0 * scTop, 1.4 * scTop);
+    ctx.strokeRect(topX0 + 17.0 * scTop, topY0 + 9.8 * scTop, 2.0 * scTop, 1.4 * scTop);
 
-    // 3× Optical chambers at x=[9,15,21], r=2 mm (Ø4 mm) + gold 3×3 & blue 2×2 markers
+    // Directional Gas Flow Arrows (→) across main & bypass gas channels
+    ctx.fillStyle = '#67e8f9';
+    for (const [axMm, ayMm] of [
+      [6.5, 6.0],
+      [12.0, 6.0],
+      [18.0, 6.0],
+      [23.5, 6.0],
+      [11.5, 2.78],
+      [19.5, 2.78],
+      [11.5, 9.22],
+    ]) {
+      const ax = topX0 + axMm * scTop;
+      const ay = topY0 + ayMm * scTop;
+      ctx.beginPath();
+      ctx.moveTo(ax + 3.2, ay);
+      ctx.lineTo(ax - 2.0, ay - 2.3);
+      ctx.lineTo(ax - 2.0, ay + 2.3);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 3× Optical Gas-Assay Chambers at x=[9,15,21]
     xs.forEach((cx, idx) => {
       const px = topX0 + cx * scTop;
       const py = topY0 + 6 * scTop;
@@ -2956,9 +3902,9 @@ export function renderScadBlueprintToCanvas(
 
       ctx.beginPath();
       ctx.arc(px, py, 2 * scTop, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.28)';
       ctx.fill();
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = '#22d3ee';
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
@@ -2966,36 +3912,36 @@ export function renderScadBlueprintToCanvas(
       ctx.fillRect(px - 1 * scTop, py - 1 * scTop, 2 * scTop, 2 * scTop);
 
       ctx.fillStyle = '#f8fafc';
-      ctx.font = '700 8px "IBM Plex Mono", monospace';
+      ctx.font = '700 7.6px "IBM Plex Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      ctx.fillText(`CELL ${idx + 1} (x=${cx})`, px, topY0 - 4);
+      ctx.fillText(`CELL ${idx + 1}`, px, topY0 - 4);
     });
 
-    // Ports at x=[4, 26], y=6
+    // Barbed Gas Input Fitting (x=4) & Exhaust Vent Port (x=26)
     [4, 26].forEach((pxMm, pIdx) => {
       const px = topX0 + pxMm * scTop;
       const py = topY0 + 6 * scTop;
       ctx.beginPath();
-      ctx.arc(px, py, 1.1 * scTop, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(249, 115, 22, 0.45)';
+      ctx.arc(px, py, (pIdx === 0 ? 1.35 : 1.1) * scTop, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.55)';
       ctx.fill();
       ctx.strokeStyle = '#fb923c';
-      ctx.lineWidth = 1.1;
+      ctx.lineWidth = 1.2;
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(px, py, 0.6 * scTop, 0, Math.PI * 2);
+      ctx.arc(px, py, 0.55 * scTop, 0, Math.PI * 2);
       ctx.fillStyle = '#08101c';
       ctx.fill();
 
       ctx.fillStyle = '#fb923c';
-      ctx.font = '600 7.5px "IBM Plex Mono", monospace';
+      ctx.font = '700 7.2px "IBM Plex Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      ctx.fillText(pIdx === 0 ? 'INLET x=4' : 'RETURN x=26', px, py + 1.6 * scTop + 3);
+      ctx.fillText(pIdx === 0 ? 'GAS BARB x=4' : 'VENT x=26', px, py + 1.8 * scTop + 3);
     });
 
-    // 4× Mounting holes Ø1.3 mm at x=[2,28], y=[2,10]
+    // 4× Mounting holes
     for (const hx of [2, 28]) {
       for (const hy of [2, 10]) {
         const px = topX0 + hx * scTop;
@@ -3010,45 +3956,22 @@ export function renderScadBlueprintToCanvas(
       }
     }
 
-    // Per-module Digital Scintillator (4.5×4.5 mm purple) + SiPM die (3.2×3.2 mm) + Ti-6Al-4V Dual-Finger Clamp Bridge at x=15 mm
-    ctx.fillStyle = 'rgba(168, 85, 247, 0.30)';
+    // Per-module Digital Scintillator + 3D-CF SiPM Clamp Bridge (translucent so gas channel remains visible)
+    ctx.fillStyle = 'rgba(168, 85, 247, 0.24)';
     ctx.strokeStyle = '#c084fc';
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = 1.0;
     ctx.fillRect(topX0 + 12.75 * scTop, topY0 + 3.75 * scTop, 4.5 * scTop, 4.5 * scTop);
     ctx.strokeRect(topX0 + 12.75 * scTop, topY0 + 3.75 * scTop, 4.5 * scTop, 4.5 * scTop);
-
-    // Machined Ti-6Al-4V SiPM clamp bridge straps straddling W=12 mm with 2× M1.3 clamp screws
-    ctx.fillStyle = 'rgba(203, 213, 225, 0.28)';
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 1.25;
-    ctx.fillRect(topX0 + 12.0 * scTop, topY0, 6.0 * scTop, W * scTop);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.72)';
+    ctx.setLineDash([3, 2]);
     ctx.strokeRect(topX0 + 12.0 * scTop, topY0, 6.0 * scTop, W * scTop);
-    for (const sy of [1.2, 10.8]) {
-      ctx.beginPath();
-      ctx.arc(topX0 + 15.0 * scTop, topY0 + sy * scTop, 0.72 * scTop, 0, Math.PI * 2);
-      ctx.fillStyle = '#facc15';
-      ctx.fill();
-      ctx.strokeStyle = '#08101c';
-      ctx.lineWidth = 0.8;
-      ctx.stroke();
-    }
-    // 24-bit Digital Radiation Counter ASIC on bare FR-4 PCB (x=23.2..26.7, y=4.25..7.75)
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-    ctx.strokeStyle = '#2dd4bf';
-    ctx.lineWidth = 1.0;
-    ctx.fillRect(topX0 + 23.0 * scTop, topY0 + 1.5 * scTop, 3.6 * scTop, 3.2 * scTop);
-    ctx.strokeRect(topX0 + 23.0 * scTop, topY0 + 1.5 * scTop, 3.6 * scTop, 3.2 * scTop);
-    ctx.fillStyle = '#2dd4bf';
-    ctx.font = '700 6.8px "IBM Plex Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    ctx.fillText('24b CNT', topX0 + 24.8 * scTop, topY0 + 1.2 * scTop);
+    ctx.setLineDash([]);
 
-    ctx.fillStyle = '#e2e8f0';
+    ctx.fillStyle = '#67e8f9';
     ctx.font = '700 7.2px "IBM Plex Mono", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.fillText('Ti SiPM CLAMP + SCINT', topX0 + 15.0 * scTop, topY0 + W * scTop + 3);
+    ctx.fillText('GAS FLOW: SAMPLE TUBE SEAL -> FLEX TUBE -> BARB -> CHANNELS -> VENT', topX0 + 15.0 * scTop, topY0 + W * scTop + 3);
 
     drawDimArrow(topX0, topY0 + W * scTop + 20, topX0 + L * scTop, topY0 + W * scTop + 20, 'L = 30.0 mm', '#f8fafc', 10);
     drawDimArrow(topX0 + L * scTop + 18, topY0, topX0 + L * scTop + 18, topY0 + W * scTop, 'W = 12.0 mm', '#f8fafc', 10);
@@ -3056,11 +3979,11 @@ export function renderScadBlueprintToCanvas(
     ctx.restore();
 
     // -----------------------------------------------------------------------
-    // PANEL 3 (BOTTOM-RIGHT): Section C-C Optical, Digital Scintillator & Ti SiPM Clamp Stack
+    // PANEL 3 (BOTTOM-RIGHT): Section C-C Barbed Gas Input Fitting + Headspace Gas Channel
     // -----------------------------------------------------------------------
-    const secHReal = locMode === 'exploded' ? 23.2 : 9.6;
-    const scSec = Math.min((rightW - 205) / L, (Math.max(150, botRightH) - 62) / secHReal);
-    const secX0 = rightX + 26;
+    const secHReal = locMode === 'exploded' ? 24.5 : 11.5;
+    const scSec = Math.min((rightW - 235) / L, (Math.max(150, botRightH) - 62) / secHReal);
+    const secX0 = rightX + 64;
     const secY0 = botRightY + Math.max(150, botRightH) - 24;
 
     drawCalibratedMmGrid(secX0, secY0, scSec, 1, 5, rightX + 1, botRightY + 19, rightW - 2, Math.max(150, botRightH) - 20);
@@ -3069,14 +3992,11 @@ export function renderScadBlueprintToCanvas(
 
     ctx.save();
     if (locMode !== 'base') {
-      // Bare FR-4 PCB z=0..1
       ctx.fillStyle = 'rgba(46, 139, 87, 0.55)';
       ctx.strokeStyle = '#6ee7b7';
       ctx.lineWidth = 1.1;
       ctx.fillRect(secX0, zToY(1), L * scSec, 1 * scSec);
       ctx.strokeRect(secX0, zToY(1), L * scSec, 1 * scSec);
-
-      // Emitters, Sensors & 24-bit Digital Counter ASIC
       xs.forEach((cx) => {
         ctx.fillStyle = '#facc15';
         ctx.fillRect(secX0 + (cx - 1.5) * scSec, zToY(1.8), 3 * scSec, 0.8 * scSec);
@@ -3097,36 +4017,103 @@ export function renderScadBlueprintToCanvas(
     ctx.fillRect(secX0, zToY(sBaseZ + baseH), L * scSec, baseH * scSec);
     ctx.strokeRect(secX0, zToY(sBaseZ + baseH), L * scSec, baseH * scSec);
 
-    // 3× recessed cylindrical cells (z=1..2 inside base) + 0.6 mm channel
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.30)';
-    ctx.fillRect(secX0 + 4 * scSec, zToY(sBaseZ + 2.0), 22 * scSec, 0.5 * scSec);
+    // Internal Headspace GAS CHANNEL (z = sBaseZ+1.45..2.0, x=4..26) + 3× Optical Gas Chambers + Flow Arrows
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.45)';
+    ctx.strokeStyle = '#22d3ee';
+    ctx.fillRect(secX0 + 4 * scSec, zToY(sBaseZ + 2.0), 22 * scSec, 0.55 * scSec);
+    ctx.strokeRect(secX0 + 4 * scSec, zToY(sBaseZ + 2.0), 22 * scSec, 0.55 * scSec);
     xs.forEach((cx) => {
-      ctx.fillStyle = 'rgba(14, 165, 233, 0.45)';
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.48)';
       ctx.strokeStyle = '#38bdf8';
-      ctx.fillRect(secX0 + (cx - 2) * scSec, zToY(sBaseZ + 2.0), 4 * scSec, 1.0 * scSec);
-      ctx.strokeRect(secX0 + (cx - 2) * scSec, zToY(sBaseZ + 2.0), 4 * scSec, 1.0 * scSec);
+      ctx.fillRect(secX0 + (cx - 2) * scSec, zToY(sBaseZ + 2.0), 4 * scSec, 1.05 * scSec);
+      ctx.strokeRect(secX0 + (cx - 2) * scSec, zToY(sBaseZ + 2.0), 4 * scSec, 1.05 * scSec);
     });
+    // Cyan flow arrows inside headspace gas channel
+    ctx.fillStyle = '#e0f2fe';
+    for (const axMm of [6.5, 12.0, 18.0, 23.5]) {
+      const ax = secX0 + axMm * scSec;
+      const ay = zToY(sBaseZ + 1.72);
+      ctx.beginPath();
+      ctx.moveTo(ax + 3, ay);
+      ctx.lineTo(ax - 1.8, ay - 2);
+      ctx.lineTo(ax - 1.8, ay + 2);
+      ctx.closePath();
+      ctx.fill();
+    }
 
     if (locMode !== 'base') {
-      // Optical Lid
+      // Optical Lid with vertical inlet/vent bores at x=4 and x=26
       const sLidZ = 4.5 + 2 * eGap;
       ctx.fillStyle = 'rgba(125, 211, 252, 0.32)';
       ctx.strokeStyle = '#bae6fd';
       ctx.fillRect(secX0, zToY(sLidZ + lidH), L * scSec, lidH * scSec);
       ctx.strokeRect(secX0, zToY(sLidZ + lidH), L * scSec, lidH * scSec);
+      for (const pxMm of [4, 26]) {
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillRect(secX0 + (pxMm - 0.55) * scSec, zToY(sLidZ + lidH), 1.1 * scSec, lidH * scSec);
+      }
 
-      // Gas/Media Ports
+      // Stepped BARBED GAS INPUT FITTING at x=4 + Small Flexible Tube from Sample Tube Top Seal
       const sPortZ = 5.5 + 2 * eGap;
-      [4, 26].forEach((pxMm) => {
-        ctx.fillStyle = 'rgba(249, 115, 22, 0.6)';
-        ctx.strokeStyle = '#fed7aa';
-        ctx.fillRect(secX0 + (pxMm - 1.1) * scSec, zToY(sPortZ + 2), 2.2 * scSec, 2 * scSec);
-        ctx.strokeRect(secX0 + (pxMm - 1.1) * scSec, zToY(sPortZ + 2), 2.2 * scSec, 2 * scSec);
-        ctx.fillStyle = '#08101c';
-        ctx.fillRect(secX0 + (pxMm - 0.6) * scSec, zToY(sPortZ + 2), 1.2 * scSec, 2 * scSec);
-      });
+      const bx = secX0 + 4 * scSec;
+      ctx.fillStyle = '#f97316';
+      ctx.strokeStyle = '#fed7aa';
+      ctx.lineWidth = 0.9;
+      // Collar + 2 tapered barb ribs
+      ctx.fillRect(bx - 1.35 * scSec, zToY(sPortZ + 0.8), 2.7 * scSec, 0.8 * scSec);
+      ctx.beginPath();
+      ctx.moveTo(bx - 1.3 * scSec, zToY(sPortZ + 1.7));
+      ctx.lineTo(bx - 0.85 * scSec, zToY(sPortZ + 2.4));
+      ctx.lineTo(bx + 0.85 * scSec, zToY(sPortZ + 2.4));
+      ctx.lineTo(bx + 1.3 * scSec, zToY(sPortZ + 1.7));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(bx - 1.25 * scSec, zToY(sPortZ + 2.6));
+      ctx.lineTo(bx - 0.8 * scSec, zToY(sPortZ + 3.6));
+      ctx.lineTo(bx + 0.8 * scSec, zToY(sPortZ + 3.6));
+      ctx.lineTo(bx + 1.25 * scSec, zToY(sPortZ + 2.6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Internal Ø1.1 mm gas bore through barb
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(bx - 0.55 * scSec, zToY(sPortZ + 3.6), 1.1 * scSec, 3.6 * scSec);
 
-      // Digital Scintillator Crystal (1.5 mm) + SiPM Die (0.9 mm) + Ti-6Al-4V Dual-Finger Clamp Bridge (1.2 mm)
+      // Small Flexible Tube arching left into Schematic Sample Tube Top Seal
+      const tubeCapX = rightX + 26;
+      const tubeCapY = zToY(sBaseZ + 1.8);
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      ctx.moveTo(bx, zToY(sPortZ + 3.6));
+      ctx.bezierCurveTo(bx, zToY(sPortZ + 6.5), tubeCapX, zToY(sPortZ + 6.5), tubeCapX, tubeCapY - 12);
+      ctx.stroke();
+      // Sample Tube Top Seal & Tube Rim icon on far left
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.72)';
+      ctx.strokeStyle = '#fed7aa';
+      ctx.fillRect(tubeCapX - 13, tubeCapY - 12, 26, 7);
+      ctx.strokeRect(tubeCapX - 13, tubeCapY - 12, 26, 7);
+      ctx.fillStyle = 'rgba(92, 159, 137, 0.40)';
+      ctx.strokeStyle = '#34d399';
+      ctx.fillRect(tubeCapX - 11, tubeCapY - 5, 22, 20);
+      ctx.strokeRect(tubeCapX - 11, tubeCapY - 5, 22, 20);
+      ctx.fillStyle = '#fed7aa';
+      ctx.font = '700 6.2px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('TUBE TOP', tubeCapX, tubeCapY + 22);
+      ctx.fillText('GAS SEAL', tubeCapX, tubeCapY + 30);
+
+      // Exhaust Vent Port at x=26
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.6)';
+      ctx.strokeStyle = '#fed7aa';
+      ctx.fillRect(secX0 + (26 - 1.1) * scSec, zToY(sPortZ + 2), 2.2 * scSec, 2 * scSec);
+      ctx.strokeRect(secX0 + (26 - 1.1) * scSec, zToY(sPortZ + 2), 2.2 * scSec, 2 * scSec);
+      ctx.fillStyle = '#08101c';
+      ctx.fillRect(secX0 + (26 - 0.55) * scSec, zToY(sPortZ + 2), 1.1 * scSec, 2 * scSec);
+
+      // Digital Scintillator Crystal + SiPM Die + 3D-CF Clamp Bridge
       const sScintZ = sPortZ + (locMode === 'exploded' ? eGap * 0.55 : 0.1);
       ctx.fillStyle = 'rgba(168, 85, 247, 0.72)';
       ctx.strokeStyle = '#e9d5ff';
@@ -3139,8 +4126,8 @@ export function renderScadBlueprintToCanvas(
       ctx.strokeRect(secX0 + 13.4 * scSec, zToY(sScintZ + 2.4), 3.2 * scSec, 0.9 * scSec);
 
       const sClampZ = sScintZ + 2.4 + (locMode === 'exploded' ? eGap * 0.4 : 0);
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
-      ctx.strokeStyle = '#38bdf8';
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.90)';
+      ctx.strokeStyle = '#94a3b8';
       ctx.fillRect(secX0 + 12.0 * scSec, zToY(sClampZ + 1.2), 6.0 * scSec, 1.2 * scSec);
       ctx.strokeRect(secX0 + 12.0 * scSec, zToY(sClampZ + 1.2), 6.0 * scSec, 1.2 * scSec);
 
@@ -3148,26 +4135,26 @@ export function renderScadBlueprintToCanvas(
         {
           tx: secX0 + 18 * scSec,
           ty: zToY(sClampZ + 0.6),
-          accent: '#e2e8f0',
-          lines: ['Ti-6Al-4V SiPM CLAMP BRIDGE', 'Dual-finger + PEEK gasket + 2× M1.3'],
-        },
-        {
-          tx: secX0 + 17.2 * scSec,
-          ty: zToY(sScintZ + 1.2),
           accent: '#c084fc',
-          lines: ['DIGITAL SCINTILLATOR + SiPM', '4.5mm EJ-200 + 3mm SiPM · 5000g'],
+          lines: ['3D-CF SiPM CLAMP + SCINT', '4.5mm EJ-200 + 3mm SiPM (zero metal)'],
         },
         {
-          tx: secX0 + 26 * scSec,
-          ty: zToY(sPortZ + 1),
+          tx: secX0 + 5.2 * scSec,
+          ty: zToY(sPortZ + 2.6),
           accent: '#fb923c',
-          lines: ['INERT GAS/MEDIA PORTS', 'Ø2.2 OD / Ø1.2 bore · isolated'],
+          lines: ['BARBED GAS INPUT FITTING', 'Flex tube <- sealed sample tube top'],
+        },
+        {
+          tx: secX0 + 23.5 * scSec,
+          ty: zToY(sBaseZ + 1.75),
+          accent: '#22d3ee',
+          lines: ['HEADSPACE GAS CHANNELS', '0.8×0.5mm main + 2× bypass -> vent'],
         },
         {
           tx: secX0 + 25 * scSec,
           ty: zToY(1.4),
           accent: '#2dd4bf',
-          lines: ['24-BIT COUNTER + OPTICS PCB', 'SPI digital cps · 355 mW peak'],
+          lines: ['24-BIT COUNTER + OPTICS PCB', '3× LED/PD + SPI · 355 mW peak'],
         },
       ];
       drawLeaderColumn(
@@ -3182,10 +4169,10 @@ export function renderScadBlueprintToCanvas(
     ctx.restore();
 
     drawTitleBlock(
-      'LOC + DIGITAL SCINTILLATOR & SiPM CLAMP',
-      'FREYA-LOC-R10',
-      `5 MODULES = 35 g (1.75%) | 9.2 mm CLAMPED | 5× DIGITAL SCINT + 15 OPT CH`,
-      `EJ-200 + 3mm SiPM + Ti CLAMP + 24b SPI | VIEW: ${locMode.toUpperCase()} | ALL DIMS MM`
+      'LOC GAS CHANNELS, BARB & SiPM CLAMP',
+      'FREYA-LOC-R12',
+      `BARBED GAS INLET <- FLEX TUBE (SAMPLE TUBE SEAL) | MAIN + 2× BYPASS CHANNELS`,
+      `5 MODULES = 30.25 g | EJ-200 + SiPM + 3D-CF CLAMP | VIEW: ${locMode.toUpperCase()}`
     );
     return;
   }
@@ -3338,19 +4325,25 @@ export function renderScadBlueprintToCanvas(
     ctx.beginPath();
     ctx.arc(0, 0, 13, -Math.PI * 0.85, -Math.PI * 0.15);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.65)';
-    ctx.beginPath();
-    ctx.moveTo(5, -5);
-    ctx.lineTo(14, -12);
-    ctx.lineTo(10, -4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-5, 5);
-    ctx.lineTo(-14, 12);
-    ctx.lineTo(-10, 4);
-    ctx.closePath();
-    ctx.fill();
+    // Pronounced N2 cold-gas RCS plumes (Gate 02 attitude slew)
+    const drawMiniJet = (x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, col: string) => {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x0 + (x1 - x0) * 0.52, y0 + (y1 - y0) * 0.52);
+      ctx.lineTo(x0 + (x2 - x0) * 0.52, y0 + (y2 - y0) * 0.52);
+      ctx.closePath();
+      ctx.fill();
+    };
+    drawMiniJet(5, -5, 24, -20, 16, -5, 'rgba(56, 189, 248, 0.88)');
+    drawMiniJet(-5, 5, -24, 20, -16, 5, 'rgba(251, 191, 36, 0.88)');
     ctx.fillStyle = '#94a3b8';
     ctx.beginPath();
     ctx.moveTo(0, -7);
@@ -3364,16 +4357,30 @@ export function renderScadBlueprintToCanvas(
     ctx.save();
     ctx.translate(g3.x, g3.y);
     ctx.rotate(0.16);
-    const plumeGrad = ctx.createLinearGradient(6, 0, 34, 0);
-    plumeGrad.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
-    plumeGrad.addColorStop(0.5, 'rgba(249, 115, 22, 0.78)');
+    // Wide outer vacuum exhaust plume + incandescent white-yellow core
+    const plumeGrad = ctx.createLinearGradient(6, 0, 56, 0);
+    plumeGrad.addColorStop(0, 'rgba(254, 240, 138, 0.98)');
+    plumeGrad.addColorStop(0.38, 'rgba(249, 115, 22, 0.88)');
+    plumeGrad.addColorStop(0.75, 'rgba(220, 38, 38, 0.42)');
     plumeGrad.addColorStop(1, 'rgba(220, 38, 38, 0.0)');
     ctx.fillStyle = plumeGrad;
     ctx.beginPath();
-    ctx.moveTo(6, -3);
-    ctx.lineTo(34, -10);
-    ctx.lineTo(34, 10);
-    ctx.lineTo(6, 3);
+    ctx.moveTo(6, -4);
+    ctx.lineTo(56, -18);
+    ctx.lineTo(56, 18);
+    ctx.lineTo(6, 4);
+    ctx.closePath();
+    ctx.fill();
+    const corePlumeGrad = ctx.createLinearGradient(6, 0, 32, 0);
+    corePlumeGrad.addColorStop(0, '#ffffff');
+    corePlumeGrad.addColorStop(0.55, 'rgba(254, 240, 138, 0.92)');
+    corePlumeGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+    ctx.fillStyle = corePlumeGrad;
+    ctx.beginPath();
+    ctx.moveTo(6, -2.5);
+    ctx.lineTo(32, -6.5);
+    ctx.lineTo(32, 6.5);
+    ctx.lineTo(6, 2.5);
     ctx.closePath();
     ctx.fill();
     // 3-square space-frame truss on aft of capsule
@@ -3585,226 +4592,7 @@ export function renderScadBlueprintToCanvas(
     }
     ctx.restore();
 
-    // Detail A Inset (Positioned cleanly above the bottom COTS bare-PWB strip)
-    const insetW = Math.min(268, w * 0.27);
-    const insetH = 136;
-    const insetX = pad + 14;
-    const insetY = h - pad - titleBlockH - 12 - insetH;
-    ctx.save();
-    ctx.fillStyle = 'rgba(8, 16, 28, 0.95)';
-    ctx.fillRect(insetX, insetY, insetW, insetH);
-    ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)';
-    ctx.strokeRect(insetX, insetY, insetW, insetH);
-    ctx.fillStyle = '#34d399';
-    ctx.font = '700 8.5px "IBM Plex Mono", monospace';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText('DETAIL A: SUBSURFACE IMPACT & AUGER', insetX + 7, insetY + 6);
-
-    const soilY = insetY + 58;
-    const pxPerCm = 2.9;
-    ctx.fillStyle = 'rgba(185, 99, 59, 0.22)';
-    ctx.fillRect(insetX + 5, soilY, insetW - 10, insetH - 63);
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
-    ctx.fillRect(insetX + 5, soilY + 2 * pxPerCm, insetW - 10, 3 * pxPerCm);
-    ctx.strokeStyle = '#f59e0b';
-    ctx.beginPath();
-    ctx.moveTo(insetX + 5, soilY);
-    ctx.lineTo(insetX + insetW - 5, soilY);
-    ctx.stroke();
-
-    const px = insetX + 46;
-    const burialPx = Math.min(46, liveMetrics.duricrustCm * pxPerCm);
-    const noseY = soilY + burialPx;
-    ctx.fillStyle = 'rgba(96, 165, 250, 0.28)';
-    ctx.strokeStyle = '#60a5fa';
-    ctx.fillRect(px - 12, noseY - 68, 24, 21);
-    ctx.strokeRect(px - 12, noseY - 68, 24, 21);
-    // Bare FR-4 PWB electronics stack inside upper avionics bay
-    ctx.fillStyle = '#15803d';
-    ctx.fillRect(px - 9, noseY - 63, 18, 3);
-    ctx.fillRect(px - 9, noseY - 56, 18, 3);
-    ctx.fillStyle = 'rgba(96, 165, 250, 0.28)';
-    ctx.fillRect(px - 8, noseY - 47, 16, 36);
-    ctx.strokeRect(px - 8, noseY - 47, 16, 36);
-    ctx.fillStyle = '#94a3b8';
-    ctx.beginPath();
-    ctx.moveTo(px - 8, noseY - 11);
-    ctx.lineTo(px - 2.5, noseY);
-    ctx.lineTo(px + 2.5, noseY);
-    ctx.lineTo(px + 8, noseY - 11);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(px - 1.5, noseY, 3, 14);
-    const anchY = noseY - 4.9 * pxPerCm;
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(px - 16, anchY - 1.5, 8, 3);
-    ctx.fillRect(px + 8, anchY - 1.5, 8, 3);
-    ctx.strokeStyle = '#34d399';
-    ctx.beginPath();
-    ctx.moveTo(px, noseY - 68);
-    ctx.lineTo(px, noseY - 80);
-    ctx.stroke();
-
-    const itx = insetX + 78;
-    const imax = insetW - 84;
-    ctx.font = '8px "IBM Plex Mono", monospace';
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillText(`z_P = (m/2B)ln(1+Bv²/A)`, itx, insetY + 23, imax);
-    ctx.fillStyle = '#34d399';
-    ctx.fillText(`Duricrust: ${liveMetrics.duricrustCm.toFixed(2)} cm (2-20cm)`, itx, insetY + 36, imax);
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText(`Young: ${liveMetrics.youngCm.toFixed(1)} cm · ${liveMetrics.stopMs.toFixed(1)} ms`, itx, insetY + 48, imax);
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillText(`Benner 2–5 cm Target Zone`, itx, insetY + 66, imax);
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillText(`a_pk=${liveMetrics.impactShockG.toFixed(0)} g₀ · v=${liveMetrics.impactSpeed.toFixed(1)} m/s`, itx, insetY + 81, imax);
-    ctx.fillText(`3× Anchors @ 49mm buried`, itx, insetY + 95, imax);
-    ctx.fillText(`Bare FR-4 PWB · ${scad.augerLengthMm}mm auger`, itx, insetY + 109, imax);
-    ctx.fillText(`Constant probe: ${m.probeKg.toFixed(3)} kg`, itx, insetY + 122, imax);
-    ctx.restore();
-
-    // Detail B Inset: Triangular Top Space-Frame + 3-Square Space-Frame Side + 8-Jet Cold-Gas RCS
-    const rcsW = Math.min(276, w * 0.275);
-    const rcsH = 132;
-    const rcsX = insetX + insetW + 16;
-    const rcsY = Math.min(h - pad - titleBlockH - 14 - rcsH - 110, h * 0.40);
-    ctx.save();
-    // Leader connecting Detail B up to Gate 02 cold-gas attitude maneuver
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
-    ctx.lineWidth = 0.9;
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath();
-    ctx.moveTo(rcsX + 36, rcsY);
-    ctx.lineTo(g2.x, g2.y + 12);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = 'rgba(8, 16, 28, 0.95)';
-    ctx.fillRect(rcsX, rcsY, rcsW, rcsH);
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
-    ctx.strokeRect(rcsX, rcsY, rcsW, rcsH);
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = '700 8px "IBM Plex Mono", monospace';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText('DETAIL B: REM TRI-TRUSS & 8-JET RCS (120°)', rcsX + 7, rcsY + 5);
-
-    // Left half: Equilateral Triangle-Shaped Top View with 120° Corner RCS + CW/CCW
-    const bCx = rcsX + 54;
-    const bCy = rcsY + 60;
-    const bR = 26;
-    const bVerts = drawRemTopTriangleFrame(bCx, bCy, bR, 2.2);
-
-    for (let i = 0; i < 3; i++) {
-      const a = bVerts[i].a;
-      const vx = bVerts[i].x;
-      const vy = bVerts[i].y;
-      ctx.save();
-      ctx.translate(vx, vy);
-      ctx.rotate(a);
-      // +30° UP jet (cyan)
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.moveTo(0, -3.5);
-      ctx.lineTo(8, -6);
-      ctx.lineTo(8, -0.8);
-      ctx.lineTo(0, -0.8);
-      ctx.closePath();
-      ctx.fill();
-      // -30° DN jet (amber)
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath();
-      ctx.moveTo(0, 0.8);
-      ctx.lineTo(8, 0.8);
-      ctx.lineTo(8, 6);
-      ctx.lineTo(0, 3.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-    // 120° angle arc
-    ctx.strokeStyle = '#7dd3fc';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.arc(bCx, bCy, bR + 9, -(120 * Math.PI) / 180, 0);
-    ctx.stroke();
-    ctx.fillStyle = '#7dd3fc';
-    ctx.font = '700 6.8px "IBM Plex Mono", monospace';
-    ctx.fillText('120°', bCx + 14, bCy - 29);
-
-    // 1× CW roll jet (top) & 1× CCW roll jet (bottom)
-    ctx.fillStyle = '#10b981';
-    ctx.beginPath();
-    ctx.moveTo(bCx - 1, bCy - bR * 0.72 - 2);
-    ctx.lineTo(bCx - 10, bCy - bR * 0.72 - 5);
-    ctx.lineTo(bCx - 10, bCy - bR * 0.72 + 1);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(bCx - 1, bCy + bR * 0.72 + 2);
-    ctx.lineTo(bCx - 10, bCy + bR * 0.72 - 1);
-    ctx.lineTo(bCx - 10, bCy + bR * 0.72 + 5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#34d399';
-    ctx.font = '700 6.8px "IBM Plex Mono", monospace';
-    ctx.fillText('CW↻', bCx + 3, bCy - bR * 0.72 - 11);
-    ctx.fillText('CCW↺', bCx + 3, bCy + bR * 0.72 + 4);
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText('TOP: TRIANGLE', rcsX + 18, rcsY + 90);
-
-    // Right half: 3 Square X-Braced Space Frames Side View + ±30° nozzles
-    const sCx = rcsX + 168;
-    const sCy = rcsY + 56;
-    const sW = 48;
-    const sH = 22;
-    drawRemSideSpaceFrames(sCx, sCy - sH / 2, sW, sH, 1.5);
-    for (const s of [-1, 1]) {
-      // +30° UP
-      ctx.save();
-      ctx.translate(sCx + s * (sW / 2), sCy - 4);
-      ctx.rotate(s === 1 ? -Math.PI / 6 : Math.PI / 6);
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.moveTo(0, -1.8);
-      ctx.lineTo(s * 11, -3.8);
-      ctx.lineTo(s * 11, 3.8);
-      ctx.lineTo(0, 1.8);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-      // -30° DN
-      ctx.save();
-      ctx.translate(sCx + s * (sW / 2), sCy + 4);
-      ctx.rotate(s === 1 ? Math.PI / 6 : -Math.PI / 6);
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath();
-      ctx.moveTo(0, -1.8);
-      ctx.lineTo(s * 11, -3.8);
-      ctx.lineTo(s * 11, 3.8);
-      ctx.lineTo(0, 1.8);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = '700 6.8px "IBM Plex Mono", monospace';
-    ctx.fillText('+30° UP', sCx + 34, sCy - 19);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillText('-30° DN', sCx + 34, sCy + 10);
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText('SIDE: 3× SQ TRUSS', sCx - 34, rcsY + 90);
-
-    // Bottom spec legend in Detail B
-    ctx.font = '7.3px "IBM Plex Mono", monospace';
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillText('6× @ 120°: 3× +30° UP · 3× -30° DN · Tri-Frame', rcsX + 7, rcsY + 105, rcsW - 14);
-    ctx.fillStyle = '#34d399';
-    ctx.fillText('2× Roll: 1 CW + 1 CCW · 3-Sq Space Frame Side', rcsX + 7, rcsY + 117, rcsW - 14);
-    ctx.restore();
-
+    // Clean 2D Orbital Reentry Trajectory Blueprint (no unnecessary subassembly inset views)
     const drawNoteCard = (
       x: number,
       y: number,
@@ -3890,7 +4678,7 @@ export function renderScadBlueprintToCanvas(
       if (overlays.formulas) c6.push('q = ½ρv² ; v_t = √(2mg_M / ρ₀C_DA)');
       c6.push(`Extract ${(f.extractionAltM / 1000).toFixed(1)}km: M=${liveMetrics.extMach.toFixed(2)}, q=${liveMetrics.extQPa.toFixed(0)}Pa`);
       if (overlays.comments) c6.push(`DGB ${m.pcmChuteM.toFixed(1)}m · ${m.count}× ${m.probeKg.toFixed(1)}kg (${m.probeChuteM.toFixed(2)}m drogue)`);
-      drawNoteCard(insetX + insetW + 18, h - pad - 118, Math.min(270, w * 0.27), '06–07 DGB EXTRACT & PROBE RELEASE', c6, '#38bdf8', g6);
+      drawNoteCard(pad + 14, h - pad - titleBlockH - 76, Math.min(286, w * 0.31), '06–07 DGB EXTRACT & PROBE RELEASE', c6, '#38bdf8', g6);
     }
 
     ctx.restore();
@@ -4097,7 +4885,7 @@ export function renderScadBlueprintToCanvas(
     const sx = midX + midW * 0.5;
     const sH_mm = carrierHeightMm;
     const sW_mm = (derived.aftRadiusMm - scad.coverWallMm) * 2;
-    const sScale = Math.min((midW - 44) / (sW_mm * 1.12), (topH - 72) / (sH_mm + 52));
+    const sScale = Math.min((midW - 44) / (sW_mm * 1.12), (topH - 72) / (sH_mm + derived.mortarHeightMm + 48));
     const sBaseY = pTop + topH - 28;
     const szY = (z: number) => sBaseY - z * sScale;
     drawCalibratedMmGrid(sx, sBaseY, sScale, 25, 100, midX + 1, pTop + 19, midW - 2, topH - 20);
@@ -4138,26 +4926,83 @@ export function renderScadBlueprintToCanvas(
     ctx.fillRect(sx - sCtrR, sCarTop, sCtrR * 2, sBaseY - sCarTop);
     ctx.strokeRect(sx - sCtrR, sCarTop, sCtrR * 2, sBaseY - sCarTop);
 
-    // Short, Wide 70 mm Pancake DGB Parachute Mortar seated ON TOP of CFRP Roof (Full Top-Cover Width)
-    const sMortarR = Math.min(sCarR * 1.06, (derived.mortarOuterDiameterMm / 2) * sScale);
-    const sMortarH = Math.max(14, derived.mortarHeightMm * sScale);
-    ctx.fillStyle = 'rgba(251, 146, 60, 0.28)';
+    // Carrier-OD Integrated-Top 3D-CF Pancake DGB Parachute Mortar (== Carrier OD so it ejects through top ring WITH carrier)
+    const sMortarR = sCarR;
+    const sMortarFlangeR = Math.min(sCarR * 1.16, (derived.mortarFlangeOuterDiameterMm / 2) * sScale);
+    const sMortarH = Math.max(16, derived.mortarHeightMm * sScale);
+    const sMortarTop = sCarTop - 4 - sMortarH;
+    // 3D-Printed CF-PEEK matte carbon Carrier-OD barrel w/ triangular lightening cutouts + small top-side flange
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.84)';
     ctx.strokeStyle = '#fb923c';
     ctx.lineWidth = 1.25;
-    ctx.fillRect(sx - sMortarR, sCarTop - 4 - sMortarH, sMortarR * 2, sMortarH);
-    ctx.strokeRect(sx - sMortarR, sCarTop - 4 - sMortarH, sMortarR * 2, sMortarH);
-    ctx.fillStyle = '#fdba74';
-    ctx.font = '700 6.3px "IBM Plex Mono", monospace';
+    ctx.fillRect(sx - sMortarR, sMortarTop, sMortarR * 2, sMortarH);
+    ctx.strokeRect(sx - sMortarR, sMortarTop, sMortarR * 2, sMortarH);
+    // Small top-side seating flange interfacing with top of 3D-CF Mating Ring
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.0;
+    ctx.fillRect(sx - sMortarFlangeR, sMortarTop, sMortarFlangeR * 2, 3.5);
+    ctx.strokeRect(sx - sMortarFlangeR, sMortarTop, sMortarFlangeR * 2, 3.5);
+    // 3× Female Latch Fittings on top of mortar lid (mating to REM 3× male release pins)
+    const sFemLatchR = (derived.remLatchBoltCircleMm / 2) * sScale;
+    for (const s of [-1, 0, 1]) {
+      const fx = sx + s * sFemLatchR;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.0;
+      ctx.fillRect(fx - 3.5, sMortarTop - 4.5, 7, 4.5);
+      ctx.strokeRect(fx - 3.5, sMortarTop - 4.5, 7, 4.5);
+    }
+    // Triangular weight-saving isogrid cutouts along mortar skirt
+    ctx.fillStyle = '#08101c';
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 0.7;
+    const sCutCount = 8;
+    const sCutSpan = (sMortarR * 1.84) / sCutCount;
+    for (let k = 0; k < sCutCount; k++) {
+      const cx0 = sx - sMortarR * 0.92 + k * sCutSpan + 2;
+      const cw = Math.max(4, sCutSpan - 4);
+      ctx.beginPath();
+      if (k % 2 === 0) {
+        ctx.moveTo(cx0, sCarTop - 8.5);
+        ctx.lineTo(cx0 + cw, sCarTop - 8.5);
+        ctx.lineTo(cx0 + cw / 2, sMortarTop + 5);
+      } else {
+        ctx.moveTo(cx0, sMortarTop + 5);
+        ctx.lineTo(cx0 + cw, sMortarTop + 5);
+        ctx.lineTo(cx0 + cw / 2, sCarTop - 8.5);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Perforated 3D-CF ejection sabot plate + composite breech cup
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(sx - sMortarR + 3, sCarTop - 8.5, (sMortarR - 3) * 2, 1.8);
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(sx - 4, sCarTop - 8.5, 8, 4);
+    // Flat-packed radially pleated DGB canopy lines inside Carrier-OD pancake mortar
+    ctx.strokeStyle = 'rgba(253, 186, 116, 0.45)';
+    ctx.lineWidth = 0.65;
+    const sPleatStep = Math.max(6, (sMortarR * 1.8) / 14);
+    for (let px = sx - sMortarR + 6; px <= sx + sMortarR - 6; px += sPleatStep) {
+      ctx.beginPath();
+      ctx.moveTo(px, sMortarTop + 4);
+      ctx.lineTo(px, sCarTop - 9);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = '700 6.0px "IBM Plex Mono", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`WIDE PANCAKE MORTAR Ø${derived.mortarOuterDiameterMm}×${derived.mortarHeightMm} mm`, sx, sCarTop - 4 - sMortarH * 0.5);
+    ctx.fillText(`CARRIER-OD MORTAR Ø${derived.mortarOuterDiameterMm}×${derived.mortarHeightMm} + FLANGE Ø${derived.mortarFlangeOuterDiameterMm} · 3× FEM LATCH`, sx, sMortarTop + sMortarH * 0.50);
 
-    // 4 Bare FR-4 PWB Avionics Boards filling full freed Central Chamber (Altimeter, Arduino, 400 MHz TX, Battery+BMS)
+    // 4 Bare FR-4 PWB Avionics Boards in 3D-CF Cutout Rack & Battery Cradle (Altimeter, Arduino, 400 MHz TX, Battery+BMS)
     const pwbW = sCtrR * 1.68;
     drawBarePwbEdge(sx - pwbW / 2, szY(sH_mm * 0.78), pwbW, 6.2, 'ALTIMETER', '#38bdf8', true);
     drawBarePwbEdge(sx - pwbW / 2, szY(sH_mm * 0.57), pwbW, 6.2, 'ARDUINO', '#22d3ee', true);
     drawBarePwbEdge(sx - pwbW / 2, szY(sH_mm * 0.35), pwbW, 6.2, 'RADIO TX', '#fb923c', true);
-    drawBarePwbEdge(sx - pwbW / 2, szY(sH_mm * 0.14), pwbW, 6.2, 'BATT+BMS', '#facc15', true);
+    drawBarePwbEdge(sx - pwbW / 2, szY(sH_mm * 0.14), pwbW, 6.2, 'CF BATT+BMS', '#facc15', true);
 
     // Left & Right Stowed Probe Pockets with Bare FR-4 PWBs visible
     for (const s of [-1, 1]) {
@@ -4168,31 +5013,41 @@ export function renderScadBlueprintToCanvas(
       ctx.fillRect(px - sPockR, sCarTop, sPockR * 2, sBaseY - sCarTop);
       ctx.strokeRect(px - sPockR, sCarTop, sPockR * 2, sBaseY - sCarTop);
 
-      // Stowed probe body inside pocket
-      const prbTopY = szY(Math.min(sH_mm - 4, derived.probeTotalLengthMm * 0.94));
-      const upH = Math.max(18, (sBaseY - prbTopY) * 0.34);
+      // Stowed probe body inside pocket (exact 300 mm Rev C true proportions: 42 nose + 158 lower + 100 upper)
+      const prbNoseZ = Math.max(4, scad.pocketDepthMm - derived.probeTotalLengthMm - 10);
+      const prbNoseH = scad.probeNoseLengthMm;
+      const prbLowH = scad.probeLowerLengthMm - scad.probeNoseLengthMm;
+      const prbUpH = scad.probeUpperLengthMm;
+      const prbTopY = szY(prbNoseZ + derived.probeTotalLengthMm);
+      const prbStepY = szY(prbNoseZ + prbNoseH + prbLowH);
+      const prbNoseTopY = szY(prbNoseZ + prbNoseH);
+      const prbTipY = szY(prbNoseZ);
       ctx.fillStyle = 'rgba(92, 159, 137, 0.25)';
       ctx.strokeStyle = '#5c9f89';
-      ctx.fillRect(px - sPrbUpR, prbTopY, sPrbUpR * 2, upH);
-      ctx.strokeRect(px - sPrbUpR, prbTopY, sPrbUpR * 2, upH);
-      ctx.fillRect(px - sPrbLowR, prbTopY + upH, sPrbLowR * 2, sBaseY - (prbTopY + upH) - 6);
-      ctx.strokeRect(px - sPrbLowR, prbTopY + upH, sPrbLowR * 2, sBaseY - (prbTopY + upH) - 6);
-      drawBarePwbEdge(px - sPrbUpR * 0.78, prbTopY + 4, sPrbUpR * 1.56, 5.5, '', '#34d399', true);
-      drawBarePwbEdge(px - sPrbUpR * 0.78, prbTopY + 12, sPrbUpR * 1.56, 5.5, '', '#38bdf8', true);
+      ctx.fillRect(px - sPrbUpR, prbTopY, sPrbUpR * 2, prbUpH * sScale);
+      ctx.strokeRect(px - sPrbUpR, prbTopY, sPrbUpR * 2, prbUpH * sScale);
+      ctx.fillRect(px - sPrbLowR, prbStepY, sPrbLowR * 2, prbLowH * sScale);
+      ctx.strokeRect(px - sPrbLowR, prbStepY, sPrbLowR * 2, prbLowH * sScale);
+      drawBarePwbEdge(px - sPrbUpR * 0.78, prbTopY + 4, sPrbUpR * 1.56, 5.0, '', '#34d399', true);
+      drawBarePwbEdge(px - sPrbUpR * 0.78, prbTopY + 11, sPrbUpR * 1.56, 5.0, '', '#38bdf8', true);
       ctx.fillStyle = '#94a3b8';
       ctx.beginPath();
-      ctx.moveTo(px - sPrbLowR, sBaseY - 6);
-      ctx.lineTo(px, sBaseY - 1);
-      ctx.lineTo(px + sPrbLowR, sBaseY - 6);
+      ctx.moveTo(px - sPrbLowR, prbNoseTopY);
+      ctx.lineTo(px - 10.5 * sScale, prbTipY);
+      ctx.lineTo(px + 10.5 * sScale, prbTipY);
+      ctx.lineTo(px + sPrbLowR, prbNoseTopY);
       ctx.closePath();
       ctx.fill();
     }
 
-    // 3× Forged Ti parachute shroud clevises + shroud risers & 2× coiled piano-wire UHF antennas on roof
+    // 3× Integral 3D-Printed CF-PEEK parachute shroud loops + risers & 2× coiled piano-wire UHF antennas on 3D-CF roof
     for (const s of [-1, 1]) {
       const lx = sx + s * sCtrR * 0.88;
-      ctx.fillStyle = '#facc15';
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 0.9;
       ctx.fillRect(lx - 2.5, sCarTop - 10, 5, 6);
+      ctx.strokeRect(lx - 2.5, sCarTop - 10, 5, 6);
       ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 1.0;
       ctx.beginPath();
@@ -4200,9 +5055,9 @@ export function renderScadBlueprintToCanvas(
       ctx.lineTo(sx, sCarTop - 22);
       ctx.stroke();
 
-      // Coiled-to-straight spring-steel rabbit-ear piano-wire UHF antenna on outer CFRP roof rim
+      // Coiled-to-straight spring-steel rabbit-ear piano-wire UHF antenna in 3D-CF grommet boss on outer roof rim
       const antX = sx + s * (sCarR - 8);
-      ctx.fillStyle = '#f8fafc';
+      ctx.fillStyle = '#334155';
       ctx.fillRect(antX - 2, sCarTop - 8, 4, 4);
       ctx.strokeStyle = '#c084fc';
       ctx.lineWidth = 1.4;
@@ -4217,17 +5072,22 @@ export function renderScadBlueprintToCanvas(
     }
 
     drawDimArrow(sx + sCarR + 10, sCarTop, sx + sCarR + 10, sBaseY, `H=${sH_mm}mm`, '#d4b183', 7);
-    drawDimArrow(sx - sCarR, sBaseY + 13, sx + sCarR, sBaseY + 13, `Carrier Ø${(scad.carrierRadiusMm * 2).toFixed(0)} · Shrouds + 2× Ant + Bare PWBs`, '#38bdf8', 7);
+    drawDimArrow(sx - sCarR, sBaseY + 13, sx + sCarR, sBaseY + 13, `Carrier Ø${(scad.carrierRadiusMm * 2).toFixed(0)} · 3D-CF Cutouts + Shrouds + Bare PWBs`, '#38bdf8', 7);
 
     // ---------------------------------------------------------------------
-    // VIEW 3 · 3D ISOMETRIC CARRIER VIEW (30° PROJECTION)
+    // VIEW 3 · 3D ISOMETRIC CARRIER VIEW (TRUE ORTHOGRAPHIC 26° TILT PROJECTION)
     // ---------------------------------------------------------------------
     const ix = midX + midW * 0.5;
-    const iScale = Math.min((midW - 44) / (scad.carrierRadiusMm * 2.35), (botH - 58) / (scad.carrierRadiusMm * 1.2 + sH_mm * 0.85));
+    const isoTiltCos = Math.sqrt(1 - 0.44 * 0.44);
+    const iScale = Math.min(
+      (midW - 44) / (Math.max(scad.carrierRadiusMm * 2, derived.mortarFlangeOuterDiameterMm) * 1.18),
+      (botH - 56) / (scad.carrierRadiusMm * 0.88 + (sH_mm + derived.mortarHeightMm) * isoTiltCos + 24)
+    );
     const iRx = scad.carrierRadiusMm * iScale;
     const iRy = iRx * 0.44;
-    const iH = sH_mm * iScale * 0.72;
-    const iTopY = botY + 30 + iRy;
+    const iH = sH_mm * iScale * isoTiltCos;
+    const iMortarH = derived.mortarHeightMm * iScale * isoTiltCos;
+    const iTopY = botY + 26 + iRy + iMortarH;
     const iBotY = iTopY + iH;
 
     // Cylinder side wall + bottom ellipse
@@ -4285,10 +5145,11 @@ export function renderScadBlueprintToCanvas(
       ctx.stroke();
     }
 
-    // Wide 70 mm Pancake Parachute Mortar Dish seated atop Carrier Roof
-    const iMortarRx = Math.min(iRx * 1.05, (derived.mortarOuterDiameterMm / 2) * iScale);
+    // Carrier-OD Integrated-Top Pancake Mortar seated atop Carrier Roof + Small Top-Side Flange + 3× Female REM Latches
+    const iMortarRx = iRx;
     const iMortarRy = iMortarRx * 0.44;
-    const iMortarH = Math.max(9, derived.mortarHeightMm * iScale * 0.55);
+    const iFlangeRx = (derived.mortarFlangeOuterDiameterMm / 2) * iScale;
+    const iFlangeRy = iFlangeRx * 0.44;
     ctx.fillStyle = 'rgba(251, 146, 60, 0.24)';
     ctx.strokeStyle = '#fb923c';
     ctx.lineWidth = 1.3;
@@ -4299,32 +5160,53 @@ export function renderScadBlueprintToCanvas(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    // Small top-side seating flange
+    ctx.beginPath();
+    ctx.ellipse(ix, iTopY - iMortarH, iFlangeRx, iFlangeRy, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.fill();
+    ctx.stroke();
     ctx.beginPath();
     ctx.ellipse(ix, iTopY - iMortarH, iMortarRx, iMortarRy, 0, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(251, 146, 60, 0.34)';
+    ctx.strokeStyle = '#fb923c';
     ctx.fill();
     ctx.stroke();
+    // 3× Female REM Latch Fittings on mortar top lid @ 0°, 120°, 240°
+    const iLatchRx = (derived.remLatchBoltCircleMm / 2) * iScale;
+    const iLatchRy = iLatchRx * 0.44;
+    for (let k = 0; k < 3; k++) {
+      const a = (k * 2 * Math.PI) / 3;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(ix + Math.cos(a) * iLatchRx, iTopY - iMortarH + Math.sin(a) * iLatchRy, 3.0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
 
     ctx.fillStyle = '#a7f3d0';
-    ctx.font = '600 7.5px "IBM Plex Mono", monospace';
+    ctx.font = '600 7.2px "IBM Plex Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(`ISO: ${m.count}× PROBES · WIDE ${derived.mortarHeightMm} mm MORTAR (Ø${derived.mortarOuterDiameterMm})`, ix, botY + botH - 12, midW - 14);
+    ctx.fillText(`ISO: ${m.count}× PROBES · CARRIER-OD MORTAR Ø${derived.mortarOuterDiameterMm} + TOP FLANGE Ø${derived.mortarFlangeOuterDiameterMm} · 3× LATCHES`, ix, botY + botH - 12, midW - 14);
 
     // ---------------------------------------------------------------------
     // RIGHT COLUMN: DIMENSIONS TABLE + SCAD MARGINS
     // ---------------------------------------------------------------------
     const tblH = drawDimSummaryBox(rightX, pTop, rightW, 'CARRIER PLAN DIMENSIONS', [
-      ['Aft Bore ID', `Ø${((derived.aftRadiusMm - scad.coverWallMm) * 2).toFixed(1)} mm`],
-      ['Wide Mortar', `Ø${derived.mortarOuterDiameterMm}×${derived.mortarHeightMm} mm`],
-      ['Carrier OD', `Ø${(scad.carrierRadiusMm * 2).toFixed(1)} mm`],
-      ['Carrier H', `${carrierHeightMm} mm`],
+      ['Top Ring Bore ID', `Ø${(derived.matingRingInnerRadiusMm * 2).toFixed(1)} mm`],
+      ['Mortar OD (==Car)', `Ø${derived.mortarOuterDiameterMm}×${derived.mortarHeightMm} mm`],
+      ['Mortar Top Flange', `Ø${derived.mortarFlangeOuterDiameterMm} mm (top side)`],
+      ['3× Female Latches', `BCD Ø${derived.remLatchBoltCircleMm} mm (120°)`],
+      ['Carrier OD / H', `Ø${(scad.carrierRadiusMm * 2).toFixed(0)} × ${carrierHeightMm} mm`],
       ['Pitch Circle', `Ø${(scad.pocketPitchRadiusMm * 2).toFixed(1)} mm`],
       ['Center Bore', `Ø${(scad.centerChamberRadiusMm * 2).toFixed(1)} mm`],
       ['Pocket Bore', `Ø${scad.pocketDiameterMm.toFixed(1)} mm (${m.count}×)`],
       ['Adj. Chord', `${chordMm.toFixed(1)} mm`],
-      ['Inner Web', `+${scad03Margin.toFixed(1)} mm`],
-      ['Outer Web', `+${scad04Margin.toFixed(1)} mm`],
-      ['Extract Clr', `+${scad05Margin.toFixed(1)} mm`],
+      ['Inner / Outer Web', `+${scad03Margin.toFixed(1)} / +${scad04Margin.toFixed(1)} mm`],
+      ['Ring Eject Clr', `+${scad05Margin.toFixed(1)} mm`],
       ['Foam / Mortar', `${derived.carrierFoamVolumeL.toFixed(1)}L / ${derived.mortarVolumeL.toFixed(1)}L`],
     ]);
 
@@ -4339,13 +5221,13 @@ export function renderScadBlueprintToCanvas(
     ctx.font = '700 8px "IBM Plex Mono", monospace';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillText('COTS BARE-PWB & STRUCTURE', rightX + 8, noteY + 7);
+    ctx.fillText('CARRIER-OD MORTAR & 3D-CF BAY', rightX + 8, noteY + 7);
     const notes = [
-      '• Rohacell-31 + 2.5mm CFRP roof',
-      '• 3× Forged Ti parachute shroud mounts',
+      '• Mortar OD == Carrier OD (ejects thru ring)',
+      '• Small top-side flange seats on 3D-CF ring',
+      '• 3× Female REM latch fittings on mortar top',
+      '• 3D-CF cutout roof, cradle & bare PWBs',
       '• 2× Rabbit-ear piano-wire UHF antennas',
-      '• Arduino + Digital Altimeter + RF TX PWBs',
-      '• Working SMA bellcrank probe latches',
     ];
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '7.5px "IBM Plex Mono", monospace';
@@ -4465,9 +5347,7 @@ export function renderScadBlueprintToCanvas(
       pFn();
       ctx.stroke();
     }
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(cx - (scad.augerDiameterMm / 2 + 3) * scale, zToY(9.5), 3 * scale, 4 * scale);
-    ctx.fillRect(cx + (scad.augerDiameterMm / 2) * scale, zToY(9.5), 3 * scale, 4 * scale);
+    // Open unobstructed Ti-6Al-4V regolith intake bore (NO base scraper — dust, sand & microbes ride freely up auger!)
 
     const lowerWallH = (scad.probeLowerLengthMm - scad.probeNoseLengthMm) * scale;
     const upperWallH = scad.probeUpperLengthMm * scale;
@@ -4564,21 +5444,32 @@ export function renderScadBlueprintToCanvas(
 
     const tR = scad.tubeCircleRadiusMm * scale;
     const tW = scad.tubeDiameterMm * scale;
+    const probeCoverZ = scad.scraperZMm + 5;
     for (const side of [-1, 1]) {
       const isActive = side === 1 && (scad.probeKinematicState === 'transfer' || scad.probeKinematicState === 'sealed');
       ctx.fillStyle = isActive ? 'rgba(16, 185, 129, 0.65)' : 'rgba(92, 159, 137, 0.42)';
       ctx.strokeStyle = isActive ? '#a7f3d0' : '#5c9f89';
       ctx.fillRect(cx + side * tR - tW / 2, zToY(scad.tubeBottomMm + scad.tubeHeightMm), tW, scad.tubeHeightMm * scale);
       ctx.strokeRect(cx + side * tR - tW / 2, zToY(scad.tubeBottomMm + scad.tubeHeightMm), tW, scad.tubeHeightMm * scale);
+      // Sample regolith fill inside tubes
+      ctx.fillStyle = 'rgba(217, 119, 6, 0.72)';
+      ctx.fillRect(cx + side * tR - tW / 2 + 1, zToY(scad.tubeBottomMm + scad.tubeHeightMm * (side === -1 ? 0.65 : 0.45)), tW - 2, scad.tubeHeightMm * (side === -1 ? 0.65 : 0.45) * scale);
       ctx.fillStyle = '#38bdf8';
       ctx.fillRect(cx + side * tR - tW * 0.4, zToY(scad.tubeBottomMm - 1), tW * 0.8, 3.2 * scale);
     }
+    // UPPER SCRAPER BLADE strictly BETWEEN top of 7-tube carousel & Carousel Sealing Cover
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(cx - rLow + wallLowPx + 2, zToY(scad.scraperZMm));
-    ctx.lineTo(cx + rLow - wallLowPx - 2, zToY(scad.scraperZMm));
+    ctx.moveTo(cx + augerW * 0.5, zToY(scad.scraperZMm + 1));
+    ctx.lineTo(cx + tR - tW * 0.2, zToY(scad.scraperZMm - 2));
     ctx.stroke();
+    // Carousel Sealing Cover ABOVE scraper (z = probeCoverZ)
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.36)';
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(cx - rLow + wallLowPx + 1, zToY(probeCoverZ + 4), (rLow - wallLowPx - 1) * 2, 4 * scale);
+    ctx.strokeRect(cx - rLow + wallLowPx + 1, zToY(probeCoverZ + 4), (rLow - wallLowPx - 1) * 2, 4 * scale);
 
     // Dedicated Top Drogue Chute Storage Bay
     ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
@@ -4590,7 +5481,7 @@ export function renderScadBlueprintToCanvas(
     ctx.fillRect(cx - rUp + wallUpPx + 5, zToY(derived.probeTotalLengthMm - 5), (rUp - wallUpPx) * 2 - 10, (derived.probeTotalLengthMm - 5 - (drogueFloorZ + 3)) * scale);
     ctx.strokeRect(cx - rUp + wallUpPx + 5, zToY(derived.probeTotalLengthMm - 5), (rUp - wallUpPx) * 2 - 10, (derived.probeTotalLengthMm - 5 - (drogueFloorZ + 3)) * scale);
 
-    // 5-Chip Lab-on-Chip Assay Ring w/ Per-Module Digital Scintillator Counter & Ti SiPM Clamps (9.2 mm clamped, SCAD-13/14)
+    // 5-Chip Lab-on-Chip Assay Ring w/ Gas Channels, Barbed Input Fittings & 3D-CF SiPM Clamps
     for (const side of [-1, 1]) {
       const lxChip = side === -1 ? cx - 38.1 * scale : cx + 28.9 * scale;
       ctx.fillStyle = 'rgba(46, 139, 87, 0.58)';
@@ -4598,32 +5489,40 @@ export function renderScadBlueprintToCanvas(
       ctx.lineWidth = 1.1;
       ctx.fillRect(lxChip, zToY(scad.probeLowerLengthMm + 38), 9.2 * scale, 30 * scale);
       ctx.strokeRect(lxChip, zToY(scad.probeLowerLengthMm + 38), 9.2 * scale, 30 * scale);
-      // Purple Digital Scintillator + Silver Ti-6Al-4V SiPM Clamp Bridge mounted on each LoC module
       const scintX = side === -1 ? lxChip + 0.6 * scale : lxChip + 5.8 * scale;
       ctx.fillStyle = '#a855f7';
       ctx.fillRect(scintX, zToY(scad.probeLowerLengthMm + 26), 2.4 * scale, 6 * scale);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(side === -1 ? lxChip - 0.6 * scale : lxChip + 8.0 * scale, zToY(scad.probeLowerLengthMm + 27), 1.6 * scale, 8 * scale);
-      // Isolated capillary line routing from carousel seal cover up to chip port
-      ctx.strokeStyle = '#fb923c';
-      ctx.setLineDash([3, 2]);
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 0.7;
+      const clampX = side === -1 ? lxChip - 0.6 * scale : lxChip + 8.0 * scale;
+      ctx.fillRect(clampX, zToY(scad.probeLowerLengthMm + 27), 1.6 * scale, 8 * scale);
+      ctx.strokeRect(clampX, zToY(scad.probeLowerLengthMm + 27), 1.6 * scale, 8 * scale);
+      // Small flexible gas-collection tube routing from Carousel Sealing Cover up to LoC Barbed Gas Input Fitting
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.moveTo(cx + side * tR, zToY(scad.tubeBottomMm + scad.tubeHeightMm));
+      ctx.moveTo(cx + side * tR, zToY(probeCoverZ + 4));
       ctx.lineTo(lxChip + 4.6 * scale, zToY(scad.probeLowerLengthMm + 8));
       ctx.stroke();
-      ctx.setLineDash([]);
     }
 
-    // Bare FR-4 PWB COTS Electronics Boards on M2.5 Ti Standoffs (Zero Enclosures)
+    // Bare FR-4 PWB COTS Electronics Boards + 8-Cell 3D-CF Battery Carriage (Zero Interior Metal)
     const pwbSideW = Math.max(20, (rUp - wallUpPx - 18 * scale));
     drawBarePwbEdge(cx - rUp + wallUpPx + 3, zToY(scad.probeLowerLengthMm + 66), pwbSideW, Math.max(7, 8 * scale), 'RPi0', '#34d399', true);
     drawBarePwbEdge(cx - rUp + wallUpPx + 3, zToY(scad.probeLowerLengthMm + 52), pwbSideW, Math.max(7, 8 * scale), 'UHF', '#38bdf8', true);
     drawBarePwbEdge(cx + 17 * scale, zToY(scad.probeLowerLengthMm + 66), pwbSideW - 3, Math.max(7, 8 * scale), 'HV/SPI', '#a78bfa', true);
-    // Li-SOCl2 cylindrical cell with Kapton strap + exposed bare BMS PWB
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.42)';
-    ctx.strokeStyle = '#f59e0b';
-    ctx.fillRect(cx + 19 * scale, zToY(scad.probeLowerLengthMm + 53), 11 * scale, 16 * scale);
-    ctx.strokeRect(cx + 19 * scale, zToY(scad.probeLowerLengthMm + 53), 11 * scale, 16 * scale);
+    // 8-Cell (2×4) Li-SOCl2 Battery Pack in 3D-printed CF-PEEK cutout carriage
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.80)';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.fillRect(cx + 18 * scale, zToY(scad.probeLowerLengthMm + 54), 12 * scale, 18 * scale);
+    ctx.strokeRect(cx + 18 * scale, zToY(scad.probeLowerLengthMm + 54), 12 * scale, 18 * scale);
+    ctx.fillStyle = '#f59e0b';
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 2; c++) {
+        ctx.fillRect(cx + 19 * scale + c * 5.2 * scale, zToY(scad.probeLowerLengthMm + 53) + r * 4.1 * scale, 4.2 * scale, 3.2 * scale);
+      }
+    }
 
     const midColX = cx + rUp + 36;
     const insetLeft = w * 0.72;
@@ -4633,7 +5532,7 @@ export function renderScadBlueprintToCanvas(
           tx: cx + rUp * 0.42 + (isStowedAnt ? 2 : 24),
           ty: zToY(derived.probeTotalLengthMm + (isStowedAnt ? 8 : 34)),
           lines: [
-            '2× RABBIT-EAR PIANO-WIRE ANT',
+            '2× RABBIT-EAR ANTENNAS (CF BOSS)',
             isStowedAnt ? 'Stowed coiled (springs straight)' : 'Sprung straight ±38° V-dipole (400 MHz)',
           ],
           accent: '#e879f9',
@@ -4642,7 +5541,7 @@ export function renderScadBlueprintToCanvas(
           tx: cx + rUp - 8,
           ty: zToY(drogueFloorZ + 9),
           lines: [
-            'DROGUE CHUTE STORAGE BAY',
+            'DROGUE BAY (3D-CF CUTOUT FLOOR)',
             `0.85 m pack (z=${drogueFloorZ}..${derived.probeTotalLengthMm - 4} mm)`,
             `Retracted auger clears +${drogueClearMm.toFixed(0)} mm`,
           ],
@@ -4650,19 +5549,18 @@ export function renderScadBlueprintToCanvas(
         },
         {
           tx: cx + 26 * scale,
-          ty: zToY(scad.probeLowerLengthMm + 62),
+          ty: zToY(scad.probeLowerLengthMm + 50),
           lines: [
-            'BARE-PWB COTS AVIONICS STACK',
-            'RPi0 / UHF / Shared 30V HV-Bias SPI PWB',
-            'M2.5 Ti standoffs · Li-SOCl₂ pack',
+            '8-CELL 3D-CF BATT & BARE PWBs',
+            '2×4 cells in CF carriage + RPi0/UHF/HV',
           ],
-          accent: '#a78bfa',
+          accent: '#f59e0b',
         },
-        { tx: cx + 38 * scale, ty: zToY(scad.probeLowerLengthMm + 24), lines: ['5× LoC + DIGITAL SCINT & SiPM CLAMPS', '30×12×9.2mm (35g) · Ti clamp · SCAD-13'], accent: '#6ee7b7' },
+        { tx: cx + 38 * scale, ty: zToY(scad.probeLowerLengthMm + 24), lines: ['5× LoC + GAS BARBS & SiPM CLAMP', 'Flex gas tubes <- sealing cover · SCAD-13'], accent: '#6ee7b7' },
         { tx: cx + 13 * scale, ty: zToY(scad.driveHubZMm + 8), lines: ['SPLINE HUB + STEPPER', `SCAD-08 engage ${liveMetrics.hubEngageMm.toFixed(1)} mm`], accent: '#facc15' },
-        { tx: cx + rLow - 4, ty: zToY(scad.scraperZMm), lines: [`SCRAPER @ z=${scad.scraperZMm} mm`, 'SCAD-12 clears vial rims'], accent: '#38bdf8' },
-        { tx: cx + tR, ty: zToY(scad.tubeBottomMm + 16), lines: ['7-TUBE CAROUSEL + PIEZO', '5 Exp + 2 Ctrl/Cal · Ultrasonic'], accent: '#5c9f89' },
-        { tx: cx + pinStart + pinLen * 0.7, ty: zToY(49), lines: ['3× RADIAL ANCHORS @ 49mm', pinsOut ? 'DEPLOYED (reaction)' : 'STOWED (pre-impact)'], accent: '#fbbf24' },
+        { tx: cx + rLow - 4, ty: zToY(scad.scraperZMm), lines: [`UPPER SCRAPER (CAROUSEL<->COVER)`, `z=${scad.scraperZMm} under z=${probeCoverZ} sealing cover`], accent: '#38bdf8' },
+        { tx: cx + tR, ty: zToY(scad.tubeBottomMm + 16), lines: ['ROTATING 7-TUBE CAROUSEL', 'Fills -> rotates 51.4° -> seals for gas'], accent: '#5c9f89' },
+        { tx: cx + pinStart + pinLen * 0.7, ty: zToY(49), lines: ['3× ANCHORS · OPEN NOSE INTAKE', 'NO base scraper (collects sand/microbes)'], accent: '#fbbf24' },
       ],
       midColX,
       'left',
@@ -4763,16 +5661,16 @@ export function renderScadBlueprintToCanvas(
       ctx.lineWidth = 1;
       ctx.fillRect(-4.6 * bScale, -6 * bScale, 9.2 * bScale, 12 * bScale);
       ctx.strokeRect(-4.6 * bScale, -6 * bScale, 9.2 * bScale, 12 * bScale);
-      // Purple Scintillator + Silver Ti SiPM Clamp Bridge on outer radial face
+      // Purple Scintillator + Dark 3D-CF Cutout SiPM Clamp Bridge on outer radial face
       ctx.fillStyle = '#a855f7';
       ctx.fillRect(1.2 * bScale, -2.5 * bScale, 2.2 * bScale, 5.0 * bScale);
-      ctx.fillStyle = '#e2e8f0';
+      ctx.fillStyle = '#334155';
       ctx.fillRect(3.4 * bScale, -6.0 * bScale, 1.3 * bScale, 12.0 * bScale);
       ctx.restore();
     }
-    // Li-SOCl2 battery cell & Compact Shared HV-Bias/SPI Bare FR-4 PWB in upper sector
+    // Li-SOCl2 battery cell in 3D-CF cutout cradle & Compact Shared HV-Bias/SPI Bare FR-4 PWB in upper sector
     ctx.fillStyle = 'rgba(245, 158, 11, 0.38)';
-    ctx.strokeStyle = '#f59e0b';
+    ctx.strokeStyle = '#64748b';
     ctx.beginPath();
     ctx.arc(bCx + 18 * bScale, bCy - 24 * bScale, 11 * bScale, 0, Math.PI * 2);
     ctx.fill();
@@ -4788,7 +5686,7 @@ export function renderScadBlueprintToCanvas(
     ctx.fillStyle = '#94a3b8';
     ctx.font = '7.2px "IBM Plex Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(`5× LoC + Scint/Ti SiPM Clamps (9.2mm) · PASS`, bCx, botInsetY + botInsetH - 6);
+    ctx.fillText(`5× LoC + 3D-CF Cutout SiPM Clamps (9.2mm) · PASS`, bCx, botInsetY + botInsetH - 6);
 
     // Rich vertical & horizontal dimension chains on left
     drawDimArrow(cx - rUp - 24, zToY(0), cx - rUp - 24, zToY(scad.probeLowerLengthMm), `Lower ${scad.probeLowerLengthMm}`, '#60a5fa', 8);
@@ -4812,7 +5710,7 @@ export function renderScadBlueprintToCanvas(
   // =========================================================================
   const gap = viewMode === 'exploded' ? scad.explosionGapMm : 0;
   const totalStackMm = derived.capsuleHeightMm + scad.reentryModuleHeightMm + 28 + gap * 2.65;
-  const deckH = configKey === 'B' ? 26 : 22;
+  const coneSlope = Math.tan(((90 - scad.forebodyHalfAngleDeg) * Math.PI) / 180);
 
   const viewTitles: Record<'section' | 'exploded' | 'assembled', string> = {
     section: `FREYA CONFIG ${configKey} — 3-VIEW CAPSULE SECTION A-A (TRI-TRUSS REM · BARE-PWB)`,
@@ -4925,53 +5823,419 @@ export function renderScadBlueprintToCanvas(
     ctx.stroke();
   }
 
-  // 2. Backshell + Rings + Deck + Carrier + Probes (with bare FR-4 PWBs)
+  // 2. 2-Piece Ultra-Thin Stainless Steel Clamshell Backshell (12 Top + 12 Bottom Bent Tabs & Long Internal Seam Flanges)
   const zBackOff = gap * 0.45;
-  const backshellPath = () => {
-    ctx.moveTo(cx - rPx, zY(derived.shieldBackZMm + zBackOff));
-    ctx.lineTo(cx - aftPx, zY(derived.coverSeamZMm + zBackOff));
-    ctx.lineTo(cx + aftPx, zY(derived.coverSeamZMm + zBackOff));
-    ctx.lineTo(cx + rPx, zY(derived.shieldBackZMm + zBackOff));
-    ctx.closePath();
-  };
-  ctx.fillStyle = viewMode === 'assembled' ? 'rgba(186, 198, 204, 0.56)' : 'rgba(186, 198, 204, 0.08)';
-  ctx.beginPath();
-  backshellPath();
-  ctx.fill();
-  ctx.strokeStyle = '#cbd5e1';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  backshellPath();
-  ctx.stroke();
+  const clamshellSplitPx = viewMode === 'exploded' ? Math.max(10, Math.min(20, rPx * 0.14)) : 0;
+  const wallPx = Math.max(2.0, 3.2 * scale);
 
-  if (viewMode !== 'assembled') {
-    const wallPx = Math.max(2.5, 4.5 * scale);
-    ctx.strokeStyle = '#60a5fa';
-    ctx.lineWidth = 1;
+  // Draw Left Clamshell Half (-X) and Right Clamshell Half (+X)
+  for (const side of [-1, 1]) {
+    const sxOff = side * clamshellSplitPx;
+    const xBotOut = cx + sxOff + side * rPx;
+    const xTopOut = cx + sxOff + side * aftPx;
+    const xSeam = cx + sxOff;
+    const yBot = zY(derived.shieldBackZMm + zBackOff);
+    const yTop = zY(derived.coverSeamZMm + zBackOff);
+
+    ctx.fillStyle =
+      viewMode === 'assembled'
+        ? side === -1
+          ? 'rgba(203, 213, 225, 0.62)'
+          : 'rgba(186, 198, 210, 0.54)'
+        : 'rgba(203, 213, 225, 0.10)';
     ctx.beginPath();
-    ctx.moveTo(cx - rPx + wallPx, zY(derived.shieldBackZMm + zBackOff));
-    ctx.lineTo(cx - aftPx + wallPx, zY(derived.coverSeamZMm + zBackOff));
-    ctx.moveTo(cx + rPx - wallPx, zY(derived.shieldBackZMm + zBackOff));
-    ctx.lineTo(cx + aftPx - wallPx, zY(derived.coverSeamZMm + zBackOff));
+    ctx.moveTo(xSeam, yBot);
+    ctx.lineTo(xBotOut, yBot);
+    ctx.lineTo(xTopOut, yTop);
+    ctx.lineTo(xSeam, yTop);
+    ctx.closePath();
+    ctx.fill();
+
+    // Brushed ultra-thin stainless steel outer skin profile
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1.65;
+    ctx.beginPath();
+    ctx.moveTo(xBotOut, yBot);
+    ctx.lineTo(xTopOut, yTop);
     ctx.stroke();
 
-    for (const frac of [0.28, 0.68]) {
-      const rz = derived.shieldBackZMm + frac * (derived.coverSeamZMm - derived.shieldBackZMm) + zBackOff;
-      const rr = rPx + frac * (aftPx - rPx) - wallPx;
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(cx - rr, zY(rz + 6), 7 * scale, 6 * scale);
-      ctx.fillRect(cx + rr - 7 * scale, zY(rz + 6), 7 * scale, 6 * scale);
+    // Inner surface of thin stainless steel clamshell + 12 VERTICAL VIRTUAL STRINGERS (inward U-shaped metal bends every 30°)
+    if (viewMode !== 'assembled') {
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(xBotOut - side * wallPx, yBot);
+      ctx.lineTo(xTopOut - side * wallPx, yTop);
+      ctx.stroke();
+
+      // Paired U-shaped vertical virtual stringer bends every 30° running meridionally inside smooth stainless skin
+      for (const fRib of [0.26, 0.54, 0.80]) {
+        const rxB = xSeam + side * (rPx - wallPx - 3) * fRib;
+        const rxT = xSeam + side * (aftPx - wallPx - 3) * fRib;
+        ctx.strokeStyle = 'rgba(203, 213, 225, 0.62)';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(rxB - 1.3, yBot - 3);
+        ctx.lineTo(rxT - 1.3, yTop + 3);
+        ctx.moveTo(rxB + 1.3, yBot - 3);
+        ctx.lineTo(rxT + 1.3, yTop + 3);
+        ctx.stroke();
+      }
+    } else {
+      // Smooth exterior with faint meridional highlight lines for the 30° inward U-shaped virtual stringer bends
+      ctx.strokeStyle = 'rgba(241, 245, 249, 0.24)';
+      ctx.lineWidth = 0.85;
+      for (const fRib of [0.26, 0.54, 0.80]) {
+        const rxB = xSeam + side * rPx * fRib;
+        const rxT = xSeam + side * aftPx * fRib;
+        ctx.beginPath();
+        ctx.moveTo(rxB, yBot - 2);
+        ctx.lineTo(rxT, yTop + 2);
+        ctx.stroke();
+      }
     }
 
-    const deckR = rPx * 0.91;
-    const deckPath = () => ctx.rect(cx - deckR, zY(derived.deckZMm + deckH + zBackOff), deckR * 2, deckH * scale);
-    ctx.fillStyle = 'rgba(100, 116, 139, 0.42)';
-    ctx.beginPath();
-    deckPath();
-    ctx.fill();
-    fillHatch(deckPath, 90, 5, 'rgba(203, 213, 225, 0.25)');
+    // Long INWARD-TURNED vertical internal mating flange along the 0°/180° clamshell split seam with internal screws!
+    const flangeW = Math.max(4.5, 9 * scale);
+    ctx.fillStyle = viewMode === 'assembled' ? 'rgba(148, 163, 184, 0.35)' : 'rgba(226, 232, 240, 0.30)';
     ctx.strokeStyle = '#cbd5e1';
-    ctx.strokeRect(cx - deckR, zY(derived.deckZMm + deckH + zBackOff), deckR * 2, deckH * scale);
+    ctx.lineWidth = 0.9;
+    const flX0 = side === -1 ? xSeam - flangeW : xSeam;
+    if (viewMode !== 'assembled') {
+      ctx.fillRect(flX0, yTop + 3, flangeW, Math.max(8, yBot - yTop - 6));
+      ctx.strokeRect(flX0, yTop + 3, flangeW, Math.max(8, yBot - yTop - 6));
+    } else {
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.62)';
+      ctx.lineWidth = 0.9;
+      ctx.setLineDash([4, 2]);
+      ctx.beginPath();
+      ctx.moveTo(xSeam, yTop);
+      ctx.lineTo(xSeam, yBot);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Row of 8 internal M3 seam screws & holes along the inward vertical clamshell flange
+    const nSeamScrews = derived.clamshellSeamScrewsPerSide;
+    for (let s = 0; s < nSeamScrews; s++) {
+      const sy = yTop + 7 + ((yBot - yTop - 14) * (s + 0.5)) / nSeamScrews;
+      const sxHole = side === -1 ? xSeam - flangeW * 0.5 : xSeam + flangeW * 0.5;
+      if (viewMode !== 'assembled') {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(sxHole, sy, 1.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Top Inward Bent Tabs + Bottom Tabs Bent 90° PERPENDICULAR to Conical Aeroshell Wall -> Slanted 3D-CF Deck Bosses!
+    const tabLenPx = Math.max(9, 18 * scale);
+    const tabThickPx = Math.max(2.0, 2.6 * scale);
+    if (viewMode !== 'assembled') {
+      ctx.fillStyle = '#e2e8f0';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 0.85;
+      const topTabX = side === -1 ? xTopOut + wallPx : xTopOut - wallPx - tabLenPx;
+      ctx.fillRect(topTabX, yTop, tabLenPx, tabThickPx);
+      ctx.strokeRect(topTabX, yTop, tabLenPx, tabThickPx);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(xTopOut - side * (wallPx + tabLenPx * 0.65) - 1.1, yTop - 3.5, 2.2, 7.5);
+
+      // Compute exact unit tangent along cone wall (tx, ty pointing up-inward) & 90° inward perpendicular (nx, ny)
+      const dxW = xTopOut - xBotOut;
+      const dyW = yTop - yBot;
+      const lenW = Math.hypot(dxW, dyW) || 1;
+      const tx = dxW / lenW;
+      const ty = dyW / lenW;
+      const nx = side * ty; // Points strictly inward 90° perpendicular to the cone wall
+      const ny = -side * tx; // Tilts downward-inward matching perpendicular angle!
+
+      const bx0 = xBotOut - side * wallPx;
+      const by0 = yBot - 1.5;
+      const bossThick = Math.max(5.5, 9 * scale);
+
+      // 1. Integrated Slanted 3D-CF Threaded Mounting Boss on avionics deck matching exact perpendicular tab angle
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.moveTo(bx0, by0);
+      ctx.lineTo(bx0 + nx * (tabLenPx + 3), by0 + ny * (tabLenPx + 3));
+      ctx.lineTo(bx0 + nx * (tabLenPx + 3) - tx * bossThick, by0 + ny * (tabLenPx + 3) - ty * bossThick);
+      ctx.lineTo(bx0 - tx * bossThick, by0 - ty * bossThick);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 2. Bottom Stainless Clamshell Tab bent 90° PERPENDICULAR inward to conical wall, seated flush on slanted CF boss!
+      ctx.fillStyle = '#e2e8f0';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(bx0, by0);
+      ctx.lineTo(bx0 + nx * tabLenPx, by0 + ny * tabLenPx);
+      ctx.lineTo(bx0 + nx * tabLenPx + tx * tabThickPx, by0 + ny * tabLenPx + ty * tabThickPx);
+      ctx.lineTo(bx0 + tx * tabThickPx, by0 + ty * tabThickPx);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 3. M3 Screw driven straight along cone-parallel normal (tx, ty) through perpendicular tab into slanted CF boss!
+      const scX = bx0 + nx * (tabLenPx * 0.62);
+      const scY = by0 + ny * (tabLenPx * 0.62);
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.moveTo(scX + tx * 4.5, scY + ty * 4.5);
+      ctx.lineTo(scX - tx * (bossThick * 0.85), scY - ty * (bossThick * 0.85));
+      ctx.stroke();
+
+      // 4. Straight Screwdriver Reach-In Line through the Top Carrier-Ejection Hole (section view, right side)
+      if (viewMode === 'section' && side === 1) {
+        const reachLen = Math.hypot(xTopOut - xBotOut, yTop - yBot) * 1.12;
+        const endX = scX + tx * reachLen;
+        const endY = scY + ty * reachLen;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.78)';
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(scX + tx * 5, scY + ty * 5);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#67e8f9';
+        ctx.font = '700 6.2px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('DRIVER ACCESS (CARRIER HOLE)', endX + 4, endY + 4);
+        ctx.restore();
+      }
+    }
+  }
+
+  // Dedicated 3D-Printed Carbon-Fiber Top Cover Mating Ring (100% FLUSH OML, inward continuous flange & 24 screw holes)
+  const zRingOff = gap * 1.48;
+  const ringInPx = derived.matingRingInnerRadiusMm * scale;
+  const ringOutPx = derived.matingRingOuterRadiusMm * scale;
+  const ringHPx = Math.max(4.5, derived.matingRingHeightMm * scale);
+  const yRingBot = zY(derived.coverSeamZMm - 3 + zRingOff);
+  const yRingTop = yRingBot - ringHPx;
+  for (const side of [-1, 1]) {
+    const rxIn = cx + side * ringInPx;
+    const rxOut = cx + side * ringOutPx;
+    const x0 = Math.min(rxIn, rxOut);
+    const rw = Math.abs(rxOut - rxIn);
+    // Flush-OML continuous inward flange (strictly <= aftPx)
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 1.15;
+    ctx.fillRect(x0, yRingTop, rw, ringHPx);
+    ctx.strokeRect(x0, yRingTop, rw, ringHPx);
+    // Screw holes strictly INSIDE flush OML: inner (12x inward clamshell tabs) & outer (12x flush mortar flange)
+    ctx.fillStyle = '#facc15';
+    const xInnerScrew = cx + side * (aftPx - 16 * scale);
+    const xOuterScrew = cx + side * (aftPx - 6 * scale);
+    ctx.fillRect(xInnerScrew - 1.0, yRingTop - 1, 2.0, ringHPx + 2);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(xOuterScrew - 1.0, yRingTop - 1, 2.0, ringHPx + 2);
+  }
+  // Open central hole label in exploded view
+  if (viewMode === 'exploded') {
+    ctx.fillStyle = '#34d399';
+    ctx.font = '700 6.5px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`3D-CF MATING RING (FLUSH OML · OPEN Ø${(derived.matingRingInnerRadiusMm * 2).toFixed(0)} · 24 HOLES)`, cx, yRingTop - 4);
+  }
+
+  if (viewMode !== 'assembled') {
+    // Structural Adhesive Glue Bondline (RTV-560 / EA-9394) bonding 1-pc 3D-CF honeycomb deck directly to 70° heat shield
+    const deckOuterGluePx = derived.radiusMm * 0.94 * scale;
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2.0;
+    ctx.setLineDash([4, 2]);
+    ctx.beginPath();
+    ctx.moveTo(cx - deckOuterGluePx, zY(derived.tpsAxialThicknessMm + 2.8 + derived.radiusMm * 0.94 * coneSlope + zBackOff));
+    ctx.lineTo(cx, zY(derived.tpsAxialThicknessMm + 2.8 + zBackOff));
+    ctx.lineTo(cx + deckOuterGluePx, zY(derived.tpsAxialThicknessMm + 2.8 + derived.radiusMm * 0.94 * coneSlope + zBackOff));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (viewMode === 'section') {
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = '700 6.2px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('GLUE BOND', cx - deckOuterGluePx * 0.36, zY(derived.tpsAxialThicknessMm + 16));
+    }
+
+    // MONOLITHIC 1-PIECE 3D-PRINTED CARBON-FIBER FILAMENT SPACE-FRAME AVIONICS & HEAT-SHIELD DECK (ZERO METAL)
+    // - Conical honeycombed underside interfacing flush with the 70° inner heat shield
+    // - Open triangulated 3D space-frame truss for maximum strength & low mass
+    // - Central recessed circular cutout depression with flat carrier base mounting floor (20 mm <= 35 mm to TPS)
+    // - Raised flat outer annular mounting surfaces for bare FR-4 aeroshell avionics PWBs & 3D-CF latches
+    const deckOuterRMm = derived.radiusMm * 0.94;
+    const deckOuterPx = deckOuterRMm * scale;
+    const pocketRMm = derived.carrierPocketRadiusMm;
+    const pocketPx = pocketRMm * scale;
+    const hcThickMm = 12.0; // Conical honeycomb interface band thickness
+    const zConeInner = (rMm: number) => derived.tpsAxialThicknessMm + 3 + rMm * coneSlope + zBackOff;
+    const zConeHcTop = (rMm: number) => zConeInner(rMm) + hcThickMm;
+    const floorTopZ = derived.carrierZMm + zBackOff;
+    const floorBotZ = floorTopZ - 6;
+    const shelfTopZ = derived.deckZMm + zBackOff;
+    const shelfBotZ = shelfTopZ - 5;
+
+    // (A) Conical Honeycombed Heat-Shield Interface Sub-Shell hugging 70° inner TPS
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.92)';
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.moveTo(cx - deckOuterPx, zY(zConeInner(deckOuterRMm)));
+    ctx.lineTo(cx, zY(zConeInner(0)));
+    ctx.lineTo(cx + deckOuterPx, zY(zConeInner(deckOuterRMm)));
+    ctx.lineTo(cx + deckOuterPx, zY(zConeHcTop(deckOuterRMm)));
+    ctx.lineTo(cx, zY(zConeHcTop(0)));
+    ctx.lineTo(cx - deckOuterPx, zY(zConeHcTop(deckOuterRMm)));
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Draw visible hexagonal honeycomb core cells along the conical heat-shield interface
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.72)';
+    ctx.fillStyle = '#08101c';
+    ctx.lineWidth = 0.7;
+    const hcStepMm = Math.max(24, deckOuterRMm / 11);
+    for (const side of [-1, 1]) {
+      for (let r = hcStepMm * 0.6; r < deckOuterRMm - 10; r += hcStepMm) {
+        const hx = cx + side * r * scale;
+        const hy = zY(zConeInner(r) + hcThickMm * 0.52);
+        const hRx = Math.max(2.6, hcStepMm * 0.34 * scale);
+        const hRy = Math.max(1.8, hcThickMm * 0.36 * scale);
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3;
+          const vx = hx + Math.cos(a) * hRx;
+          const vy = hy + Math.sin(a) * hRy;
+          if (k === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // (B) Triangulated Open 3D Space-Frame Truss Struts (under recessed carrier floor & outer avionics shelf)
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = Math.max(1.4, 2.2 * Math.min(1, scale * 2.2));
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    // Under recessed central carrier floor: triangulated Warren struts from conical honeycomb to flat floor
+    const innerNodes = [0, pocketRMm * 0.34, pocketRMm * 0.68, pocketRMm];
+    for (const side of [-1, 1]) {
+      for (let idx = 0; idx < innerNodes.length - 1; idx++) {
+        const r0 = innerNodes[idx];
+        const r1 = innerNodes[idx + 1];
+        const rMid = (r0 + r1) * 0.5;
+        const z0Bot = zConeHcTop(r0);
+        const z1Bot = zConeHcTop(r1);
+        if (floorBotZ - z0Bot > 2) {
+          ctx.moveTo(cx + side * r0 * scale, zY(z0Bot));
+          ctx.lineTo(cx + side * rMid * scale, zY(floorBotZ));
+        }
+        if (floorBotZ - z1Bot > 2) {
+          ctx.moveTo(cx + side * rMid * scale, zY(floorBotZ));
+          ctx.lineTo(cx + side * r1 * scale, zY(z1Bot));
+        }
+        // Vertical nodal rib
+        if (floorBotZ - z0Bot > 3 && idx > 0) {
+          ctx.moveTo(cx + side * r0 * scale, zY(z0Bot));
+          ctx.lineTo(cx + side * r0 * scale, zY(floorBotZ));
+        }
+      }
+      // Under raised outer annular avionics shelf: open space-frame truss diagonals
+      const outerNodes = [pocketRMm + 4, (pocketRMm + deckOuterRMm) * 0.5, deckOuterRMm - 4];
+      for (let idx = 0; idx < outerNodes.length - 1; idx++) {
+        const r0 = outerNodes[idx];
+        const r1 = outerNodes[idx + 1];
+        const z0Bot = zConeHcTop(r0);
+        const z1Bot = zConeHcTop(r1);
+        ctx.moveTo(cx + side * r0 * scale, zY(z0Bot));
+        ctx.lineTo(cx + side * r1 * scale, zY(shelfBotZ));
+        ctx.moveTo(cx + side * r0 * scale, zY(shelfBotZ));
+        ctx.lineTo(cx + side * r1 * scale, zY(z1Bot));
+      }
+      // Outer rim closure strut
+      ctx.moveTo(cx + side * (deckOuterRMm - 4) * scale, zY(zConeHcTop(deckOuterRMm - 4)));
+      ctx.lineTo(cx + side * (deckOuterRMm - 4) * scale, zY(shelfBotZ));
+    }
+    ctx.stroke();
+
+    // (C) Central Recessed Cutout Depression: Flat Carrier Base Mounting Floor + Stepped Depression Side Walls
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.15;
+    // Flat circular carrier mounting floor at z = carrierZMm
+    ctx.fillRect(cx - pocketPx - 3, zY(floorTopZ), (pocketPx + 3) * 2, Math.max(2.5, (floorTopZ - floorBotZ) * scale));
+    ctx.strokeRect(cx - pocketPx - 3, zY(floorTopZ), (pocketPx + 3) * 2, Math.max(2.5, (floorTopZ - floorBotZ) * scale));
+    // Left & right stepped depression vertical truss walls + raised flat outer annular avionics mounting shelves
+    for (const side of [-1, 1]) {
+      const wallX = side === -1 ? cx - pocketPx - 4 : cx + pocketPx;
+      const wallTopY = zY(shelfTopZ);
+      const wallBotY = zY(floorBotZ);
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.05;
+      ctx.fillRect(wallX, wallTopY, 4, Math.max(3, wallBotY - wallTopY));
+      ctx.strokeRect(wallX, wallTopY, 4, Math.max(3, wallBotY - wallTopY));
+      // Raised flat outer annular mounting shelf (flat mounting surface for aeroshell avionics)
+      const shX0 = side === -1 ? cx - deckOuterPx : cx + pocketPx + 2;
+      const shW = Math.max(8, deckOuterPx - pocketPx - 2);
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.1;
+      ctx.fillRect(shX0, zY(shelfTopZ), shW, Math.max(2.5, (shelfTopZ - shelfBotZ) * scale));
+      ctx.strokeRect(shX0, zY(shelfTopZ), shW, Math.max(2.5, (shelfTopZ - shelfBotZ) * scale));
+    }
+
+    // (D) Bare FR-4 Aeroshell Interior Avionics PWBs mounted on the FLAT outer annular mounting pads (clear of carrier depression!)
+    const shelfPadW = Math.max(14, Math.min(34, (deckOuterPx - pocketPx - 8) * 0.82));
+    const shelfMidOff = (pocketPx + deckOuterPx) * 0.5;
+    drawBarePwbEdge(cx - shelfMidOff - shelfPadW / 2, zY(shelfTopZ) - 7.5, shelfPadW, 4.8, '', '#38bdf8', true);
+    drawBarePwbEdge(cx + shelfMidOff - shelfPadW / 2, zY(shelfTopZ) - 7.5, shelfPadW, 4.8, '', '#34d399', true);
+
+    // 3D-Printed CF-PEEK Carrier Hold-Down Latch Brackets at depression rim (zero metal)
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 0.9;
+    for (const s of [-1, 1]) {
+      const lx = cx + s * (pocketPx + 2);
+      ctx.fillRect(lx - 3, zY(shelfTopZ) - 9, 6, 9);
+      ctx.strokeRect(lx - 3, zY(shelfTopZ) - 9, 6, 9);
+    }
+
+    // Explicit low-CG clearance callout right at the carrier perimeter (<= 35 mm to heat shield)
+    if (viewMode === 'section') {
+      const gapCallX = cx + scad.carrierRadiusMm * scale + 2;
+      const yGapTop = zY(derived.carrierZMm);
+      const yGapBot = zY(derived.tpsInnerAtCarrierEdgeZMm);
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(gapCallX, yGapTop);
+      ctx.lineTo(gapCallX, yGapBot);
+      ctx.moveTo(gapCallX - 3, yGapTop);
+      ctx.lineTo(gapCallX + 3, yGapTop);
+      ctx.moveTo(gapCallX - 3, yGapBot);
+      ctx.lineTo(gapCallX + 3, yGapBot);
+      ctx.stroke();
+      ctx.fillStyle = '#34d399';
+      ctx.font = '700 6.8px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(
+        `${derived.carrierHeatShieldGapMm.toFixed(0)}mm GAP (≤35)`,
+        gapCallX + 5,
+        (yGapTop + yGapBot) * 0.5 + 2
+      );
+    }
 
     const zCarOff = gap * 1.1;
     const carR = scad.carrierRadiusMm * scale;
@@ -4991,7 +6255,7 @@ export function renderScadBlueprintToCanvas(
     ctx.fillRect(cx - ctrW / 2, zY(derived.carrierZMm + scad.pocketDepthMm + zCarOff), ctrW, scad.pocketDepthMm * scale);
     ctx.strokeRect(cx - ctrW / 2, zY(derived.carrierZMm + scad.pocketDepthMm + zCarOff), ctrW, scad.pocketDepthMm * scale);
 
-    // Bare FR-4 PWB electronics stack inside carrier central bay
+    // Bare FR-4 PWB electronics stack on 3D-CF cutout rails inside carrier central bay
     const cPwbW = ctrW * 0.82;
     drawBarePwbEdge(cx - cPwbW / 2, zY(derived.carrierZMm + scad.pocketDepthMm * 0.58 + zCarOff), cPwbW, 5.5, '', '#34d399', true);
     drawBarePwbEdge(cx - cPwbW / 2, zY(derived.carrierZMm + scad.pocketDepthMm * 0.34 + zCarOff), cPwbW, 5.5, '', '#38bdf8', true);
@@ -5009,10 +6273,10 @@ export function renderScadBlueprintToCanvas(
       ctx.fillRect(pcx - pW / 2, zY(derived.carrierZMm + scad.pocketDepthMm + zCarOff), pW, pH);
       ctx.strokeRect(pcx - pW / 2, zY(derived.carrierZMm + scad.pocketDepthMm + zCarOff), pW, pH);
 
-      const pz0 = derived.carrierZMm + 4 + zCarOff;
-      const pNoseH = Math.min(42, scad.pocketDepthMm * 0.16);
-      const pLowH = Math.min(148, scad.pocketDepthMm * 0.52);
-      const pUpH = Math.max(40, scad.pocketDepthMm - pNoseH - pLowH - 10);
+      const pNoseH = scad.probeNoseLengthMm;
+      const pLowH = scad.probeLowerLengthMm - scad.probeNoseLengthMm;
+      const pUpH = scad.probeUpperLengthMm;
+      const pz0 = derived.carrierZMm + Math.max(4, scad.pocketDepthMm - derived.probeTotalLengthMm - 10) + zCarOff;
 
       ctx.fillStyle = 'rgba(92, 159, 137, 0.42)';
       ctx.strokeStyle = '#5c9f89';
@@ -5028,47 +6292,101 @@ export function renderScadBlueprintToCanvas(
       ctx.strokeRect(pcx - prbLowW / 2, zY(pz0 + pNoseH + pLowH), prbLowW, pLowH * scale);
       ctx.fillRect(pcx - prbUpW / 2, zY(pz0 + pNoseH + pLowH + pUpH), prbUpW, pUpH * scale);
       ctx.strokeRect(pcx - prbUpW / 2, zY(pz0 + pNoseH + pLowH + pUpH), prbUpW, pUpH * scale);
-      // Bare PWB inside probe upper bay
+      // Bare PWB on 3D-CF standoffs inside probe upper bay
       drawBarePwbEdge(pcx - prbUpW * 0.36, zY(pz0 + pNoseH + pLowH + pUpH * 0.72), prbUpW * 0.72, 4.5, '', '#34d399', true);
     }
 
-    // Short, Wide 70 mm Pancake DGB Parachute Mortar spanning full top-cover inner width
-    const mortarR = (derived.mortarOuterDiameterMm / 2) * scale;
+    // 3. Integrated-Top 3D-CF Pancake Mortar (exact Carrier OD -> ejects through 3D-CF top ring WITH carrier)
+    //    + small top-side seating flange resting on top of the 3D-CF Mating Ring + 3× Female REM Latch Fittings on top!
+    const mortarR = carR; // Exact Carrier OD
+    const mortarFlangeR = (derived.mortarFlangeOuterDiameterMm / 2) * scale;
     const mortarH = derived.mortarHeightMm * scale;
-    ctx.fillStyle = 'rgba(251, 146, 60, 0.34)';
+    const mortarTopY = zY(derived.carrierTopZMm + derived.mortarHeightMm + zCarOff);
+    const mortarBotY = mortarTopY + mortarH;
+    // Matte charcoal 3D-printed CF-PEEK Carrier-OD barrel
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.88)';
     ctx.strokeStyle = '#fb923c';
     ctx.lineWidth = 1.25;
-    ctx.fillRect(cx - mortarR, zY(derived.carrierTopZMm + derived.mortarHeightMm + zCarOff), mortarR * 2, mortarH);
-    ctx.strokeRect(cx - mortarR, zY(derived.carrierTopZMm + derived.mortarHeightMm + zCarOff), mortarR * 2, mortarH);
+    ctx.fillRect(cx - mortarR, mortarTopY, mortarR * 2, mortarH);
+    ctx.strokeRect(cx - mortarR, mortarTopY, mortarR * 2, mortarH);
+    // Small top-side seating flange interfacing directly with the top face of the 3D-CF Mating Ring
+    const flangeHpx = Math.max(3.5, derived.mortarIntegratedTopFlangeMm * scale);
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.1;
+    ctx.fillRect(cx - mortarFlangeR, mortarTopY, mortarFlangeR * 2, flangeHpx);
+    ctx.strokeRect(cx - mortarFlangeR, mortarTopY, mortarFlangeR * 2, flangeHpx);
+    // Fastener pins where small top-side mortar flange seats onto the top of the 3D-CF Mating Ring
+    const ringOverlapX = (derived.matingRingInnerRadiusMm + (derived.mortarFlangeOuterDiameterMm / 2 - derived.matingRingInnerRadiusMm) * 0.55) * scale;
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(cx - ringOverlapX - 1.1, mortarTopY, 2.2, flangeHpx + 3);
+    ctx.fillRect(cx + ringOverlapX - 1.1, mortarTopY, 2.2, flangeHpx + 3);
+    // Perforated CF sabot plate + pyro breech at mortar floor
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(cx - mortarR + 2.5, mortarBotY - 3.8, (mortarR - 2.5) * 2, 1.5);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(cx - 3.5, mortarBotY - 4.0, 7, 3.4);
+    // Flat-packed bright orange DGB canopy pleats inside Carrier-OD pancake mortar
+    ctx.strokeStyle = 'rgba(251, 146, 60, 0.78)';
+    ctx.lineWidth = 0.85;
+    const pleatCount = 12;
+    for (let p = 1; p < pleatCount; p++) {
+      const px = cx - mortarR + 3 + ((mortarR * 2 - 6) * p) / pleatCount;
+      ctx.beginPath();
+      ctx.moveTo(px, mortarTopY + flangeHpx + 0.8);
+      ctx.lineTo(px, mortarBotY - 4.0);
+      ctx.stroke();
+    }
+    // 3× Female Latch Fittings on top of Integrated-Top Pancake Mortar (mating to REM 3× Male Release Mechanisms)
+    const latchOffPx = (derived.remLatchBoltCircleMm / 2) * scale;
+    for (const s of [-1, 0, 1]) {
+      const lx = cx + s * latchOffPx;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.0;
+      ctx.fillRect(lx - 3.5, mortarTopY - 4.5, 7, 4.5);
+      ctx.strokeRect(lx - 3.5, mortarTopY - 4.5, 7, 4.5);
+    }
+  } else {
+    // Assembled view: Integrated-Top Pancake Mortar small top-side flange & 3× female latch receptacles flush atop 3D-CF Mating Ring
+    const mortarFlangeR = (derived.mortarFlangeOuterDiameterMm / 2) * scale;
+    const flangeHpx = Math.max(4, derived.mortarIntegratedTopFlangeMm * scale);
+    const mortarTopY = zY(derived.capsuleHeightMm);
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.15;
+    ctx.fillRect(cx - mortarFlangeR, mortarTopY, mortarFlangeR * 2, flangeHpx);
+    ctx.strokeRect(cx - mortarFlangeR, mortarTopY, mortarFlangeR * 2, flangeHpx);
+    const latchOffPx = (derived.remLatchBoltCircleMm / 2) * scale;
+    for (const s of [-1, 0, 1]) {
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#facc15';
+      ctx.fillRect(cx + s * latchOffPx - 3.2, mortarTopY - 4, 6.4, 4);
+      ctx.strokeRect(cx + s * latchOffPx - 3.2, mortarTopY - 4, 6.4, 4);
+    }
   }
 
-  // 3. Removable Top Cover + Clamp Band
-  const zCovOff = gap * 1.85;
-  ctx.fillStyle = viewMode === 'assembled' ? 'rgba(148, 163, 184, 0.52)' : 'rgba(148, 163, 184, 0.28)';
-  ctx.strokeStyle = '#e2e8f0';
-  ctx.beginPath();
-  ctx.moveTo(cx - aftPx, zY(derived.coverSeamZMm + zCovOff));
-  ctx.lineTo(cx - aftPx * 0.95, zY(derived.capsuleHeightMm + zCovOff));
-  ctx.lineTo(cx + aftPx * 0.95, zY(derived.capsuleHeightMm + zCovOff));
-  ctx.lineTo(cx + aftPx, zY(derived.coverSeamZMm + zCovOff));
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#facc15';
-  ctx.fillRect(cx - aftPx - 3, zY(derived.coverSeamZMm + 4 + zCovOff), 6, 5 * scale);
-  ctx.fillRect(cx + aftPx - 3, zY(derived.coverSeamZMm + 4 + zCovOff), 6, 5 * scale);
-
   // 4. Expendable Reentry Module — 3 SQUARE X-BRACED SPACE FRAMES (open truss, visible internal motor, COPVs & bare PWB)
-  const zModOff = gap * 2.65;
+  const zModOff = gap * 2.25;
   const modR = (scad.reentryModuleDiameterMm / 2) * scale;
   const modBottomZ = derived.capsuleHeightMm + zModOff;
   const stackTopZ = modBottomZ + scad.reentryModuleHeightMm + 28;
   const modTopY = zY(modBottomZ + scad.reentryModuleHeightMm);
   const modBotY = zY(modBottomZ);
 
-  // V-band base ring
-  ctx.fillStyle = '#facc15';
-  ctx.fillRect(cx - modR * 0.96, modBotY - 3, modR * 1.92, 3);
+  // 3× Male Release Mechanisms on bottom of REM (engaging Mortar 3× Female Latch Fittings)
+  const remLatchPx = (derived.remLatchBoltCircleMm / 2) * scale;
+  for (const s of [-1, 0, 1]) {
+    const rx = cx + s * remLatchPx;
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 0.9;
+    ctx.fillRect(rx - 3.5, modBotY - 5, 7, 5);
+    ctx.strokeRect(rx - 3.5, modBotY - 5, 7, 5);
+    // Downward-protruding male latch pin
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(rx - 1.4, modBotY, 2.8, 5);
+  }
 
   // Internal Dual N2 COPV + Motor + Bare PWB visible through the open space frame!
   const tankD = derived.n2TankOuterDiameterMm * scale;
@@ -5183,20 +6501,141 @@ export function renderScadBlueprintToCanvas(
   ctx.fill();
   ctx.stroke();
 
-  // Aft Backshell / Top Cover OD circle
-  ctx.fillStyle = 'rgba(148, 163, 184, 0.12)';
-  ctx.strokeStyle = '#cbd5e1';
-  ctx.lineWidth = 1.2;
+  // 2-Piece Thin Stainless Steel Clamshell (2× exact 180° halves, raw unbent bottom edge, paired 90° inward vertical mating flanges along 0°–180°)
+  const tRingInR = derived.matingRingInnerRadiusMm * tScale;
+  const tRingOutR = derived.matingRingOuterRadiusMm * tScale;
+  // Paired 90° inward vertical mating flanges on BOTH sides of the 0°–180° split seam
+  ctx.fillStyle = 'rgba(250, 204, 21, 0.24)';
+  ctx.strokeStyle = '#facc15';
+  ctx.lineWidth = 0.8;
+  const tFlangeLen = Math.max(4, tCapR - tRingOutR - 2);
+  for (const sSide of [-1, 1]) {
+    const fxStart = sSide > 0 ? tCx + tRingOutR + 1 : tCx - tCapR + 1;
+    // Upper 180° half inward flange (above seam) & lower 180° half inward flange (below seam)
+    ctx.fillRect(fxStart, tCy - 2.6, tFlangeLen, 2.2);
+    ctx.strokeRect(fxStart, tCy - 2.6, tFlangeLen, 2.2);
+    ctx.fillRect(fxStart, tCy + 0.4, tFlangeLen, 2.2);
+    ctx.strokeRect(fxStart, tCy + 0.4, tFlangeLen, 2.2);
+  }
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1.1;
+  ctx.setLineDash([4, 2]);
   ctx.beginPath();
-  ctx.arc(tCx, tCy, tAftR, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.moveTo(tCx - tCapR, tCy);
+  ctx.lineTo(tCx - tRingOutR, tCy);
+  ctx.moveTo(tCx + tRingOutR, tCy);
+  ctx.lineTo(tCx + tCapR, tCy);
   ctx.stroke();
+  ctx.setLineDash([]);
+  // 12 Vertical Virtual Stringers (inward U-shaped metal bends every 30°) + 12 Perp. Bottom Tabs -> Slanted CF Bosses
+  for (let k = 0; k < derived.clamshellTabCount; k++) {
+    const a = ((15 + k * 30) * Math.PI) / 180;
+    const da = 0.025;
+    // Paired U-shaped virtual stringer crease lines every 30° from tCapR to tRingOutR
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.42)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(tCx + Math.cos(a - da) * (tCapR - 2), tCy + Math.sin(a - da) * (tCapR - 2));
+    ctx.lineTo(tCx + Math.cos(a - da) * (tRingOutR + 1), tCy + Math.sin(a - da) * (tRingOutR + 1));
+    ctx.moveTo(tCx + Math.cos(a + da) * (tCapR - 2), tCy + Math.sin(a + da) * (tCapR - 2));
+    ctx.lineTo(tCx + Math.cos(a + da) * (tRingOutR + 1), tCy + Math.sin(a + da) * (tRingOutR + 1));
+    ctx.stroke();
+    // Slanted integrated M3 boss screw hole (every 30°, accessible via carrier hole)
+    const tx = tCx + Math.cos(a) * (tCapR - 5);
+    const ty = tCy + Math.sin(a) * (tCapR - 5);
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(tx, ty, 1.45, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
-  // Dashed internal carrier & N probes outline (in section / exploded)
+  // 3D-Printed Carbon-Fiber Top Cover Mating Ring (100% FLUSH OML + inward continuous flange + open bore + 24 screw holes)
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+  ctx.strokeStyle = '#34d399';
+  ctx.lineWidth = 1.35;
+  ctx.beginPath();
+  ctx.arc(tCx, tCy, tRingOutR, 0, Math.PI * 2);
+  ctx.arc(tCx, tCy, tRingInR, 0, Math.PI * 2, true);
+  ctx.fill('evenodd');
+  ctx.beginPath();
+  ctx.arc(tCx, tCy, tRingOutR, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(tCx, tCy, tRingInR, 0, Math.PI * 2);
+  ctx.stroke();
+  // 12 inner M3 screw holes (inward top clamshell tabs) + 12 top-side mortar flange M3 screw holes + 3× Female REM Latches
+  const tMortarFlangeR = (derived.mortarFlangeOuterDiameterMm / 2) * tScale;
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+  ctx.lineWidth = 1.0;
+  ctx.setLineDash([3, 2]);
+  ctx.beginPath();
+  ctx.arc(tCx, tCy, tMortarFlangeR, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  for (let k = 0; k < derived.clamshellTabCount; k++) {
+    const aTab = ((15 + k * 30) * Math.PI) / 180;
+    const aCov = ((k * 30) * Math.PI) / 180;
+    const rTabHole = tRingInR + (tRingOutR - tRingInR) * 0.34;
+    const rCovHole = tRingInR + Math.max(2, (tMortarFlangeR - tRingInR) * 0.55);
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(tCx + Math.cos(aTab) * rTabHole, tCy + Math.sin(aTab) * rTabHole, 1.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(tCx + Math.cos(aCov) * rCovHole, tCy + Math.sin(aCov) * rCovHole, 1.35, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // 3× Female REM Latch Fittings on top of Integrated-Top Pancake Mortar @ 0°, 120°, 240°
+  const tFemLatchR = (derived.remLatchBoltCircleMm / 2) * tScale;
+  for (let k = 0; k < 3; k++) {
+    const a = (k * 2 * Math.PI) / 3;
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(tCx + Math.cos(a) * tFemLatchR, tCy + Math.sin(a) * tFemLatchR, 3.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Internal 1-piece 3D-CF space-frame deck outer avionics shelf, honeycomb web & recessed carrier cutout depression
   if (viewMode !== 'assembled') {
+    const tDeckR = derived.radiusMm * 0.94 * tScale;
+    const tPockDepR = derived.carrierPocketRadiusMm * tScale;
     const tCarR = scad.carrierRadiusMm * tScale;
     const tPitchR = scad.pocketPitchRadiusMm * tScale;
     const tPockR = (scad.pocketDiameterMm / 2) * tScale;
+    // Radial space-frame spokes between recessed carrier cutout and outer deck rim
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.34)';
+    ctx.lineWidth = 0.9;
+    for (let k = 0; k < 12; k++) {
+      const a = (k * Math.PI) / 6;
+      ctx.beginPath();
+      ctx.moveTo(tCx + Math.cos(a) * tPockDepR, tCy + Math.sin(a) * tPockDepR);
+      ctx.lineTo(tCx + Math.cos(a) * tDeckR, tCy + Math.sin(a) * tDeckR);
+      ctx.stroke();
+    }
+    // 3× flat outer annular avionics PWB mounting pads on the raised 3D-CF shelf (0°, 120°, 240°)
+    const tPadR = (tPockDepR + tDeckR) * 0.5;
+    for (let k = 0; k < 3; k++) {
+      const a = (k * 2 * Math.PI) / 3 + Math.PI / 6;
+      ctx.save();
+      ctx.translate(tCx + Math.cos(a) * tPadR, tCy + Math.sin(a) * tPadR);
+      ctx.rotate(a + Math.PI / 2);
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.28)';
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 0.85;
+      ctx.fillRect(-7, -3.5, 14, 7);
+      ctx.strokeRect(-7, -3.5, 14, 7);
+      ctx.restore();
+    }
+    // Recessed carrier cutout depression ring & stowed carrier/probes outline
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(tCx, tCy, tPockDepR, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.strokeStyle = 'rgba(212, 177, 131, 0.45)';
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
@@ -5306,58 +6745,155 @@ export function renderScadBlueprintToCanvas(
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // ⑤ Heat Shield Iso Cone (bottom)
-    const y5 = botY + botH - 36;
+    // ⑥ Heat Shield Iso Cone (bottom)
+    const y6 = botY + botH - 32;
     ctx.fillStyle = 'rgba(185, 99, 59, 0.45)';
     ctx.strokeStyle = '#ea580c';
-    ctx.lineWidth = 1.3;
+    ctx.lineWidth = 1.25;
     ctx.beginPath();
-    ctx.moveTo(ix - iR, y5 - 8);
-    ctx.lineTo(ix, y5 + 12);
-    ctx.lineTo(ix + iR, y5 - 8);
-    ctx.ellipse(ix, y5 - 8, iR, iR * isoF, 0, 0, Math.PI * 2);
+    ctx.moveTo(ix - iR, y6 - 7);
+    ctx.lineTo(ix, y6 + 10);
+    ctx.lineTo(ix + iR, y6 - 7);
+    ctx.ellipse(ix, y6 - 7, iR, iR * isoF, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // ④ Backshell Frustum Iso
-    const y4 = y5 - 32;
-    ctx.fillStyle = 'rgba(186, 198, 204, 0.25)';
-    ctx.strokeStyle = '#cbd5e1';
+    // ⑤ Monolithic 1-Piece 3D-CF Space-Frame Honeycomb Deck w/ Recessed Carrier Cutout Depression
+    const y5 = y6 - 24;
+    const iDeckR = iR * 0.94;
+    const iDepR = derived.carrierPocketRadiusMm * iScale;
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.82)';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.15;
     ctx.beginPath();
-    ctx.ellipse(ix, y4, iR * 0.94, iR * 0.94 * isoF, 0, 0, Math.PI);
-    ctx.lineTo(ix - iAft, y4 - 22);
-    ctx.ellipse(ix, y4 - 22, iAft, iAft * isoF, 0, Math.PI, 0, true);
-    ctx.closePath();
+    ctx.moveTo(ix - iDeckR, y5);
+    ctx.lineTo(ix, y5 + 11);
+    ctx.lineTo(ix + iDeckR, y5);
+    ctx.ellipse(ix, y5, iDeckR, iDeckR * isoF, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Recessed central circular cutout depression inside deck
+    ctx.fillStyle = 'rgba(8, 16, 28, 0.85)';
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.ellipse(ix, y5 + 2.5, iDepR, iDepR * isoF, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // ③ Rohacell Carrier Iso
-    const y3 = y4 - 40;
+    // ④ 2-Piece Thin Stainless Steel Clamshell Halves (2× exact 180° semi-cones: clean raw unbent bottom edge + 90° inward vertical mating flanges)
+    const y4 = y5 - 22;
+    const hIsoShell = 16;
+    const rBotIso = iR * 0.90;
+    const rTopIso = iAft;
+    for (const side of [-1, 1]) {
+      const sx = ix + side * 11;
+      const startAng = side < 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+      const endAng = side < 0 ? Math.PI * 1.5 : Math.PI * 0.5;
+      // 180° semi-conical skin with clean raw unbent bottom arc (zero bottom flange)
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.30)';
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(sx, y4, rBotIso, rBotIso * isoF, 0, startAng, endAng);
+      ctx.ellipse(sx, y4 - hIsoShell, rTopIso, rTopIso * isoF, 0, endAng, startAng, true);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Twin 90° inward-bent vertical mating flanges along front & rear split edges (facing opposing 180° half)
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.38)';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 0.85;
+      const fIn = 5.5;
+      for (const ySign of [-1, 1]) {
+        const yBotEdge = y4 + ySign * rBotIso * isoF;
+        const yTopEdge = y4 - hIsoShell + ySign * rTopIso * isoF;
+        ctx.beginPath();
+        ctx.moveTo(sx, yBotEdge);
+        ctx.lineTo(sx, yBotEdge - ySign * fIn);
+        ctx.lineTo(sx, yTopEdge - ySign * fIn * 0.85);
+        ctx.lineTo(sx, yTopEdge);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Vertical internal U-channel stiffeners
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.72)';
+      ctx.lineWidth = 0.7;
+      for (const angDeg of side < 0 ? [125, 160, 200, 235] : [-55, -20, 20, 55]) {
+        const ar = (angDeg * Math.PI) / 180;
+        ctx.beginPath();
+        ctx.moveTo(sx + Math.cos(ar) * rBotIso, y4 + Math.sin(ar) * rBotIso * isoF);
+        ctx.lineTo(sx + Math.cos(ar) * rTopIso, y4 - hIsoShell + Math.sin(ar) * rTopIso * isoF);
+        ctx.stroke();
+      }
+    }
+
+    // ③b 3D-CF Top Cover Mating Ring Iso (wide open central hole + continuous outer flange + 24 screw holes)
+    const yRing = y4 - 23;
+    const iRingOut = derived.matingRingOuterRadiusMm * iScale;
+    const iRingIn = derived.matingRingInnerRadiusMm * iScale;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    ctx.ellipse(ix, yRing, iRingOut, iRingOut * isoF, 0, 0, Math.PI * 2);
+    ctx.ellipse(ix, yRing, iRingIn, iRingIn * isoF, 0, 0, Math.PI * 2, true);
+    ctx.fill('evenodd');
+    ctx.beginPath();
+    ctx.ellipse(ix, yRing, iRingOut, iRingOut * isoF, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(ix, yRing, iRingIn, iRingIn * isoF, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // ③ Rohacell Carrier + Integrated-Top Carrier-OD Mortar (ejects cleanly through 3D-CF ring bore WITH carrier!)
+    const y3 = yRing - 18;
     ctx.fillStyle = 'rgba(212, 177, 131, 0.35)';
     ctx.strokeStyle = '#d4b183';
     ctx.beginPath();
     ctx.ellipse(ix, y3, iCar, iCar * isoF, 0, 0, Math.PI);
-    ctx.lineTo(ix - iCar, y3 - 18);
-    ctx.ellipse(ix, y3 - 18, iCar, iCar * isoF, 0, Math.PI, 0, true);
+    ctx.lineTo(ix - iCar, y3 - 13);
+    ctx.ellipse(ix, y3 - 13, iCar, iCar * isoF, 0, Math.PI, 0, true);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
-    ctx.ellipse(ix, y3 - 18, iCar, iCar * isoF, 0, 0, Math.PI * 2);
+    ctx.ellipse(ix, y3 - 13, iCar, iCar * isoF, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // ② Top Cover Iso
-    const y2 = y3 - 34;
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.42)';
-    ctx.strokeStyle = '#e2e8f0';
+    // ② Integrated-Top Carrier-OD Pancake Mortar + Small Top-Side Flange + 3× Female REM Latch Fittings
+    const y2 = y3 - 22;
+    const iFlangeOut = (derived.mortarFlangeOuterDiameterMm / 2) * iScale;
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.78)';
+    ctx.strokeStyle = '#fb923c';
     ctx.beginPath();
-    ctx.ellipse(ix, y2, iAft * 0.92, iAft * 0.92 * isoF, 0, 0, Math.PI * 2);
+    ctx.ellipse(ix, y2 + 5, iCar, iCar * isoF, 0, 0, Math.PI);
+    ctx.lineTo(ix - iCar, y2);
+    ctx.ellipse(ix, y2, iCar, iCar * isoF, 0, Math.PI, 0, true);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    // Small top-side flange seating on top of 3D-CF ring
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.ellipse(ix, y2, iFlangeOut, iFlangeOut * isoF, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // 3× Female REM Latch Fittings on mortar top
+    const iLatchR = (derived.remLatchBoltCircleMm / 2) * iScale;
+    for (let k = 0; k < 3; k++) {
+      const a = (k * 2 * Math.PI) / 3;
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(ix + Math.cos(a) * iLatchR, y2 + Math.sin(a) * iLatchR * isoF, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
-    // ① 3D Triangular-Prism Space-Frame Reentry Module (Top & Bottom Equilateral Triangles + 3 Verticals + X-Bracing)
-    const y1Bot = y2 - 22;
+    // ① 3D Triangular-Prism Space-Frame Reentry Module (with 3× downward Male Release Pins)
+    const y1Bot = y2 - 19;
     const y1Top = y1Bot - Math.max(22, scad.reentryModuleHeightMm * iScale * 0.72);
     const triPts = (cyIso: number) =>
       [0, 1, 2].map((k) => {
@@ -5409,9 +6945,9 @@ export function renderScadBlueprintToCanvas(
     ctx.stroke();
 
     ctx.fillStyle = '#fde68a';
-    ctx.font = '600 7.2px "IBM Plex Mono", monospace';
+    ctx.font = '600 6.8px "IBM Plex Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('3D ISO: ① TRI-TRUSS REM · ② COVER · ③ CARRIER · ④ SHELL · ⑤ TPS', ix, botY + botH - 11, midW - 14);
+    ctx.fillText('3D ISO: ① REM (3× MALE) · ② CARRIER-OD MORTAR (3× FEM) · ③ 3D-CF RING · ④ 2-PC SS · ⑤ CF DECK · ⑥ TPS', ix, botY + botH - 11, midW - 14);
   } else {
     // 90°–270° SIDE ELEVATION (section & assembled) — 3 Square X-Braced Space Frames + Twin COPVs + CW/CCW
     const sCx = midX + midW * 0.5;
@@ -5437,9 +6973,9 @@ export function renderScadBlueprintToCanvas(
     ctx.fill();
     ctx.stroke();
 
-    // Backshell
-    ctx.fillStyle = 'rgba(186, 198, 204, 0.34)';
-    ctx.strokeStyle = '#cbd5e1';
+    // 2-Piece Thin Stainless Steel Clamshell Backshell (smooth unbroken OML, inward seam/tabs & vertical internal ribs)
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.36)';
+    ctx.strokeStyle = '#e2e8f0';
     ctx.beginPath();
     ctx.moveTo(sCx - sR, szY(derived.shieldBackZMm));
     ctx.lineTo(sCx - sAft, szY(derived.coverSeamZMm));
@@ -5448,18 +6984,54 @@ export function renderScadBlueprintToCanvas(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-
-    // Removable Top Cover
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.48)';
-    ctx.strokeStyle = '#e2e8f0';
+    // Hidden internal vertical longitudinal stiffener ribs (dashed inside smooth OML)
+    ctx.save();
+    ctx.setLineDash([2, 2]);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+    ctx.lineWidth = 0.75;
+    for (const rf of [-0.68, -0.35, 0.35, 0.68]) {
+      ctx.beginPath();
+      ctx.moveTo(sCx + rf * sR, szY(derived.shieldBackZMm + 2));
+      ctx.lineTo(sCx + rf * sAft, szY(derived.coverSeamZMm - 2));
+      ctx.stroke();
+    }
+    ctx.restore();
+    // Vertical clamshell split seam & internal seam screw stations (hidden inside smooth OML)
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 1.0;
     ctx.beginPath();
-    ctx.moveTo(sCx - sAft, szY(derived.coverSeamZMm));
-    ctx.lineTo(sCx - sAft * 0.95, szY(derived.capsuleHeightMm));
-    ctx.lineTo(sCx + sAft * 0.95, szY(derived.capsuleHeightMm));
-    ctx.lineTo(sCx + sAft, szY(derived.coverSeamZMm));
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(sCx, szY(derived.shieldBackZMm));
+    ctx.lineTo(sCx, szY(derived.coverSeamZMm));
     ctx.stroke();
+    for (let k = 0; k < 6; k++) {
+      const sy = szY(derived.shieldBackZMm + ((derived.coverSeamZMm - derived.shieldBackZMm) * (k + 0.5)) / 6);
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(sCx, sy, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // 3D-CF Top Cover Mating Ring (100% FLUSH with smooth conical OML, zero outward overhang)
+    const sRingOut = derived.matingRingOuterRadiusMm * sScale;
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 1.0;
+    ctx.fillRect(sCx - sRingOut, szY(derived.coverSeamZMm + 4), sRingOut * 2, Math.max(3, 8 * sScale));
+    ctx.strokeRect(sCx - sRingOut, szY(derived.coverSeamZMm + 4), sRingOut * 2, Math.max(3, 8 * sScale));
+
+    // Integrated-Top Pancake Mortar small top-side seating flange resting on top of 3D-CF Mating Ring + 3× Female/Male REM Latches
+    const sFlangeOut = (derived.mortarFlangeOuterDiameterMm / 2) * sScale;
+    const sFlangeH = Math.max(3, derived.mortarIntegratedTopFlangeMm * sScale);
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.0;
+    ctx.fillRect(sCx - sFlangeOut, szY(derived.capsuleHeightMm), sFlangeOut * 2, sFlangeH);
+    ctx.strokeRect(sCx - sFlangeOut, szY(derived.capsuleHeightMm), sFlangeOut * 2, sFlangeH);
+    // 3× Female Latch Fittings on mortar top mating to 3× Male Release Mechanisms on REM bottom
+    const sLatchR = (derived.remLatchBoltCircleMm / 2) * sScale;
+    for (const s of [-0.866, 0, 0.866]) {
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(sCx + s * sLatchR - 2.2, szY(derived.capsuleHeightMm) - 3.5, 4.4, 5.0);
+    }
 
     // Reentry Module as 3 SQUARE X-BRACED SPACE FRAMES (90°–270° view showing twin COPVs & CW/CCW roll pods)
     const sModTopY = szY(derived.capsuleHeightMm + scad.reentryModuleHeightMm);
@@ -5513,15 +7085,15 @@ export function renderScadBlueprintToCanvas(
   const dimTblH = drawDimSummaryBox(rightX, pTop, rightW, 'MASTER DIMENSIONS (1:1)', [
     ['Capsule OD (70°)', `Ø${derived.diameterMm.toFixed(1)} mm`],
     ['Capsule H (0.75D)', `${derived.capsuleHeightMm.toFixed(1)} mm`],
-    ['Aft Opening OD', `Ø${(derived.aftRadiusMm * 2).toFixed(1)} mm`],
-    ['TPS Axial t_TPS', `${derived.tpsAxialThicknessMm.toFixed(1)} mm`],
-    ['Deck Elevation', `z = ${derived.deckZMm.toFixed(1)} mm`],
-    ['Carrier OD × H', `Ø${scad.carrierRadiusMm * 2}×${scad.pocketDepthMm + scad.carrierRoofMm}`],
-    ['Wide Mortar', `Ø${derived.mortarOuterDiameterMm}×${derived.mortarHeightMm} mm`],
-    ['REM Tri-Truss', `Ø${scad.reentryModuleDiameterMm}×${scad.reentryModuleHeightMm}`],
+    ['2-Pc SS Clamshell', `${derived.clamshellWallMm.toFixed(2)}mm SS · 30° U-stringers`],
+    ['Bottom Tab Mounts', `90° perp tabs -> slanted CF bosses`],
+    ['3D-CF Mating Ring', `Flush OML Ø${(derived.matingRingOuterRadiusMm * 2).toFixed(0)} / ID Ø${(derived.matingRingInnerRadiusMm * 2).toFixed(0)}`],
+    ['TPS Axial t_TPS', `${derived.tpsAxialThicknessMm.toFixed(1)} mm (glue bond)`],
+    ['Carrier Seat / Gap', `z=${derived.carrierZMm.toFixed(0)} (${derived.carrierHeatShieldGapMm.toFixed(0)}mm≤35)`],
+    ['Avionics Shelf Z', `z=${derived.deckZMm.toFixed(0)} (-${derived.carrierDepressionDepthMm.toFixed(0)} recess)`],
+    ['Carrier-OD Mortar', `Ø${derived.mortarOuterDiameterMm}×${derived.mortarHeightMm} · Flange Ø${derived.mortarFlangeOuterDiameterMm}`],
+    ['REM 3-Pt Release', `3× Male (REM) <-> 3× Female (Mortar)`],
     ['Full Stack H', `${liveMetrics.totalStackHeightMm.toFixed(1)} mm`],
-    ['200mm STL Scale', `1 : ${(1 / printScaleFactor).toFixed(3)}`],
-    ['N₂ COPV (2×)', `Ø${derived.n2TankOuterDiameterMm.toFixed(1)}×${derived.n2TankLengthMm.toFixed(1)}`],
     ['CG / NP Ratio', `${ed.cgD.toFixed(3)}D / ${sim.cgStability.limitingNeutralD.toFixed(3)}D`],
   ]);
 
@@ -5536,15 +7108,15 @@ export function renderScadBlueprintToCanvas(
   ctx.font = '700 8px "IBM Plex Mono", monospace';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText('STACK & BARE-PWB ARCHITECTURE', rightX + 8, legY + 7);
+  ctx.fillText('CLAMSHELL, RING & MORTAR STACK', rightX + 8, legY + 7);
 
   const stackRows: [string, string][] = [
-    ['① REM TRI-TRUSS', `Tri top · 3× sq frames · 8-jet RCS`],
-    ['② TOP COVER', `Aft Ø${(derived.aftRadiusMm * 2).toFixed(0)} × ${scad.coverHeightMm}mm · V-band`],
-    ['③ CARRIER+PROBES', `${m.count}× ${m.probeKg.toFixed(1)}kg · ${m.pcmChuteM.toFixed(1)}m DGB`],
-    ['④ DECK & SHELL', `z=${derived.deckZMm.toFixed(0)}mm · ${scad.backshellSkinMm}mm CFRP`],
-    ['⑤ 70° TPS SHIELD', `SLA-561V · Rec ${liveMetrics.recMm.toFixed(1)}mm`],
-    ['★ BARE-PWB COTS', `RPi0 / IMU / UHF / BMS on M2.5 Ti`],
+    ['① REM (3× MALE)', `Tri-truss · 3× male latches @ Ø${derived.remLatchBoltCircleMm}`],
+    ['② INTEGRATED MORTAR', `OD Ø${derived.mortarOuterDiameterMm}==Car · Top Flange Ø${derived.mortarFlangeOuterDiameterMm} · 3× Fem`],
+    ['③ 3D-CF MATING RING', `Flush OML Ø${(derived.matingRingOuterRadiusMm * 2).toFixed(0)} · ID Ø${(derived.matingRingInnerRadiusMm * 2).toFixed(0)} · 24 M3`],
+    ['④ 2-PC SS CLAMSHELL', `Smooth OML · 30° U-stringers · perp bot tabs`],
+    ['⑤ LOW-CG CARRIER', `Recessed ${derived.carrierHeatShieldGapMm.toFixed(0)}mm (≤35) · ejects w/ mortar`],
+    ['⑥ 1-PC 3D-CF DECK', `Slanted M3 bosses (carrier-hole driver) · GLUED`],
   ];
   let ly = legY + 23;
   for (const [k, v] of stackRows) {

@@ -186,10 +186,10 @@ export const LabOnChipSection: React.FC = () => {
             Safe Inert-Media Bench Demonstrator · Coupled to FREYA Config {state.configKey}
           </div>
           <h2 className="mt-1 text-xl font-semibold text-slate-900">
-            FREYA Lab-on-Chip Optical Cartridge, Digital Scintillator &amp; Ti SiPM Clamps
+            FREYA Lab-on-Chip Optical Cartridge, Digital Scintillator &amp; 3D-CF Cutout SiPM Clamps
           </h2>
           <p className="mt-1 text-xs text-slate-600 max-w-3xl">
-            Five isolated 30 × 12 × 9.2 mm (clamped) Lab-on-Chip modules per probe—each integrating a 4.5 mm digital scintillator radiation counter, 3×3 mm SiPM die, 24-bit SPI counter ASIC, and machined Ti-6Al-4V SiPM clamp bridge (35 g total inside{' '}
+            Five isolated 30 × 12 × 9.2 mm (clamped) Lab-on-Chip modules per probe—each integrating a 4.5 mm digital scintillator radiation counter, 3×3 mm SiPM die, 24-bit SPI counter ASIC, and 3D-printed CF-PEEK cutout SiPM clamp bridge with PEEK lock pins (30.25 g total, zero interior metal, inside{' '}
             <span className="font-mono text-slate-800">PRB-SCI</span>, replacing the bulky 95 g standalone SiPM block).
           </p>
         </div>
@@ -300,7 +300,7 @@ export const LabOnChipSection: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-slate-900">
-              Appendix A OpenSCAD Blueprint (30 × 12 × 9.2 mm w/ Digital Scintillator &amp; Ti SiPM Clamps)
+              Appendix A OpenSCAD Blueprint (30 × 12 × 9.2 mm w/ Digital Scintillator &amp; 3D-CF Cutout SiPM Clamps)
             </span>
             <span className="text-slate-300">|</span>
             <div className="flex items-center gap-1">
@@ -699,7 +699,7 @@ export const LabOnChipSection: React.FC = () => {
       <div className="border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
           <h3 className="text-sm font-semibold text-slate-900">
-            Shared Digital Telemetry Bus (5 Addresses 0x10–0x14 · 15 Optical Ch · 5× Digital Scintillator Counters &amp; Ti SiPM Clamps)
+            Shared Digital Telemetry Bus (5 Addresses 0x10–0x14 · 15 Optical Ch · 5× Digital Scintillator Counters &amp; 3D-CF Cutout SiPM Clamps)
           </h3>
           <span className="text-xs font-mono text-slate-600 tabular-nums">
             Bus Supply: 14.8 V / 30 V SiPM Bias · Window: {state.mission.operationHours} h
@@ -714,7 +714,7 @@ export const LabOnChipSection: React.FC = () => {
                 <th className="px-3 py-2 text-right">P / T</th>
                 <th className="px-3 py-2">3× Absorbances (AU)</th>
                 <th className="px-3 py-2 text-right">Digital Scint (cps)</th>
-                <th className="px-3 py-2">Ti SiPM Clamp</th>
+                <th className="px-3 py-2">3D-CF SiPM Clamp</th>
                 <th className="px-3 py-2">Health</th>
               </tr>
             </thead>

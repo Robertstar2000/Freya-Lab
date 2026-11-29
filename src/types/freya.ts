@@ -16,6 +16,7 @@ export type ScadViewMode =
   | 'probe'
   | 'reentry_module'
   | 'carrier_release'
+  | 'mortar_cutaway'
   | 'probe_mech'
   | 'loc_chip'
   | 'reentry2d';
@@ -46,7 +47,7 @@ export interface ScadGeometryParams {
   pocketDiameterMm: number; // 104 mm
   pocketDepthMm: number; // 257 (A) / 304 (B)
   carrierRoofMm: number; // 8 mm
-  mortarHeightMm: number; // 70 mm short wide pancake mortar
+  mortarHeightMm: number; // Integrated-Top Carrier-OD pancake mortar height
   reentryModuleHeightMm: number; // 190 (A) / 245 (B)
   reentryModuleDiameterMm: number; // 360 (A) / 334 (B)
   // Science Probe Rev C (freya-probe.scad)
@@ -93,15 +94,38 @@ export interface ScadDerivedGeometry {
   shoulderZMm: number;
   tpsAxialThicknessMm: number;
   shieldBackZMm: number;
+  tpsInnerAtCarrierEdgeZMm: number;
+  carrierHeatShieldGapMm: number;
+  carrierDepressionDepthMm: number;
+  carrierPocketRadiusMm: number;
   deckZMm: number;
   carrierZMm: number;
+  carrierHeightMm: number;
+  carrierPocketDepthMm: number;
   carrierTopZMm: number;
+  availableStackHeightMm: number;
+  heightScaleFactor: number;
   coverSeamZMm: number;
   mortarHeightMm: number;
   mortarOuterDiameterMm: number;
+  mortarIntegratedTopFlangeMm: number;
+  mortarFlangeOuterDiameterMm: number;
   mortarVolumeL: number;
+  remLatchCount: number;
+  remLatchBoltCircleMm: number;
   forebodyAreaM2: number;
   backshellAreaM2: number;
+  clamshellWallMm: number;
+  clamshellTabCount: number;
+  clamshellSeamScrewsPerSide: number;
+  matingRingInnerRadiusMm: number;
+  matingRingOuterRadiusMm: number;
+  matingRingHeightMm: number;
+  matingRingScrewCount: number;
+  clamshellSsCbeKg: number;
+  matingRingCbeKg: number;
+  deckGlueBondCbeKg: number;
+  fastenersCbeKg: number;
   carrierFoamVolumeL: number;
   probeTotalLengthMm: number;
   n2TankCount: number;
@@ -619,6 +643,21 @@ export interface TimelinePhaseWindow {
   endNorm: number;
 }
 
+export interface TelemetryEdacInfo {
+  scheme: string;
+  dataBits: number;
+  eccBits: { label: string; value: number; role: 'SEC' | 'DED' }[];
+  crcBits: { label: string; value: number }[];
+  secdedCodeword: number[];
+  fullFrameBits: number[];
+  totalFrameBits: number;
+  crcHex: string;
+  frameHex: string;
+  syndrome: number;
+  overallParityError: boolean;
+  status: 'CLEAN' | 'CORRECTED' | 'DETECTED_UNCORRECTABLE';
+}
+
 export interface TelemetryFrame {
   normTime: number;
   phase: TimelinePhaseWindow;
@@ -658,6 +697,7 @@ export interface TelemetryFrame {
     impactSpeedMps: number | null;
   }[];
   statusBits: number[];
+  telemetryEdac: TelemetryEdacInfo;
 }
 
 export interface SpecRequirement {

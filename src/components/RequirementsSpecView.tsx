@@ -1,9 +1,35 @@
-import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Download, Printer, Search } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Download,
+  FileArchive,
+  FileText,
+  Loader2,
+  Printer,
+  Search,
+} from 'lucide-react';
 import { useFreya } from '../context/FreyaContext';
+import { exportSrsToPdf, triggerBlobDownload } from '../utils/scadExporters';
+import { exportEntireFreyaLabZip } from '../utils/labZipExporter';
 import { SPEC_DOCUMENT } from '../physics/requirementsSync';
+import { REQUIREMENT_MINI_ABSTRACTS, SRS_SECTION_ABSTRACTS } from '../data/srsMiniAbstracts';
+import { ADDITIONAL_TECHNICAL_SOURCES } from '../data/additionalRequirements';
 import { HERITAGE_MISSIONS } from '../physics/heritageMissions';
 import { buildLiveFormulas, PHYSICAL_CONSTANTS } from '../physics/formulasCatalog';
+import {
+  RequirementInlineDiagram,
+  SrsEntryThermalAndChuteChart,
+  SrsMassReallocationChart,
+  SrsMissionSequenceDiagram,
+  SrsProbeSubsurfaceDiagram,
+  SrsRemTrussAndGasDiagram,
+  SrsRfLinkAndEnergyChart,
+  SrsScienceAssayAndSterilityDiagram,
+  SrsSystemArchitectureDiagram,
+} from './SrsRequirementDiagrams';
 import simulationSources from '../data/simulation_sources.json';
 import type { LiveComplianceStatus } from '../types/freya';
 
@@ -25,14 +51,66 @@ const STATUS_BADGE: Record<LiveComplianceStatus, { label: string; cls: string }>
   OPEN_VERIFICATION: { label: '○ VERIFICATION OPEN', cls: 'bg-slate-50 text-slate-700 border-slate-300' },
 };
 
+const ProvisionalCautionBanner: React.FC = () => (
+  <div
+    role="note"
+    aria-label="Provisional design and requirements notice"
+    className="caution-banner-print bg-black border-2 border-yellow-400 text-yellow-300 rounded px-4 py-3 flex items-start sm:items-center gap-3 shadow-sm print-break-inside-avoid"
+  >
+    <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+    <p className="text-xs sm:text-sm font-mono font-semibold leading-snug text-yellow-300">
+      All design elements and requirements are provisional and subject to changes and refinement. They are currently provided as an illustration of concepts.
+    </p>
+  </div>
+);
+
+const MiniAbstract: React.FC<{ label?: string; text: string; compact?: boolean }> = ({
+  label = 'Mini-Abstract',
+  text,
+  compact = false,
+}) => (
+  <div
+    className={`border-l-2 border-sky-600/80 bg-sky-50/50 rounded-r text-slate-700 leading-relaxed ${
+      compact ? 'px-2.5 py-1.5 text-[11px] mt-1.5' : 'px-3.5 py-2 text-xs'
+    }`}
+  >
+    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-900 mr-1.5">
+      {label}:
+    </span>
+    {text}
+  </div>
+);
+
 export const RequirementsSpecView: React.FC = () => {
   const { state, sim, syncedRequirements } = useFreya();
   const [groupFilter, setGroupFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [lastExport, setLastExport] = useState<{ filename: string; url: string; detail: string } | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [exportingZip, setExportingZip] = useState(false);
+  const prevUrlRef = useRef<string | null>(null);
   const liveFormulas = useMemo(() => buildLiveFormulas(state, sim), [state, sim]);
   const mb = sim.massBudget;
+
+  const registerExportUrl = (filename: string, url: string, detail: string) => {
+    if (prevUrlRef.current && prevUrlRef.current !== url) {
+      URL.revokeObjectURL(prevUrlRef.current);
+    }
+    prevUrlRef.current = url;
+    setLastExport({ filename, url, detail });
+    setExportError(null);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (prevUrlRef.current) {
+        URL.revokeObjectURL(prevUrlRef.current);
+        prevUrlRef.current = null;
+      }
+    };
+  }, []);
 
   const counts = useMemo(() => {
     return {
@@ -50,7 +128,8 @@ export const RequirementsSpecView: React.FC = () => {
       if (groupFilter !== 'ALL' && item.req.group !== groupFilter) return false;
       if (statusFilter !== 'ALL' && item.liveStatus !== statusFilter) return false;
       if (q) {
-        const hay = `${item.req.id} ${item.req.subsystem} ${item.req.text} ${item.req.acceptance} ${item.req.closure.join(' ')}`.toLowerCase();
+        const rationale = REQUIREMENT_MINI_ABSTRACTS[item.req.id] ?? '';
+        const hay = `${item.req.id} ${item.req.subsystem} ${item.req.text} ${rationale} ${item.req.acceptance} ${item.req.closure.join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -73,7 +152,18 @@ export const RequirementsSpecView: React.FC = () => {
   };
 
   const downloadCsv = () => {
-    const header = ['ID', 'Group', 'Subsystem', 'Applies', 'Live Status', 'Measured Value', 'Threshold', 'Verification', 'Text'];
+    const header = [
+      'ID',
+      'Group',
+      'Subsystem',
+      'Applies',
+      'Live Status',
+      'Measured Value',
+      'Threshold',
+      'Verification',
+      'Text',
+      'Mini-Abstract / Rationale',
+    ];
     const rows = syncedRequirements.map((r) =>
       [
         r.req.id,
@@ -85,25 +175,66 @@ export const RequirementsSpecView: React.FC = () => {
         r.liveThresholdValue ?? '',
         r.req.verification,
         r.req.text,
+        REQUIREMENT_MINI_ABSTRACTS[r.req.id] ?? '',
       ]
         .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
         .join(',')
     );
     const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `FREYA-SRS-Config-${state.configKey}-Compliance.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const handle = triggerBlobDownload(blob, `FREYA-SRS-Config-${state.configKey}-Compliance.csv`);
+    registerExportUrl(
+      handle.filename,
+      handle.url,
+      `${syncedRequirements.length} requirements · ${(handle.sizeBytes / 1024).toFixed(1)} KB CSV`
+    );
   };
 
-  const sourcesList = Array.isArray(simulationSources)
-    ? simulationSources
-    : Object.values(simulationSources as Record<string, string[]>);
+  const handleDownloadSrsPdf = () => {
+    try {
+      setExportError(null);
+      const res = exportSrsToPdf(state, sim, syncedRequirements);
+      registerExportUrl(
+        res.filename,
+        res.url,
+        `${res.pageCount}-page SRS PDF · ${(res.sizeBytes / 1024).toFixed(1)} KB`
+      );
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : 'Failed to generate SRS PDF.');
+    }
+  };
+
+  const handleDownloadFullLabZip = async () => {
+    if (exportingZip) return;
+    setExportingZip(true);
+    setExportError(null);
+    try {
+      const res = await exportEntireFreyaLabZip(state, sim, syncedRequirements);
+      const sizeStr =
+        res.sizeBytes >= 1024 * 1024
+          ? `${(res.sizeBytes / (1024 * 1024)).toFixed(2)} MB`
+          : `${Math.max(1, Math.round(res.sizeBytes / 1024))} KB`;
+      registerExportUrl(
+        res.filename,
+        res.url,
+        `${res.fileCount} files · ${sizeStr} (Full Lab + ${res.scadFileCount} .scad + ${res.stlPartCount}-part .stl + CAD & SRS PDFs)`
+      );
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : 'Failed to package Lab + SRS .zip archive.');
+    } finally {
+      setExportingZip(false);
+    }
+  };
+
+  const baseSources = Array.isArray(simulationSources)
+    ? (simulationSources as [string, string, string][])
+    : (Object.values(simulationSources as Record<string, string[]>) as [string, string, string][]);
+  const sourcesList: [string, string, string][] = [...baseSources, ...ADDITIONAL_TECHNICAL_SOURCES];
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 pb-12">
+      {/* Provisional Concept Caution Banner at Very Top of Requirements Document */}
+      <ProvisionalCautionBanner />
+
       {/* Formal Document Control Header Block */}
       <div className="bg-white border border-slate-300 rounded-lg overflow-hidden shadow-xs">
         <div className="bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-4">
@@ -115,7 +246,25 @@ export const RequirementsSpecView: React.FC = () => {
               FREYA Mars Mission &amp; Multi-Probe Delivery System Specification
             </h1>
           </div>
-          <div className="flex items-center gap-2 no-print">
+          <div className="flex flex-wrap items-center gap-2 no-print">
+            <button
+              type="button"
+              onClick={handleDownloadFullLabZip}
+              disabled={exportingZip}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white rounded transition-colors disabled:opacity-60"
+              title="Download entire FREYA Engineering Lab + complete Requirements Specification as one .zip archive"
+            >
+              {exportingZip ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileArchive className="w-3.5 h-3.5" />}
+              {exportingZip ? 'Zipping…' : 'Download Lab + SRS (.zip)'}
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadSrsPdf}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-sky-600 hover:bg-sky-500 text-white rounded transition-colors"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Download SRS (.pdf)
+            </button>
             <button
               type="button"
               onClick={downloadCsv}
@@ -127,19 +276,43 @@ export const RequirementsSpecView: React.FC = () => {
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-sky-600 hover:bg-sky-500 text-white rounded transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 rounded transition-colors"
             >
               <Printer className="w-3.5 h-3.5" />
-              Print / PDF SRS
+              Print View
             </button>
           </div>
         </div>
+
+        {/* Direct Download Confirmation / Error Bar */}
+        {lastExport && (
+          <div className="no-print bg-emerald-50 border-b border-emerald-200 px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 text-emerald-900">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span className="font-mono font-semibold">{lastExport.filename}</span>
+              <span className="text-emerald-700">({lastExport.detail})</span>
+            </div>
+            <a
+              href={lastExport.url}
+              download={lastExport.filename}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-mono text-[11px] font-semibold"
+            >
+              <Download className="w-3 h-3" />
+              Save File Directly
+            </a>
+          </div>
+        )}
+        {exportError && (
+          <div className="no-print bg-rose-50 border-b border-rose-200 px-6 py-2 text-xs text-rose-800 font-mono">
+            Export error: {exportError}
+          </div>
+        )}
 
         {/* Formal Aerospace Document Control Table */}
         <div className="grid grid-cols-2 sm:grid-cols-4 border-b border-slate-200 text-xs font-mono">
           <div className="p-3 border-r border-b sm:border-b-0 border-slate-200">
             <div className="text-[10px] text-slate-500 uppercase">Document Number</div>
-            <div className="font-semibold text-slate-900 mt-0.5">FREYA-SRS-FDS001-R10</div>
+            <div className="font-semibold text-slate-900 mt-0.5">FREYA-SRS-FDS001-R12</div>
           </div>
           <div className="p-3 sm:border-r border-b sm:border-b-0 border-slate-200">
             <div className="text-[10px] text-slate-500 uppercase">Governing Source</div>
@@ -170,20 +343,45 @@ export const RequirementsSpecView: React.FC = () => {
             Active Orbit {state.mission.orbitKm} km · Wet {state.mission.wetKg} kg · TPS {(state.flight.tpsThicknessM * 1000).toFixed(0)} mm
           </span>
         </div>
+        <div className="px-6 py-3 border-t border-slate-200 bg-white">
+          <MiniAbstract label="Document Control Abstract" text={SRS_SECTION_ABSTRACTS.docControl} />
+        </div>
       </div>
 
       {/* Section 1.0: Scope, Abstract & Live Configuration Baseline */}
-      <section className="bg-white border border-slate-200 rounded-lg p-6 space-y-4 print-break-inside-avoid">
+      <section className="bg-white border border-slate-200 rounded-lg p-6 space-y-5 print-break-inside-avoid">
         <div className="border-b border-slate-200 pb-2">
           <h2 className="text-base font-bold text-slate-900 uppercase tracking-wide font-mono">
             1.0 Scope, Mission Abstract &amp; Live Simulation Synchronization
           </h2>
         </div>
-        <p className="text-sm text-slate-700 leading-relaxed">{SPEC_DOCUMENT.abstract}</p>
-        <p className="text-xs text-slate-600 leading-relaxed">{SPEC_DOCUMENT.scope}</p>
+        <MiniAbstract label="Section 1.0 Abstract" text={SRS_SECTION_ABSTRACTS.sec1} />
 
-        {/* Live State Snapshot Table */}
-        <div className="overflow-x-auto border border-slate-200 rounded">
+        {/* Sub-paragraph 1.1 */}
+        <div className="space-y-2">
+          <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide font-mono">
+            1.1 Mission Abstract
+          </h3>
+          <MiniAbstract label="Paragraph 1.1 Abstract" text={SRS_SECTION_ABSTRACTS.sec1_1} />
+          <p className="text-sm text-slate-700 leading-relaxed">{SPEC_DOCUMENT.abstract}</p>
+        </div>
+
+        {/* Sub-paragraph 1.2 */}
+        <div className="space-y-2 pt-3 border-t border-slate-100">
+          <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide font-mono">
+            1.2 Specification Scope &amp; Applicability
+          </h3>
+          <MiniAbstract label="Paragraph 1.2 Abstract" text={SRS_SECTION_ABSTRACTS.sec1_2} />
+          <p className="text-xs text-slate-600 leading-relaxed">{SPEC_DOCUMENT.scope}</p>
+        </div>
+
+        {/* Sub-paragraph 1.3: Live State Snapshot Table */}
+        <div className="space-y-2 pt-3 border-t border-slate-100">
+          <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide font-mono">
+            1.3 Live Simulation Baseline Snapshot
+          </h3>
+          <MiniAbstract label="Paragraph 1.3 Abstract" text={SRS_SECTION_ABSTRACTS.sec1_3} />
+          <div className="overflow-x-auto border border-slate-200 rounded">
           <table className="w-full text-xs text-left font-mono tabular-nums">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
               <tr>
@@ -232,6 +430,8 @@ export const RequirementsSpecView: React.FC = () => {
               </tr>
             </tbody>
           </table>
+          </div>
+          <SrsMissionSequenceDiagram state={state} sim={sim} />
         </div>
       </section>
 
@@ -242,11 +442,22 @@ export const RequirementsSpecView: React.FC = () => {
             2.0 System Architecture &amp; Physical Element Definitions
           </h2>
         </div>
+        <MiniAbstract label="Section 2.0 Abstract" text={SRS_SECTION_ABSTRACTS.sec2} />
+        <SrsSystemArchitectureDiagram state={state} sim={sim} />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {SPEC_DOCUMENT.elements.map((el) => (
-            <div key={el.name} className="border border-slate-200 rounded p-4 bg-slate-50/40">
-              <h3 className="text-sm font-semibold text-slate-900">{el.name}</h3>
-              <p className="text-xs text-slate-700 mt-1.5 leading-relaxed">{el.description}</p>
+          {SPEC_DOCUMENT.elements.map((el, elIdx) => (
+            <div key={el.name} className="border border-slate-200 rounded p-4 bg-slate-50/40 space-y-2">
+              <h3 className="text-sm font-semibold text-slate-900 font-mono">
+                2.{elIdx + 1} {el.name}
+              </h3>
+              {SRS_SECTION_ABSTRACTS.sec2_elements[el.name] && (
+                <MiniAbstract
+                  label={`Paragraph 2.${elIdx + 1} Abstract`}
+                  text={SRS_SECTION_ABSTRACTS.sec2_elements[el.name]}
+                  compact
+                />
+              )}
+              <p className="text-xs text-slate-700 leading-relaxed">{el.description}</p>
             </div>
           ))}
         </div>
@@ -261,6 +472,7 @@ export const RequirementsSpecView: React.FC = () => {
               {state.configKey === 'A' ? 'freya-aeroshell.scad' : 'freya-configuration-b.scad'} &amp; freya-probe.scad
             </span>
           </div>
+          <MiniAbstract label="Paragraph 2.5 Abstract" text={SRS_SECTION_ABSTRACTS.sec2_5} />
           <div className="overflow-x-auto border border-slate-200 rounded">
             <table className="w-full text-[11px] text-left font-mono tabular-nums">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
@@ -303,8 +515,10 @@ export const RequirementsSpecView: React.FC = () => {
               Reallocated {mb.reallocatedTotalWithMgaKg.toFixed(3)} kg vs {mb.targetTotalWetKg.toFixed(3)} kg Target ({mb.totalSavingsVsTargetKg >= 0 ? '−' : '+'}{Math.abs(mb.totalSavingsVsTargetPct).toFixed(1)}%)
             </span>
           </div>
+          <MiniAbstract label="Paragraph 2.6 Abstract" text={SRS_SECTION_ABSTRACTS.sec2_6} />
+          <SrsMassReallocationChart state={state} sim={sim} />
           <p className="text-xs text-slate-600 leading-relaxed">
-            Bottom-up minimum-mass reallocation incorporating bare FR-4 PWBs, triangular 3-square space-frame REM, 180°-opposed micro-COPVs, wide 70 mm pancake parachute mortar, rabbit-ear piano-wire antennas, and per-LoC digital scintillator counters with machined Ti-6Al-4V SiPM clamps closes at <strong>{mb.reallocatedTotalWithMgaKg.toFixed(3)} kg</strong> (+20% MGA across all subsystems) versus the <strong>{mb.targetTotalWetKg.toFixed(3)} kg</strong> SRS Target Allocation—saving <strong>{mb.totalSavingsVsTargetKg.toFixed(3)} kg (−{mb.totalSavingsVsTargetPct.toFixed(1)}%)</strong> at the vehicle level and reducing each Science Probe from <strong>{mb.targetProbeKg.toFixed(3)} kg</strong> target to <strong>{mb.probeSumAllocatedKg.toFixed(3)} kg</strong> (−{mb.probeSavingsVsTargetPct.toFixed(1)}%). Cold-gas N₂ is right-sized to {(mb.n2TotalRequiredKg * 1000).toFixed(2)} g ({mb.n2TankRequiredLitres.toFixed(4)} L @ {state.flight.tankBar} bar, −{mb.n2SavingsVsLegacyPct.toFixed(1)}% vs legacy 100 g).
+            Bottom-up minimum-mass reallocation incorporating the smooth-OML 2-piece ultra-thin stainless steel clamshell ({sim.scadDerived.clamshellWallMm.toFixed(2)} mm 301-FH SS with strictly inward 12 top + 12 bottom bent flange tabs, paired long inward internal vertical seam flanges fastened with 16× internal M3 screws, and 12 vertical longitudinal internal stiffener ribs running bottom-to-top to avoid aerodynamic interference), the flush-OML 3D-printed carbon-fiber top cover mating ring (<strong>MAS-RNG</strong>: Ø{(sim.scadDerived.matingRingInnerRadiusMm * 2).toFixed(0)} mm central extraction hole clearing carrier and mortar together, flush Ø{(sim.scadDerived.matingRingOuterRadiusMm * 2).toFixed(0)} mm OML, {sim.scadDerived.matingRingScrewCount}× M3 screw holes, {(sim.scadDerived.matingRingCbeKg * 1000).toFixed(0)} g CBE), the Carrier-OD Integrated-Top 3D-CF Pancake Mortar (<strong>MAS-CHT</strong>: barrel OD Ø{sim.scadDerived.mortarOuterDiameterMm} mm == carrier OD so it ejects through the top ring WITH the carrier, small top-side flange Ø{sim.scadDerived.mortarFlangeOuterDiameterMm} mm resting on top of the ring, and 3× female latch fittings on top mating to the 3× male REM release mechanisms), the structurally adhesive-glued (RTV-560/EA-9394) monolithic 1-piece 3D-CF filament honeycomb space-frame avionics &amp; heat-shield support deck (seating the carrier base {sim.scadDerived.carrierHeatShieldGapMm.toFixed(0)} mm ≤ 35 mm above the inner heat shield to lower reentry CG to {state.entryDesign.cgD.toFixed(3)}D), and a 100% 3D-printed carbon-fiber cutout interior—closes at <strong>{mb.reallocatedTotalWithMgaKg.toFixed(3)} kg</strong> (+20% MGA across all subsystems) versus the <strong>{mb.targetTotalWetKg.toFixed(3)} kg</strong> SRS Target Allocation—saving <strong>{mb.totalSavingsVsTargetKg.toFixed(3)} kg (−{mb.totalSavingsVsTargetPct.toFixed(1)}%)</strong> at the vehicle level and reducing each Science Probe from <strong>{mb.targetProbeKg.toFixed(3)} kg</strong> target to <strong>{mb.probeSumAllocatedKg.toFixed(3)} kg</strong> (−{mb.probeSavingsVsTargetPct.toFixed(1)}%). Cold-gas N₂ is right-sized to {(mb.n2TotalRequiredKg * 1000).toFixed(2)} g ({mb.n2TankRequiredLitres.toFixed(4)} L @ {state.flight.tankBar} bar, −{mb.n2SavingsVsLegacyPct.toFixed(1)}% vs legacy 100 g).
           </p>
           <div className="overflow-x-auto border border-slate-200 rounded">
             <table className="w-full text-[11px] text-left font-mono tabular-nums">
@@ -361,6 +575,7 @@ export const RequirementsSpecView: React.FC = () => {
             3.0 Applicable Mars Heritage Benchmarks &amp; Non-Heritage Cautions
           </h2>
         </div>
+        <MiniAbstract label="Section 3.0 Abstract" text={SRS_SECTION_ABSTRACTS.sec3} />
         <div className="overflow-x-auto border border-slate-200 rounded">
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-50 border-b border-slate-200 font-mono text-slate-600">
@@ -393,18 +608,20 @@ export const RequirementsSpecView: React.FC = () => {
         </div>
       </section>
 
-      {/* Section 4.0: Full 143-Requirement Synchronized Register */}
+      {/* Section 4.0: Full Synchronized Requirements Register */}
       <section className="bg-white border border-slate-200 rounded-lg p-6 space-y-5">
+        <ProvisionalCautionBanner />
         <div className="border-b border-slate-200 pb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-slate-900 uppercase tracking-wide font-mono">
               4.0 Functional, Performance &amp; Interface Requirements Register ({filtered.length} of {counts.total})
             </h2>
             <p className="text-xs text-slate-600 mt-0.5">
-              Click any requirement row to inspect acceptance criteria, assumed design solution, heritage citations, and remaining verification evidence.
+              Every requirement ID includes a 1-paragraph rationale mini-abstract below its statement. Click any row to inspect acceptance criteria, assumed design solution, heritage citations, and remaining verification evidence.
             </p>
           </div>
         </div>
+        <MiniAbstract label="Section 4.0 Abstract" text={SRS_SECTION_ABSTRACTS.sec4} />
 
         {/* Search & Filter Controls */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 no-print">
@@ -452,16 +669,27 @@ export const RequirementsSpecView: React.FC = () => {
         {/* Grouped Requirements Tables */}
         <div className="space-y-6">
           {groupedSections.map(([groupName, items], gIdx) => (
-            <div key={groupName} className="space-y-2">
+            <div key={groupName} className="space-y-2.5">
               <h3 className="text-sm font-bold text-slate-900 font-mono border-b border-slate-200 pb-1.5">
                 4.{gIdx + 1} {groupName} ({items.length})
               </h3>
+              {SRS_SECTION_ABSTRACTS.sec4_groups[groupName] && (
+                <MiniAbstract
+                  label={`Section 4.${gIdx + 1} Abstract`}
+                  text={SRS_SECTION_ABSTRACTS.sec4_groups[groupName]}
+                />
+              )}
+              {groupName === 'High-level probe requirements' && <SrsProbeSubsurfaceDiagram state={state} sim={sim} />}
+              {groupName === 'Reentry module' && <SrsRemTrussAndGasDiagram state={state} sim={sim} />}
+              {groupName === 'Capsule' && <SrsEntryThermalAndChuteChart state={state} sim={sim} />}
+              {groupName === 'System assurance' && <SrsRfLinkAndEnergyChart state={state} sim={sim} />}
+              {groupName === 'Science payload' && <SrsScienceAssayAndSterilityDiagram state={state} sim={sim} />}
               <div className="border border-slate-200 rounded overflow-hidden">
                 <table className="w-full text-xs text-left">
                   <thead className="bg-slate-50 border-b border-slate-200 font-mono text-slate-600">
                     <tr>
                       <th className="px-3 py-2 w-36">Req ID</th>
-                      <th className="px-3 py-2">Requirement Statement</th>
+                      <th className="px-3 py-2">Requirement Statement, Rationale Mini-Abstract &amp; Visual Aid</th>
                       <th className="px-3 py-2 w-44">Verification</th>
                       <th className="px-3 py-2 w-52">Live Sync Status &amp; Metric</th>
                     </tr>
@@ -470,6 +698,7 @@ export const RequirementsSpecView: React.FC = () => {
                     {items.map((item) => {
                       const isExpanded = Boolean(expandedIds[item.req.id]);
                       const badge = STATUS_BADGE[item.liveStatus];
+                      const rationale = REQUIREMENT_MINI_ABSTRACTS[item.req.id];
                       return (
                         <React.Fragment key={item.req.id}>
                           <tr
@@ -485,7 +714,11 @@ export const RequirementsSpecView: React.FC = () => {
                             </td>
                             <td className="px-3 py-2.5 text-slate-800 leading-relaxed">
                               <div className="text-[11px] font-mono text-slate-500 mb-0.5">{item.req.subsystem}</div>
-                              {item.req.text}
+                              <div>{item.req.text}</div>
+                              {rationale && (
+                                <MiniAbstract label={`Why ${item.req.id}`} text={rationale} compact />
+                              )}
+                              <RequirementInlineDiagram reqId={item.req.id} state={state} sim={sim} />
                             </td>
                             <td className="px-3 py-2.5 font-mono text-[11px] text-slate-600">
                               {item.req.verification}
@@ -556,6 +789,7 @@ export const RequirementsSpecView: React.FC = () => {
             5.0 Open Closure &amp; TBD Register ({SPEC_DOCUMENT.closures.length} Items)
           </h2>
         </div>
+        <MiniAbstract label="Section 5.0 Abstract" text={SRS_SECTION_ABSTRACTS.sec5} />
         <div className="overflow-x-auto border border-slate-200 rounded">
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-50 border-b border-slate-200 font-mono text-slate-600">
@@ -584,37 +818,46 @@ export const RequirementsSpecView: React.FC = () => {
       </section>
 
       {/* Section 6.0: Baseline Conflicts & Engineering Dispositions */}
-      <section className="bg-white border border-slate-200 rounded-lg p-6 space-y-4 print-break-inside-avoid">
+      <section className="bg-white border border-slate-200 rounded-lg p-6 space-y-5 print-break-inside-avoid">
         <div className="border-b border-slate-200 pb-2">
           <h2 className="text-base font-bold text-slate-900 uppercase tracking-wide font-mono">
             6.0 Baseline Conflicts, Dispositions &amp; Primary Technical References
           </h2>
         </div>
-        <div className="overflow-x-auto border border-slate-200 rounded">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-slate-50 border-b border-slate-200 font-mono text-slate-600">
-              <tr>
-                <th className="px-3 py-2 w-36">Topic</th>
-                <th className="px-3 py-2">Engineering Disposition</th>
-                <th className="px-3 py-2 w-36">Reference</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {SPEC_DOCUMENT.conflicts.map((cf) => (
-                <tr key={cf.topic}>
-                  <td className="px-3 py-2 font-semibold text-slate-900">{cf.topic}</td>
-                  <td className="px-3 py-2 text-slate-700">{cf.disposition}</td>
-                  <td className="px-3 py-2 font-mono text-sky-700">{cf.reference}</td>
+        <MiniAbstract label="Section 6.0 Abstract" text={SRS_SECTION_ABSTRACTS.sec6} />
+
+        <div className="space-y-2.5">
+          <h3 className="text-xs font-mono font-bold uppercase text-slate-900">
+            6.1 Baseline Conflicts &amp; Engineering Dispositions
+          </h3>
+          <MiniAbstract label="Paragraph 6.1 Abstract" text={SRS_SECTION_ABSTRACTS.sec6_1} />
+          <div className="overflow-x-auto border border-slate-200 rounded">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-slate-50 border-b border-slate-200 font-mono text-slate-600">
+                <tr>
+                  <th className="px-3 py-2 w-36">Topic</th>
+                  <th className="px-3 py-2">Engineering Disposition</th>
+                  <th className="px-3 py-2 w-36">Reference</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {SPEC_DOCUMENT.conflicts.map((cf) => (
+                  <tr key={cf.topic}>
+                    <td className="px-3 py-2 font-semibold text-slate-900">{cf.topic}</td>
+                    <td className="px-3 py-2 text-slate-700">{cf.disposition}</td>
+                    <td className="px-3 py-2 font-mono text-sky-700">{cf.reference}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
 
-        <div className="pt-3">
-          <h3 className="text-xs font-mono font-semibold uppercase text-slate-600 mb-2">
-            Primary Technical Citations ({sourcesList.length})
+        <div className="pt-3 border-t border-slate-100 space-y-2.5">
+          <h3 className="text-xs font-mono font-bold uppercase text-slate-900">
+            6.2 Primary Technical Citations ({sourcesList.length})
           </h3>
+          <MiniAbstract label="Paragraph 6.2 Abstract" text={SRS_SECTION_ABSTRACTS.sec6_2} />
           <ol className="space-y-1.5 text-xs text-slate-700 list-decimal list-inside">
             {sourcesList.map(([id, citation, url]) => (
               <li key={id}>
@@ -637,45 +880,58 @@ export const RequirementsSpecView: React.FC = () => {
             Appendix A: Authoritative Physical Constants &amp; Governing Equations (Live Synced)
           </h2>
         </div>
+        <MiniAbstract label="Appendix A Abstract" text={SRS_SECTION_ABSTRACTS.appA} />
 
-        <div className="overflow-x-auto border border-slate-200 rounded">
-          <table className="w-full text-[11px] text-left">
-            <thead className="bg-slate-50 border-b border-slate-200 font-mono text-slate-600">
-              <tr>
-                <th className="px-2.5 py-1.5">Symbol</th>
-                <th className="px-2.5 py-1.5">Constant</th>
-                <th className="px-2.5 py-1.5">Value &amp; Units</th>
-                <th className="px-2.5 py-1.5">Source</th>
-                <th className="px-2.5 py-1.5">Engineering Role</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {PHYSICAL_CONSTANTS.map((c) => (
-                <tr key={c.symbol}>
-                  <td className="px-2.5 py-1.5 font-mono font-semibold text-sky-900 whitespace-nowrap">{c.symbol}</td>
-                  <td className="px-2.5 py-1.5 font-medium text-slate-900">{c.name}</td>
-                  <td className="px-2.5 py-1.5 font-mono tabular-nums whitespace-nowrap">{c.value} {c.units}</td>
-                  <td className="px-2.5 py-1.5 text-slate-600">{c.source}</td>
-                  <td className="px-2.5 py-1.5 text-slate-700">{c.explanation}</td>
+        <div className="space-y-2.5">
+          <h3 className="text-xs font-mono font-bold uppercase text-slate-900">
+            A.1 Authoritative Physical Constants
+          </h3>
+          <MiniAbstract label="Paragraph A.1 Abstract" text={SRS_SECTION_ABSTRACTS.appA_1} />
+          <div className="overflow-x-auto border border-slate-200 rounded">
+            <table className="w-full text-[11px] text-left">
+              <thead className="bg-slate-50 border-b border-slate-200 font-mono text-slate-600">
+                <tr>
+                  <th className="px-2.5 py-1.5">Symbol</th>
+                  <th className="px-2.5 py-1.5">Constant</th>
+                  <th className="px-2.5 py-1.5">Value &amp; Units</th>
+                  <th className="px-2.5 py-1.5">Source</th>
+                  <th className="px-2.5 py-1.5">Engineering Role</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {PHYSICAL_CONSTANTS.map((c) => (
+                  <tr key={c.symbol}>
+                    <td className="px-2.5 py-1.5 font-mono font-semibold text-sky-900 whitespace-nowrap">{c.symbol}</td>
+                    <td className="px-2.5 py-1.5 font-medium text-slate-900">{c.name}</td>
+                    <td className="px-2.5 py-1.5 font-mono tabular-nums whitespace-nowrap">{c.value} {c.units}</td>
+                    <td className="px-2.5 py-1.5 text-slate-600">{c.source}</td>
+                    <td className="px-2.5 py-1.5 text-slate-700">{c.explanation}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {liveFormulas.map((eq) => (
-            <div key={eq.id} className="border border-slate-200 rounded p-3 space-y-1.5 text-xs print-break-inside-avoid">
-              <div className="flex items-baseline justify-between gap-2 font-mono">
-                <span className="font-semibold text-slate-900">{eq.id} · {eq.title}</span>
-                <span className="text-[10px] text-slate-500">{eq.requirementIds.join(', ')}</span>
+        <div className="pt-3 border-t border-slate-100 space-y-2.5">
+          <h3 className="text-xs font-mono font-bold uppercase text-slate-900">
+            A.2 Live Governing Equations
+          </h3>
+          <MiniAbstract label="Paragraph A.2 Abstract" text={SRS_SECTION_ABSTRACTS.appA_2} />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {liveFormulas.map((eq) => (
+              <div key={eq.id} className="border border-slate-200 rounded p-3 space-y-1.5 text-xs print-break-inside-avoid">
+                <div className="flex items-baseline justify-between gap-2 font-mono">
+                  <span className="font-semibold text-slate-900">{eq.id} · {eq.title}</span>
+                  <span className="text-[10px] text-slate-500">{eq.requirementIds.join(', ')}</span>
+                </div>
+                <div className="bg-slate-100 px-2.5 py-1.5 font-mono text-[11px] text-slate-900 rounded">{eq.symbolic}</div>
+                <div className="font-mono text-[11px] text-slate-600">{eq.substituted}</div>
+                <div className="font-mono text-[11px] font-semibold text-emerald-800">{eq.liveResult}</div>
+                <p className="text-[11px] text-slate-600 leading-relaxed">{eq.explanation}</p>
               </div>
-              <div className="bg-slate-100 px-2.5 py-1.5 font-mono text-[11px] text-slate-900 rounded">{eq.symbolic}</div>
-              <div className="font-mono text-[11px] text-slate-600">{eq.substituted}</div>
-              <div className="font-mono text-[11px] font-semibold text-emerald-800">{eq.liveResult}</div>
-              <p className="text-[11px] text-slate-600 leading-relaxed">{eq.explanation}</p>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </section>
     </div>

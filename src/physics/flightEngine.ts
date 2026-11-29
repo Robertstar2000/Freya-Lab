@@ -19,6 +19,7 @@ import type {
   SoilCaseId,
   SoilParams,
   TargetCandidate,
+  TelemetryEdacInfo,
   TelemetryFrame,
   ThermalSoakResult,
   TimelinePhaseWindow,
@@ -44,12 +45,12 @@ export const TIMELINE_PHASES: TimelinePhaseWindow[] = [
   {
     id: 'rideshare',
     index: 0,
-    title: '01 · Host Rideshare & Separation',
-    shortTitle: '01 Rideshare',
-    heritageRef: 'Viking / Pathfinder cruise separation',
-    summary: 'Host second stage delivers FREYA to Mars parking orbit; cold-gas jets translate capsule 20 m clear before attitude maneuvers.',
+    title: '01 · Host Stage 2 & Cold-Gas Separation',
+    shortTitle: '01 Stage 2 Sep',
+    heritageRef: 'Host Launch Vehicle Stage 2 (fairing jettisoned) + N₂ separation',
+    summary: 'FREYA arrives in Mars parking orbit mated to the exposed host second stage (outer payload fairing already jettisoned during Earth ascent); clamp-band opens and N₂ cold-gas jets separate FREYA 20 m clear.',
     startNorm: 0.0,
-    endNorm: 0.1,
+    endNorm: 0.14,
   },
   {
     id: 'orient',
@@ -58,8 +59,8 @@ export const TIMELINE_PHASES: TimelinePhaseWindow[] = [
     shortTitle: '02 Orient',
     heritageRef: 'Pathfinder optical/MEMS Sun + star attitude gating',
     summary: 'Optical/MEMS attitude estimation commands paired N₂ cold-gas jets to slew 90° to the retrograde burn attitude.',
-    startNorm: 0.1,
-    endNorm: 0.2,
+    startNorm: 0.14,
+    endNorm: 0.22,
   },
   {
     id: 'deorbit',
@@ -68,8 +69,8 @@ export const TIMELINE_PHASES: TimelinePhaseWindow[] = [
     shortTitle: '03 Deorbit',
     heritageRef: 'Mars orbit de-boost + expendable cruise stage jettison',
     summary: 'Deorbit engine lowers periapsis into the entry corridor; capsule slews 180° heat-shield forward and jettisons the expendable module before 125 km EI.',
-    startNorm: 0.2,
-    endNorm: 0.34,
+    startNorm: 0.22,
+    endNorm: 0.35,
   },
   {
     id: 'entry',
@@ -84,10 +85,10 @@ export const TIMELINE_PHASES: TimelinePhaseWindow[] = [
   {
     id: 'extraction',
     index: 4,
-    title: '05 · Top Cover & Carrier DGB Extraction',
+    title: '05 · Simultaneous Cover Eject & DGB Extraction',
     shortTitle: '05 Extraction',
     heritageRef: 'Pathfinder / MER / Phoenix supersonic DGB deployment',
-    summary: 'At the extraction gate, top cover clears, main DGB parachute inflates, extracts the probe carrier, and the spent aeroshell falls away.',
+    summary: 'At the extraction gate, the DGB parachute mortar fires simultaneously with top-cover ejection; the inflating canopy extracts the probe carrier and integrated mortar cleanly through the top ring as the spent aeroshell falls away.',
     startNorm: 0.5,
     endNorm: 0.62,
   },
@@ -127,7 +128,7 @@ export const TIMELINE_PHASES: TimelinePhaseWindow[] = [
     title: '09 · UHF Proximity Relay & Earth Return',
     shortTitle: '09 Return',
     heritageRef: 'MER / Phoenix / MSL 400 MHz Electra UHF via MRO / Odyssey',
-    summary: 'Probes & carrier transmit buffered science records and the 13-bit status word over 400 MHz UHF to Mars orbiters for DSN relay to Earth.',
+    summary: 'Probes & carrier transmit buffered science records and the SECDED + CRC-4 error-protected cumulative status frame over 400 MHz UHF to Mars orbiters for DSN relay to Earth.',
     startNorm: 0.93,
     endNorm: 1.0,
   },
@@ -255,7 +256,7 @@ export function createDefaultState(configKey: ConfigKey = 'A'): FreyaSimulationS
     },
     flight: flightDraft,
     entryDesign: {
-      cgD: 0.18,
+      cgD: 0.155,
       hypersonicNpD: 0.35,
       supersonicNpD: 0.31,
       transonicNpD: 0.27,
@@ -1538,6 +1539,14 @@ export function sampleTimelineFrame(
   }
 
   let capsuleStatus = 'Parking Orbit';
+  if (phase.id === 'rideshare') {
+    if (phaseProgress < 0.24) capsuleStatus = 'Mated to Host Stage 2 (Fairing Jettisoned)';
+    else if (phaseProgress < 0.34) capsuleStatus = 'PAF Clamp-Band Release';
+    else if (phaseProgress < 0.9) capsuleStatus = 'N₂ Cold-Gas Separation from Stage 2';
+    else capsuleStatus = 'Clear of Host Stage 2';
+  } else if (phase.id === 'orient') {
+    capsuleStatus = 'N₂ RCS 90° Retro Attitude Slew';
+  }
   let altM: number | null = state.mission.orbitKm * 1000;
   let speedMps: number | null = sim.burn.initialV;
   let mach: number | null = null;
@@ -1578,7 +1587,17 @@ export function sampleTimelineFrame(
       remainingTpsMm = eRow.minRemainingM * 1000;
     }
   } else if (physicalTimeSec >= t.descentStart) {
-    capsuleStatus = 'Aeroshell Discarded';
+    if (phase.id === 'extraction') {
+      if (phaseProgress < 0.14) {
+        capsuleStatus = 'Extraction Gate Armed (Cover Seated)';
+      } else if (phaseProgress < 0.34) {
+        capsuleStatus = 'Chute Mortar Fired & Top Cover Ejected';
+      } else {
+        capsuleStatus = 'Carrier Extracted · Aeroshell Discarded';
+      }
+    } else {
+      capsuleStatus = 'Aeroshell Discarded';
+    }
     altM = null;
     speedMps = null;
     loadG = null;
@@ -1648,7 +1667,7 @@ export function sampleTimelineFrame(
   });
 
   const jetsActive = {
-    separation: physicalTimeSec >= t.separationStart && physicalTimeSec <= t.separationStart + sim.gas.sepSec,
+    separation: phase.id === 'rideshare' && phaseProgress >= 0.32 && phaseProgress <= 0.9,
     retroSlew: physicalTimeSec >= t.alignStart && physicalTimeSec <= t.alignStart + sim.gas.slewSec,
     heatSlew: physicalTimeSec >= t.heatAlignStart && physicalTimeSec <= t.heatAlignEnd,
     decel: physicalTimeSec >= t.burnStart && physicalTimeSec <= t.burnEnd,
@@ -1661,19 +1680,21 @@ export function sampleTimelineFrame(
     sim.gas.heatSlewKg * ramp(t.heatAlignStart, sim.gas.heatSlewSec);
   const gasRemainingBar = sim.gas.pressureForMass(Math.max(0, sim.gas.initialKg - gasConsumedKg));
 
-  // 13-bit telemetry packet (9 bits for A, 13 bits for B)
+  // Cumulative status payload bits (9 bits for Config A, 13 bits for Config B)
   const bitCount = state.mission.count > 3 ? 13 : 9;
   const statusBits = Array(bitCount).fill(0);
-  if (u > 0.01) statusBits[0] = 1; // Bit 0: Health check
-  if (u > 0.05) statusBits[1] = 1; // Bit 1: Second-stage separation
-  if (u > 0.16) statusBits[2] = 1; // Bit 2: Retro burn attitude established
-  if (u > 0.28) statusBits[3] = 1; // Bit 3: Retrograde burn confirmed
+  if (u > 0.005) statusBits[0] = 1; // Bit 0: Health check (while mated on Host Stage 2)
+  if (phase.id !== 'rideshare' || phaseProgress > 0.55) statusBits[1] = 1; // Bit 1: Host Stage 2 cold-gas separation
+  if (u > 0.19) statusBits[2] = 1; // Bit 2: Retro burn attitude established
+  if (u > 0.29) statusBits[3] = 1; // Bit 3: Retrograde burn confirmed
   if (u > 0.54) statusBits[4] = 1; // Bit 4: Carrier extracted
   probes.forEach((p, idx) => {
     const bitIdx = idx < 3 ? 5 + idx : 6 + idx;
     if (p.status !== 'stowed' && bitIdx < bitCount) statusBits[bitIdx] = 1;
   });
   if (carrierStatus === 'landed') statusBits[8] = 1; // Bit 8: Carrier on surface
+
+  const telemetryEdac = encodeCumulativeTelemetryEdac(statusBits);
 
   return {
     normTime: u,
@@ -1694,12 +1715,167 @@ export function sampleTimelineFrame(
     gasConsumedKg,
     jetsActive,
     moduleAttached: physicalTimeSec < t.moduleDetached,
-    coverEjected: u >= 0.51,
+    coverEjected: phase.id === 'extraction' ? phaseProgress >= 0.14 : u > 0.62,
     carrierStatus,
     carrierAltM,
     carrierSpeedMps,
     carrierChuteOpen,
     probes,
     statusBits,
+    telemetryEdac,
+  };
+}
+
+/**
+ * Computes ITU-T G.704 CRC-4 (polynomial x^4 + x + 1, mask 0x3) over an arbitrary bit array.
+ */
+function computeCrc4(bits: number[]): number {
+  let crc = 0;
+  for (const bit of bits) {
+    const msb = (crc >> 3) & 1;
+    crc = ((crc << 1) & 0xf) | (bit & 1);
+    if (msb) crc ^= 0x3;
+  }
+  for (let i = 0; i < 4; i++) {
+    const msb = (crc >> 3) & 1;
+    crc = (crc << 1) & 0xf;
+    if (msb) crc ^= 0x3;
+  }
+  return crc & 0xf;
+}
+
+/**
+ * Encodes the cumulative mission-status word with Extended Hamming SECDED
+ * (Single-Error Correction, Double-Error Detection) + 4-bit CRC-4 burst detection.
+ * - Config A (9 payload bits): SECDED Hamming(14,9) [P1,P2,P4,P8,P_ov] + CRC-4 = 18-bit frame
+ * - Config B (13 payload bits): SECDED Hamming(19,13) [P1,P2,P4,P8,P16,P_ov] + CRC-4 = 23-bit frame
+ */
+export function encodeCumulativeTelemetryEdac(dataBits: number[]): TelemetryEdacInfo {
+  const k = dataBits.length;
+  let r = 0;
+  while ((1 << r) < k + r + 1) r++;
+  const nHamming = k + r;
+
+  // 1-indexed Hamming codeword array (positions 1..nHamming)
+  const cw = Array<number>(nHamming + 1).fill(0);
+  let dataIdx = 0;
+  for (let pos = 1; pos <= nHamming; pos++) {
+    if ((pos & (pos - 1)) !== 0) {
+      cw[pos] = dataBits[dataIdx++] ? 1 : 0;
+    }
+  }
+
+  // Compute even Hamming parity bits at powers of 2
+  const eccBits: { label: string; value: number; role: 'SEC' | 'DED' }[] = [];
+  for (let j = 0; j < r; j++) {
+    const pPos = 1 << j;
+    let parity = 0;
+    for (let pos = 1; pos <= nHamming; pos++) {
+      if (pos !== pPos && (pos & pPos) !== 0) parity ^= cw[pos];
+    }
+    cw[pPos] = parity;
+    eccBits.push({ label: `P${pPos}`, value: parity, role: 'SEC' });
+  }
+
+  // Overall even parity bit P_ov for Double-Error Detection (SECDED)
+  let pAll = 0;
+  for (let pos = 1; pos <= nHamming; pos++) pAll ^= cw[pos];
+  eccBits.push({ label: 'P_ov', value: pAll, role: 'DED' });
+
+  const secdedCodeword = [...cw.slice(1), pAll];
+  const crcVal = computeCrc4(secdedCodeword);
+  const crcBits = [3, 2, 1, 0].map((shift) => ({
+    label: `C${shift}`,
+    value: (crcVal >> shift) & 1,
+  }));
+
+  const fullFrameBits = [...secdedCodeword, ...crcBits.map((c) => c.value)];
+  let frameInt = 0;
+  for (const b of fullFrameBits) frameInt = (frameInt * 2) + (b & 1);
+  const hexDigits = Math.ceil(fullFrameBits.length / 4);
+  const frameHex = `0x${frameInt.toString(16).toUpperCase().padStart(hexDigits, '0')}`;
+
+  return {
+    scheme: `SECDED Hamming(${nHamming + 1},${k}) + CRC-4`,
+    dataBits: k,
+    eccBits,
+    crcBits,
+    secdedCodeword,
+    fullFrameBits,
+    totalFrameBits: fullFrameBits.length,
+    crcHex: `0x${crcVal.toString(16).toUpperCase()}`,
+    frameHex,
+    syndrome: 0,
+    overallParityError: false,
+    status: 'CLEAN',
+  };
+}
+
+/**
+ * Verifies a received SECDED + CRC-4 cumulative frame (optionally with simulated bit flips)
+ * and returns the exact Hamming syndrome, CRC check, and single-bit correction verdict.
+ */
+export function verifyCumulativeTelemetryEdac(
+  edac: TelemetryEdacInfo,
+  flippedIndices: number[]
+): {
+  syndrome: number;
+  overallParityError: boolean;
+  crcValid: boolean;
+  correctedBitPosition: number | null;
+  verdict: 'CLEAN' | 'SINGLE-BIT AUTO-CORRECTED' | 'DOUBLE/MULTI-BIT ERROR DETECTED';
+} {
+  const rx = [...edac.fullFrameBits];
+  for (const idx of flippedIndices) {
+    if (idx >= 0 && idx < rx.length) rx[idx] ^= 1;
+  }
+  const nSecded = edac.secdedCodeword.length;
+  const nHamming = nSecded - 1;
+  const rxSecded = rx.slice(0, nSecded);
+  const rxCrcBits = rx.slice(nSecded);
+  const rxCrcVal = (rxCrcBits[0] << 3) | (rxCrcBits[1] << 2) | (rxCrcBits[2] << 1) | rxCrcBits[3];
+
+  let syndrome = 0;
+  for (let bitPos = 1; bitPos <= nHamming; bitPos++) {
+    if (rxSecded[bitPos - 1]) syndrome ^= bitPos;
+  }
+  let pErr = 0;
+  for (const b of rxSecded) pErr ^= b;
+  const overallParityError = pErr === 1;
+
+  // Attempt single-bit SECDED correction when overall parity indicates an odd error
+  const correctedSecded = [...rxSecded];
+  let correctedBitPosition: number | null = null;
+  if (overallParityError) {
+    if (syndrome > 0 && syndrome <= nHamming) {
+      correctedSecded[syndrome - 1] ^= 1;
+      correctedBitPosition = syndrome;
+    } else if (syndrome === 0) {
+      correctedSecded[nSecded - 1] ^= 1;
+      correctedBitPosition = nSecded; // overall parity bit itself
+    }
+  }
+
+  const expectedCrc = computeCrc4(correctedSecded);
+  const crcValid = expectedCrc === rxCrcVal;
+
+  if (syndrome === 0 && !overallParityError && crcValid) {
+    return { syndrome, overallParityError, crcValid, correctedBitPosition: null, verdict: 'CLEAN' };
+  }
+  if (overallParityError && correctedBitPosition !== null && crcValid) {
+    return {
+      syndrome,
+      overallParityError,
+      crcValid,
+      correctedBitPosition,
+      verdict: 'SINGLE-BIT AUTO-CORRECTED',
+    };
+  }
+  return {
+    syndrome,
+    overallParityError,
+    crcValid,
+    correctedBitPosition: null,
+    verdict: 'DOUBLE/MULTI-BIT ERROR DETECTED',
   };
 }

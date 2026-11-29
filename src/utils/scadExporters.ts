@@ -1,7 +1,9 @@
+import { jsPDF } from 'jspdf';
 import type {
   FlightSimulationResult,
   FreyaSimulationState,
   ScadViewMode,
+  SyncedRequirementResult,
 } from '../types/freya';
 import {
   buildReentryGates,
@@ -10,7 +12,80 @@ import {
   renderScadBlueprintToCanvas,
   type BlueprintOverlayFlags,
 } from './scadBlueprintRenderer';
-import { ensureCotsImagesLoading } from './cotsPwbAssets';
+import { COTS_PWB_LIST, ensureCotsImagesLoading, getCachedCotsImages } from './cotsPwbAssets';
+
+export interface DownloadHandle {
+  filename: string;
+  url: string;
+  sizeBytes: number;
+}
+
+export interface PdfExportResult extends DownloadHandle {
+  pageCount: number;
+}
+
+/**
+ * Sanitize Unicode engineering notation into WinAnsi-safe ASCII for jsPDF built-in fonts.
+ */
+function pdfSafeText(input: string): string {
+  return input
+    .replace(/Ø/g, 'D')
+    .replace(/°/g, ' deg')
+    .replace(/×/g, 'x')
+    .replace(/₂/g, '2')
+    .replace(/₀/g, '0')
+    .replace(/₁/g, '1')
+    .replace(/²/g, '^2')
+    .replace(/³/g, '^3')
+    .replace(/⁴/g, '^4')
+    .replace(/→/g, '->')
+    .replace(/←/g, '<-')
+    .replace(/·/g, ' | ')
+    .replace(/…/g, '...')
+    .replace(/[—–−]/g, '-')
+    .replace(/≤/g, '<=')
+    .replace(/≥/g, '>=')
+    .replace(/±/g, '+/-')
+    .replace(/Δ/g, 'd')
+    .replace(/γ/g, 'gamma')
+    .replace(/β/g, 'beta')
+    .replace(/ρ/g, 'rho')
+    .replace(/σ/g, 'sigma')
+    .replace(/ε/g, 'eps')
+    .replace(/α/g, 'alpha')
+    .replace(/λ/g, 'lam')
+    .replace(/μ/g, 'mu')
+    .replace(/ω/g, 'w')
+    .replace(/Σ/g, 'Sum')
+    .replace(/√/g, 'sqrt')
+    .replace(/[’‘]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/✓/g, 'PASS')
+    .replace(/✕/g, 'FAIL')
+    .replace(/[^\x20-\x7E]/g, '');
+}
+
+/**
+ * Reliable browser & sandboxed-iframe Blob download trigger.
+ * Keeps the ObjectURL alive so the browser finishes streaming the download
+ * AND callers can display a persistent clickable <a download> fallback link.
+ */
+export function triggerBlobDownload(blob: Blob, filename: string): DownloadHandle {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener noreferrer';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  return {
+    filename,
+    url,
+    sizeBytes: blob.size,
+  };
+}
 
 interface Vec3 {
   x: number;
@@ -54,38 +129,48 @@ export interface MultiPartStlResult extends MultiPartStlSummary {
   filename: string;
   totalTriangles: number;
   plateFootprintMm: [number, number];
+  url?: string;
+  sizeBytes?: number;
 }
 
 const PDF_SHEETS: { mode: ScadViewMode; code: string; title: string }[] = [
-  { mode: 'section', code: 'SHEET 01/10', title: 'Capsule 3-View Section A-A (Tri-Truss REM & Bare-PWB)' },
-  { mode: 'exploded', code: 'SHEET 02/10', title: 'Capsule 3-View Exploded Axial Stack & 3D Iso' },
-  { mode: 'assembled', code: 'SHEET 03/10', title: 'Capsule 3-View Outer Mold Line (OML) Elevation' },
-  { mode: 'carrier', code: 'SHEET 04/10', title: 'Probe Carrier 3-View Plan, Section A-A & 3D Iso' },
-  { mode: 'probe', code: 'SHEET 05/10', title: 'Science Probe Rev C Section, Bare-PWB & Kinematics' },
-  { mode: 'reentry_module', code: 'SHEET 06/10', title: 'Reentry Module 3-View Tri-Truss Space Frame & 8-Jet RCS' },
-  { mode: 'carrier_release', code: 'SHEET 07/10', title: 'Carrier Release 3-View Detail A, Detail B & Plan C-C' },
-  { mode: 'probe_mech', code: 'SHEET 08/10', title: 'Science Probe 3-Panel Integral Mechanisms Detail' },
-  { mode: 'loc_chip', code: 'SHEET 09/10', title: 'Lab-on-Chip 30×12 mm Optical Cartridge (Appendix A)' },
-  { mode: 'reentry2d', code: 'SHEET 10/10', title: 'Orbital Reentry 2D End-to-End Mission Blueprint' },
+  { mode: 'section', code: 'SHEET 01/11', title: 'Capsule 3-View Section A-A (Tri-Truss REM & Bare-PWB)' },
+  { mode: 'exploded', code: 'SHEET 02/11', title: 'Capsule 3-View Exploded Axial Stack & 3D Iso' },
+  { mode: 'assembled', code: 'SHEET 03/11', title: 'Capsule 3-View Outer Mold Line (OML) Elevation' },
+  { mode: 'carrier', code: 'SHEET 04/11', title: 'Probe Carrier 3-View Plan, Section A-A & 3D Iso' },
+  { mode: 'probe', code: 'SHEET 05/11', title: 'Science Probe Rev C Section, Bare-PWB & Kinematics' },
+  { mode: 'reentry_module', code: 'SHEET 06/11', title: 'Reentry Module 3-View Tri-Truss Space Frame & 8-Jet RCS' },
+  { mode: 'carrier_release', code: 'SHEET 07/11', title: 'Carrier Release 3-View Detail A, Detail B & Plan C-C' },
+  { mode: 'mortar_cutaway', code: 'SHEET 08/11', title: 'Parachute Mortar Module Cutaway (DGB Canopy & Coiled Shrouds)' },
+  { mode: 'probe_mech', code: 'SHEET 09/11', title: 'Science Probe 3-Panel Integral Mechanisms Detail' },
+  { mode: 'loc_chip', code: 'SHEET 10/11', title: 'Lab-on-Chip 30×12 mm Optical Cartridge (Appendix A)' },
+  { mode: 'reentry2d', code: 'SHEET 11/11', title: 'Orbital Reentry 2D End-to-End Mission Blueprint' },
 ];
 
 // ============================================================================
-// 1. MULTI-PAGE ENGINEERING PDF GENERATOR (ALL 10 SCAD BLUEPRINTS + TABLES)
+// 1. MULTI-PAGE ENGINEERING PDF GENERATOR (ALL 11 SCAD BLUEPRINTS + TABLES)
 // ============================================================================
 
-export async function exportAllScadToPdf(
+export async function buildAllScadPdfBlob(
   state: FreyaSimulationState,
   sim: FlightSimulationResult,
   overlays: BlueprintOverlayFlags
-): Promise<string> {
-  await ensureCotsImagesLoading();
-  const { jsPDF } = await import('jspdf');
+): Promise<{ blob: Blob; filename: string; pageCount: number }> {
+  // Ensure all latest transparent PNG hardware images are decoded before rendering CAD PDF sheets
+  if (Object.keys(getCachedCotsImages()).length < COTS_PWB_LIST.length) {
+    await Promise.race([
+      ensureCotsImagesLoading(),
+      new Promise<void>((resolve) => setTimeout(resolve, 3000)),
+    ]);
+  }
+
   const { configKey, scad, mission: m, flight: f, entryDesign: ed } = state;
   const derived = sim.scadDerived;
   const live = computeLiveReentryMetrics(state, sim);
   const stlSummary = getMultiPartStlSummary(state, sim);
   const gates = buildReentryGates(state, sim);
   const passCount = derived.assertions.filter((a) => a.passed).length;
+  const totalPages = PDF_SHEETS.length + 2; // Page 1 Cover + 11 Blueprints + Page 13 Formulas
 
   const pdf = new jsPDF({
     orientation: 'landscape',
@@ -98,7 +183,7 @@ export async function exportAllScadToPdf(
   const pageH = 210;
 
   // --------------------------------------------------------------------------
-  // PAGE 1: COVER SHEET, MASTER DIMENSIONS TABLE & 12-ASSERTION VERIFICATION
+  // PAGE 1: COVER SHEET, MASTER DIMENSIONS TABLE & 15-ASSERTION VERIFICATION
   // --------------------------------------------------------------------------
   pdf.setFillColor(8, 16, 28);
   pdf.rect(0, 0, pageW, 24, 'F');
@@ -107,124 +192,136 @@ export async function exportAllScadToPdf(
 
   pdf.setTextColor(248, 250, 252);
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(13.5);
+  pdf.setFontSize(13.2);
   pdf.text(
-    `FREYA MARS MISSION — COMPLETE PARAMETRIC CAD BLUEPRINT PACKAGE (CONFIG ${configKey})`,
+    pdfSafeText(
+      `FREYA MARS MISSION - COMPLETE PARAMETRIC CAD BLUEPRINT PACKAGE (CONFIG ${configKey})`
+    ),
     8,
     10.5
   );
 
   pdf.setFont('courier', 'normal');
-  pdf.setFontSize(7.8);
+  pdf.setFontSize(7.6);
   pdf.setTextColor(148, 163, 184);
   pdf.text(
-    `SRS DOC: FREYA-SRS-FDS001-R10  |  WET MASS: ${m.wetKg.toFixed(3)} kg  |  ${m.count}x ${m.probeKg.toFixed(3)} kg PROBES  |  SCAD ASSERTIONS: ${passCount}/${derived.assertions.length} ${derived.allPassed ? 'PASS' : 'CHECK'}`,
+    pdfSafeText(
+      `SRS DOC: FREYA-SRS-FDS001-R12  |  WET MASS: ${m.wetKg.toFixed(3)} kg  |  ${m.count}x ${m.probeKg.toFixed(3)} kg PROBES  |  SCAD ASSERTIONS: ${passCount}/${derived.assertions.length} ${derived.allPassed ? 'PASS' : 'CHECK'}`
+    ),
     8,
     16.5
   );
   pdf.text(
-    `FULL AXIAL STACK (HEAT SHIELD APEX TO REENTRY BELL EXIT): ${stlSummary.totalStackHeightMm.toFixed(1)} mm  |  200 mm STL KIT SCALE: 1 : ${stlSummary.scaleRatioInv.toFixed(3)} (x${stlSummary.scaleFactor.toFixed(4)})`,
+    pdfSafeText(
+      `FULL AXIAL STACK (HEAT SHIELD APEX TO REENTRY BELL EXIT): ${stlSummary.totalStackHeightMm.toFixed(1)} mm  |  200 mm STL KIT SCALE: 1 : ${stlSummary.scaleRatioInv.toFixed(3)} (x${stlSummary.scaleFactor.toFixed(4)})`
+    ),
     8,
     21.2
   );
 
   // Left Column: Master Dimensional Schedule (1:1 mm & 200 mm STL Print Scale)
   const leftX = 8;
-  const leftW = 134;
-  let y = 31;
+  const leftW = 135;
+  let y = 29.5;
 
   pdf.setFillColor(15, 23, 42);
-  pdf.rect(leftX, y, leftW, 6.2, 'F');
+  pdf.rect(leftX, y, leftW, 5.8, 'F');
   pdf.setTextColor(248, 250, 252);
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(8.2);
-  pdf.text('MASTER DIMENSIONAL SCHEDULE (1:1 FULL SCALE & 200 mm STL PRINT SCALE)', leftX + 2.5, y + 4.2);
-  y += 6.2;
+  pdf.setFontSize(7.9);
+  pdf.text('MASTER DIMENSIONAL SCHEDULE (1:1 FLIGHT & 200 mm STL SCALE)', leftX + 2.5, y + 4.0);
+  y += 5.8;
 
   const sf = stlSummary.scaleFactor;
   const masterDims: [string, string, string][] = [
     ['Total Axial Stack (Shield Apex -> Bell Exit)', `${stlSummary.totalStackHeightMm.toFixed(1)} mm`, '200.00 mm'],
-    ['70° Sphere-Cone Capsule Diameter (D)', `${derived.diameterMm.toFixed(1)} mm`, `${(derived.diameterMm * sf).toFixed(2)} mm`],
-    ['Capsule Height (H = 0.75·D)', `${derived.capsuleHeightMm.toFixed(1)} mm`, `${(derived.capsuleHeightMm * sf).toFixed(2)} mm`],
+    ['70 deg Sphere-Cone Capsule Diameter (D)', `${derived.diameterMm.toFixed(1)} mm`, `${(derived.diameterMm * sf).toFixed(2)} mm`],
+    ['Capsule Height (H = 0.75 * D)', `${derived.capsuleHeightMm.toFixed(1)} mm`, `${(derived.capsuleHeightMm * sf).toFixed(2)} mm`],
     ['SLA-561V Heat Shield Axial Thickness', `${derived.tpsAxialThicknessMm.toFixed(1)} mm`, `${(derived.tpsAxialThicknessMm * sf).toFixed(2)} mm`],
-    ['Heat Shield Shoulder Z / Deck Z', `${derived.shoulderZMm.toFixed(1)} / ${derived.deckZMm.toFixed(1)} mm`, `${(derived.shoulderZMm * sf).toFixed(2)} / ${(derived.deckZMm * sf).toFixed(2)} mm`],
-    ['Aft Backshell Diameter / Cover Height', `Ø${(derived.aftRadiusMm * 2).toFixed(1)} × ${scad.coverHeightMm.toFixed(0)} mm`, `Ø${(derived.aftRadiusMm * 2 * sf).toFixed(2)} × ${(scad.coverHeightMm * sf).toFixed(2)} mm`],
-    ['CFRP Backshell Skin / Cover Wall', `${scad.backshellSkinMm.toFixed(1)} / ${scad.coverWallMm.toFixed(0)} mm`, `${(scad.backshellSkinMm * sf).toFixed(2)} / ${(scad.coverWallMm * sf).toFixed(2)} mm`],
-    ['Reentry Module Skirt Ø × H (+28 mm Bell)', `Ø${scad.reentryModuleDiameterMm.toFixed(0)} × ${scad.reentryModuleHeightMm.toFixed(0)} mm`, `Ø${(scad.reentryModuleDiameterMm * sf).toFixed(2)} × ${(scad.reentryModuleHeightMm * sf).toFixed(2)} mm`],
-    ['2× Right-Sized N₂ COPV Tank (Each)', `Ø${derived.n2TankOuterDiameterMm.toFixed(1)} × ${derived.n2TankLengthMm.toFixed(1)} mm`, `Ø${(derived.n2TankOuterDiameterMm * sf).toFixed(2)} × ${(derived.n2TankLengthMm * sf).toFixed(2)} mm`],
-    ['Probe Carrier Outer Ø × Pocket Depth', `Ø${(scad.carrierRadiusMm * 2).toFixed(0)} × ${scad.pocketDepthMm.toFixed(0)} mm`, `Ø${(scad.carrierRadiusMm * 2 * sf).toFixed(2)} × ${(scad.pocketDepthMm * sf).toFixed(2)} mm`],
-    ['Probe Pocket Pitch Ø / Pocket Bore Ø', `Ø${(scad.pocketPitchRadiusMm * 2).toFixed(0)} / Ø${scad.pocketDiameterMm.toFixed(0)} mm`, `Ø${(scad.pocketPitchRadiusMm * 2 * sf).toFixed(2)} / Ø${(scad.pocketDiameterMm * sf).toFixed(2)} mm`],
-    ['Wide Pancake DGB Parachute Mortar', `Ø${derived.mortarOuterDiameterMm.toFixed(0)} × ${derived.mortarHeightMm.toFixed(0)} mm (${derived.mortarVolumeL.toFixed(1)} L)`, `Ø${(derived.mortarOuterDiameterMm * sf).toFixed(2)} × ${(derived.mortarHeightMm * sf).toFixed(2)} mm`],
-    ['Central Bare-PWB Avionics Bay Ø', `Ø${(scad.centerChamberRadiusMm * 2).toFixed(0)} mm (freed full H)`, `Ø${(scad.centerChamberRadiusMm * 2 * sf).toFixed(2)} mm`],
-    ['Science Probe Total L (Upper / Lower)', `${derived.probeTotalLengthMm.toFixed(0)} mm (${scad.probeUpperLengthMm}/${scad.probeLowerLengthMm})`, `${(derived.probeTotalLengthMm * sf).toFixed(2)} mm`],
-    ['Probe Stepped Outer Ø (Upper / Lower)', `Ø${scad.probeUpperDiameterMm.toFixed(0)} / Ø${scad.probeLowerDiameterMm.toFixed(0)} mm`, `Ø${(scad.probeUpperDiameterMm * sf).toFixed(2)} / Ø${(scad.probeLowerDiameterMm * sf).toFixed(2)} mm`],
-    ['Ti-6Al-4V Nose Cone Length / Tip Ø', `${scad.probeNoseLengthMm.toFixed(0)} mm / Ø21.0 mm`, `${(scad.probeNoseLengthMm * sf).toFixed(2)} / Ø${(21 * sf).toFixed(2)} mm`],
-    ['Shortened Auger Length / Stroke / Ø', `${scad.augerLengthMm.toFixed(0)} / ${scad.augerStrokeMm.toFixed(0)} / Ø${scad.augerDiameterMm.toFixed(0)} mm`, `${(scad.augerLengthMm * sf).toFixed(2)} / ${(scad.augerStrokeMm * sf).toFixed(2)} mm`],
-    ['Spline Drive Hub Z / Drogue Bay Floor Z', `z=${scad.driveHubZMm.toFixed(0)} / z=${(derived.probeTotalLengthMm - 22).toFixed(0)} mm`, `z=${(scad.driveHubZMm * sf).toFixed(2)} / z=${((derived.probeTotalLengthMm - 22) * sf).toFixed(2)} mm`],
-    ['7-Tube Carousel Pitch Ø / Vial Ø × H', `Ø${(scad.tubeCircleRadiusMm * 2).toFixed(0)} / Ø${scad.tubeDiameterMm.toFixed(0)}×${scad.tubeHeightMm.toFixed(0)} mm`, `Ø${(scad.tubeCircleRadiusMm * 2 * sf).toFixed(2)} / Ø${(scad.tubeDiameterMm * sf).toFixed(2)} mm`],
-    ['Sample Scraper Z / Static CG Ratio', `z=${scad.scraperZMm.toFixed(0)} mm / ${ed.cgD.toFixed(3)}D`, `z=${(scad.scraperZMm * sf).toFixed(2)} mm`],
+    ['1-Pc 3D-CF Space-Frame Deck Shelf Z', `z=${derived.deckZMm.toFixed(1)} mm (-${derived.carrierDepressionDepthMm.toFixed(0)} recess)`, `${(derived.deckZMm * sf).toFixed(2)} mm`],
+    ['Recessed Carrier Base Z & TPS Gap', `z=${derived.carrierZMm.toFixed(1)} (${derived.carrierHeatShieldGapMm.toFixed(0)}mm<=35)`, `${(derived.carrierZMm * sf).toFixed(2)} mm`],
+    ['2x 180 deg SS Clamshell (Raw Bot Edge)', `${derived.clamshellWallMm.toFixed(2)} mm SS (90 deg inw. seam flanges, 12 U-ribs, no bot flange)`, `${(derived.clamshellWallMm * sf).toFixed(2)} mm`],
+    ['3D-CF Top Cover Mating Ring (Flush)', `ID D${(derived.matingRingInnerRadiusMm * 2).toFixed(0)} / Flush OD D${(derived.matingRingOuterRadiusMm * 2).toFixed(0)} x ${derived.matingRingHeightMm}mm`, `D${(derived.matingRingOuterRadiusMm * 2 * sf).toFixed(2)} mm`],
+    ['Reentry Module Tri-Truss OD x H', `D${scad.reentryModuleDiameterMm.toFixed(0)} x ${scad.reentryModuleHeightMm.toFixed(0)} mm`, `D${(scad.reentryModuleDiameterMm * sf).toFixed(2)} x ${(scad.reentryModuleHeightMm * sf).toFixed(2)}`],
+    ['2x Right-Sized N2 COPV Tank (Each)', `D${derived.n2TankOuterDiameterMm.toFixed(1)} x ${derived.n2TankLengthMm.toFixed(1)} mm`, `D${(derived.n2TankOuterDiameterMm * sf).toFixed(2)} x ${(derived.n2TankLengthMm * sf).toFixed(2)}`],
+    ['Probe Carrier Outer OD x Pocket Depth', `D${(scad.carrierRadiusMm * 2).toFixed(0)} x ${derived.carrierPocketDepthMm.toFixed(0)} mm`, `D${(scad.carrierRadiusMm * 2 * sf).toFixed(2)} x ${(derived.carrierPocketDepthMm * sf).toFixed(2)}`],
+    ['Probe Pocket Pitch OD / Bore OD', `D${(scad.pocketPitchRadiusMm * 2).toFixed(0)} / D${scad.pocketDiameterMm.toFixed(0)} mm`, `D${(scad.pocketPitchRadiusMm * 2 * sf).toFixed(2)} / D${(scad.pocketDiameterMm * sf).toFixed(2)}`],
+    ['Integrated-Top Mortar (== Carrier OD)', `D${derived.mortarOuterDiameterMm.toFixed(0)} x ${derived.mortarHeightMm.toFixed(0)} (Flange D${derived.mortarFlangeOuterDiameterMm}, 3x Fem Latch)`, `D${(derived.mortarOuterDiameterMm * sf).toFixed(2)} x ${(derived.mortarHeightMm * sf).toFixed(2)}`],
+    ['Central Bare-PWB Avionics Bay OD', `D${(scad.centerChamberRadiusMm * 2).toFixed(0)} mm (full H)`, `D${(scad.centerChamberRadiusMm * 2 * sf).toFixed(2)} mm`],
+    ['Science Probe Total L (Upper / Lower)', `${derived.probeTotalLengthMm.toFixed(0)} (${scad.probeUpperLengthMm}/${scad.probeLowerLengthMm}) mm`, `${(derived.probeTotalLengthMm * sf).toFixed(2)} mm`],
+    ['Probe Stepped Outer OD (Up / Low)', `D${scad.probeUpperDiameterMm.toFixed(0)} / D${scad.probeLowerDiameterMm.toFixed(0)} mm`, `D${(scad.probeUpperDiameterMm * sf).toFixed(2)} / D${(scad.probeLowerDiameterMm * sf).toFixed(2)}`],
+    ['Ti-6Al-4V Nose Cone L / Tip OD', `${scad.probeNoseLengthMm.toFixed(0)} mm / D21.0 mm`, `${(scad.probeNoseLengthMm * sf).toFixed(2)} / D${(21 * sf).toFixed(2)}`],
+    ['Shortened Auger L / Stroke / OD', `${scad.augerLengthMm.toFixed(0)}/${scad.augerStrokeMm.toFixed(0)}/D${scad.augerDiameterMm.toFixed(0)} mm`, `${(scad.augerLengthMm * sf).toFixed(2)}/${(scad.augerStrokeMm * sf).toFixed(2)}`],
+    ['Spline Hub Z / Drogue Bay Floor Z', `z=${scad.driveHubZMm.toFixed(0)} / z=${(derived.probeTotalLengthMm - 22).toFixed(0)} mm`, `z=${(scad.driveHubZMm * sf).toFixed(2)} / ${(derived.probeTotalLengthMm - 22) * sf < 100 ? ((derived.probeTotalLengthMm - 22) * sf).toFixed(1) : ''}`],
+    ['7-Tube Carousel Pitch / Vial OD x H', `D${(scad.tubeCircleRadiusMm * 2).toFixed(0)} / D${scad.tubeDiameterMm.toFixed(0)}x${scad.tubeHeightMm.toFixed(0)} mm`, `D${(scad.tubeCircleRadiusMm * 2 * sf).toFixed(2)} / D${(scad.tubeDiameterMm * sf).toFixed(2)}`],
+    ['Sample Scraper Z / Low-CG Ratio', `z=${scad.scraperZMm.toFixed(0)} mm / ${ed.cgD.toFixed(3)}D`, `z=${(scad.scraperZMm * sf).toFixed(2)} mm`],
   ];
 
   // Table header
   pdf.setFillColor(241, 245, 249);
-  pdf.rect(leftX, y, leftW, 5.2, 'F');
+  pdf.rect(leftX, y, leftW, 4.8, 'F');
   pdf.setTextColor(30, 41, 59);
   pdf.setFont('courier', 'bold');
-  pdf.setFontSize(6.8);
-  pdf.text('PARAMETER', leftX + 2, y + 3.6);
-  pdf.text('1:1 FLIGHT', leftX + 86, y + 3.6);
-  pdf.text('200mm STL', leftX + 114, y + 3.6);
-  y += 5.2;
+  pdf.setFontSize(6.5);
+  pdf.text('PARAMETER', leftX + 2, y + 3.4);
+  pdf.text('1:1 FLIGHT', leftX + 78, y + 3.4);
+  pdf.text('200mm STL', leftX + 112, y + 3.4);
+  y += 4.8;
 
+  const dimRowH = 5.3;
   masterDims.forEach(([label, fullVal, scaledVal], idx) => {
     if (idx % 2 === 1) {
       pdf.setFillColor(248, 250, 252);
-      pdf.rect(leftX, y, leftW, 5.5, 'F');
+      pdf.rect(leftX, y, leftW, dimRowH, 'F');
     }
     pdf.setDrawColor(226, 232, 240);
-    pdf.line(leftX, y + 5.5, leftX + leftW, y + 5.5);
+    pdf.line(leftX, y + dimRowH, leftX + leftW, y + dimRowH);
 
     pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(6.9);
+    pdf.setFontSize(6.6);
     pdf.setTextColor(30, 41, 59);
-    pdf.text(label, leftX + 2, y + 3.8);
+    pdf.text(pdfSafeText(label), leftX + 2, y + 3.6);
 
     pdf.setFont('courier', 'bold');
-    pdf.setFontSize(6.7);
+    pdf.setFontSize(6.3);
     pdf.setTextColor(15, 23, 42);
-    pdf.text(fullVal, leftX + 86, y + 3.8);
+    pdf.text(pdfSafeText(fullVal), leftX + 78, y + 3.6);
 
     pdf.setTextColor(194, 65, 12);
-    pdf.text(scaledVal, leftX + 114, y + 3.8);
-    y += 5.5;
+    pdf.text(pdfSafeText(scaledVal), leftX + 112, y + 3.6);
+    y += dimRowH;
   });
 
-  // Right Column: 12-Assertion OpenSCAD Clearance Table + Drawing Index
+  // Right Column: 15-Assertion OpenSCAD Clearance Table + 13-Page Drawing Index
   const rightX = 148;
   const rightW = pageW - rightX - 8;
-  let ry = 31;
+  let ry = 29.5;
 
   pdf.setFillColor(15, 23, 42);
-  pdf.rect(rightX, ry, rightW, 6.2, 'F');
+  pdf.rect(rightX, ry, rightW, 5.8, 'F');
   pdf.setTextColor(248, 250, 252);
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(8.2);
-  pdf.text(`LIVE OPENSCAD GEOMETRIC ASSERTIONS (${derived.assertions.length} HARD CLEARANCE CHECKS)`, rightX + 2.5, ry + 4.2);
-  ry += 6.2;
+  pdf.setFontSize(7.9);
+  pdf.text(
+    `LIVE OPENSCAD GEOMETRIC ASSERTIONS (${derived.assertions.length} HARD CLEARANCE CHECKS)`,
+    rightX + 2.5,
+    ry + 4.0
+  );
+  ry += 5.8;
 
   pdf.setFillColor(241, 245, 249);
-  pdf.rect(rightX, ry, rightW, 4.8, 'F');
+  pdf.rect(rightX, ry, rightW, 4.5, 'F');
   pdf.setTextColor(30, 41, 59);
   pdf.setFont('courier', 'bold');
-  pdf.setFontSize(6.4);
-  pdf.text('ID', rightX + 1.5, ry + 3.4);
-  pdf.text('CHECK', rightX + 17, ry + 3.4);
-  pdf.text('MEASURED', rightX + 84, ry + 3.4);
-  pdf.text('MARGIN', rightX + 111, ry + 3.4);
-  pdf.text('STAT', rightX + 129, ry + 3.4);
-  ry += 4.8;
+  pdf.setFontSize(6.2);
+  pdf.text('ID', rightX + 1.5, ry + 3.2);
+  pdf.text('CHECK', rightX + 16, ry + 3.2);
+  pdf.text('MEASURED', rightX + 83, ry + 3.2);
+  pdf.text('MARGIN', rightX + 112, ry + 3.2);
+  pdf.text('STAT', rightX + 129, ry + 3.2);
+  ry += 4.5;
 
-  const rowH = derived.assertions.length > 12 ? 5.0 : 6.0;
+  const rowH = derived.assertions.length >= 15 ? 4.35 : 4.8;
   derived.assertions.forEach((a, idx) => {
     if (idx % 2 === 1) {
       pdf.setFillColor(248, 250, 252);
@@ -234,82 +331,93 @@ export async function exportAllScadToPdf(
     pdf.line(rightX, ry + rowH, rightX + rightW, ry + rowH);
 
     pdf.setFont('courier', 'bold');
-    pdf.setFontSize(6.3);
+    pdf.setFontSize(6.0);
     pdf.setTextColor(15, 23, 42);
-    pdf.text(a.id, rightX + 1.5, ry + rowH * 0.68);
+    pdf.text(pdfSafeText(a.id), rightX + 1.5, ry + rowH * 0.72);
 
     pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(6.3);
+    pdf.setFontSize(6.0);
     pdf.setTextColor(30, 41, 59);
-    const shortLabel = a.label.length > 36 ? `${a.label.slice(0, 35)}…` : a.label;
-    pdf.text(shortLabel, rightX + 17, ry + rowH * 0.68);
+    const safeLabel = pdfSafeText(a.label);
+    const shortLabel = safeLabel.length > 38 ? `${safeLabel.slice(0, 36)}...` : safeLabel;
+    pdf.text(shortLabel, rightX + 16, ry + rowH * 0.72);
 
     pdf.setFont('courier', 'normal');
-    pdf.setFontSize(6.1);
-    pdf.text(a.measuredText.slice(0, 16), rightX + 84, ry + rowH * 0.68);
+    pdf.setFontSize(5.8);
+    pdf.text(pdfSafeText(a.measuredText).slice(0, 17), rightX + 83, ry + rowH * 0.72);
 
     const sign = a.marginMm >= 0 ? '+' : '';
-    pdf.text(`${sign}${a.marginMm.toFixed(1)}mm`, rightX + 111, ry + rowH * 0.68);
+    pdf.text(`${sign}${a.marginMm.toFixed(1)}mm`, rightX + 112, ry + rowH * 0.72);
 
     pdf.setFont('courier', 'bold');
     if (a.passed) pdf.setTextColor(5, 150, 105);
     else pdf.setTextColor(220, 38, 38);
-    pdf.text(a.passed ? 'PASS' : 'FAIL', rightX + 129, ry + rowH * 0.68);
+    pdf.text(a.passed ? 'PASS' : 'FAIL', rightX + 129, ry + rowH * 0.72);
     ry += rowH;
   });
 
   // Drawing Sheet Index on bottom-right of Page 1
-  ry += 3.5;
+  ry += 2.6;
   pdf.setFillColor(15, 23, 42);
-  pdf.rect(rightX, ry, rightW, 5.4, 'F');
+  pdf.rect(rightX, ry, rightW, 5.0, 'F');
   pdf.setTextColor(248, 250, 252);
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(7.5);
-  pdf.text('PACKAGE SHEET INDEX (12 LANDSCAPE A4 PAGES)', rightX + 2.5, ry + 3.8);
-  ry += 5.8;
+  pdf.setFontSize(7.2);
+  pdf.text(`PACKAGE SHEET INDEX (${totalPages} LANDSCAPE A4 PAGES)`, rightX + 2.5, ry + 3.5);
+  ry += 5.4;
 
   const indexLines = [
-    `PAGE 01 : Cover Sheet, Master Dimensional Schedule (1:1 & 200mm STL) & ${derived.assertions.length} SCAD Assertions`,
-    ...PDF_SHEETS.map((s, i) => `PAGE ${String(i + 2).padStart(2, '0')} : ${s.code} — ${s.title}`),
-    'PAGE 12 : 8-Gate Orbital Reentry Physics Equations & Live-Substituted Engineering Sheet',
+    `PAGE 01 : Cover, Master Dimensions (1:1 & 200mm STL) & ${derived.assertions.length} SCAD Assertions`,
+    ...PDF_SHEETS.map((s, i) => `PAGE ${String(i + 2).padStart(2, '0')} : ${s.code} - ${pdfSafeText(s.title)}`),
+    `PAGE ${totalPages} : 8-Gate Orbital Reentry Physics Equations & Live-Substituted Sheet`,
   ];
   pdf.setFont('courier', 'normal');
-  pdf.setFontSize(6.4);
+  pdf.setFontSize(5.9);
   pdf.setTextColor(51, 65, 85);
   indexLines.forEach((line) => {
-    pdf.text(line, rightX + 2, ry + 3.0);
-    ry += 4.3;
+    pdf.text(pdfSafeText(line), rightX + 2, ry + 2.7);
+    ry += 3.55;
   });
 
   // Footer Summary Banner on Page 1
   pdf.setFillColor(241, 245, 249);
   pdf.setDrawColor(203, 213, 225);
-  pdf.rect(8, 178, pageW - 16, 23, 'FD');
+  pdf.rect(8, 178.5, pageW - 16, 23, 'FD');
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(7.6);
+  pdf.setFontSize(7.5);
   pdf.setTextColor(15, 23, 42);
-  pdf.text('SYNCHRONIZED FLIGHT, MASS & 3D-PRINTABLE MULTI-PART STL SUMMARY', 11, 183.5);
+  pdf.text(
+    'SYNCHRONIZED FLIGHT, LOW-CG 1-PIECE 3D-CF SPACE-FRAME DECK & 200 mm STL SUMMARY',
+    11,
+    183.8
+  );
   pdf.setFont('courier', 'normal');
-  pdf.setFontSize(6.8);
+  pdf.setFontSize(6.6);
   pdf.setTextColor(51, 65, 85);
   pdf.text(
-    `ORBIT/ENTRY: ${m.orbitKm} km -> EI 125 km @ ${live.entryV.toFixed(0)} m/s, FPA ${live.fpaDeg.toFixed(2)} deg | Peak q = ${(live.peakQWm2 / 1e4).toFixed(2)} W/cm^2 | Peak Decel = ${live.peakDecelG.toFixed(2)} g0 | Bulk TPS = ${live.bulkTempC.toFixed(1)} C (Rem ${live.remTpsMm.toFixed(1)} mm)`,
+    pdfSafeText(
+      `ORBIT/ENTRY: ${m.orbitKm} km -> EI 125 km @ ${live.entryV.toFixed(0)} m/s, FPA ${live.fpaDeg.toFixed(2)} deg | Peak q = ${(live.peakQWm2 / 1e4).toFixed(2)} W/cm^2 | Peak Decel = ${live.peakDecelG.toFixed(2)} g0 | Bulk TPS = ${live.bulkTempC.toFixed(1)} C (Rem ${live.remTpsMm.toFixed(1)} mm)`
+    ),
     11,
-    189
+    189.2
   );
   pdf.text(
-    `PROPULSION & N2: De-orbit dV = ${sim.requiredDv.toFixed(1)} m/s (m_p = ${sim.propellantUsedKg.toFixed(3)} kg) | Right-Sized N2 = ${live.n2TotalG.toFixed(2)} g (+20% MGA + ${live.n2HeelG.toFixed(2)} g heel, ${sim.gas.effectiveTankLitres.toFixed(4)} L) | Miss = ${live.missKm.toFixed(1)} km`,
+    pdfSafeText(
+      `LOW-CG DECK & N2: 1-Pc 3D-CF Filament Honeycomb Space-Frame Deck seats carrier ${derived.carrierHeatShieldGapMm.toFixed(0)} mm (<=35 mm) above TPS (CG ${ed.cgD.toFixed(3)}D) | N2 = ${live.n2TotalG.toFixed(2)} g (+20% + heel, ${sim.gas.effectiveTankLitres.toFixed(4)} L)`
+    ),
     11,
-    193.8
+    194.0
   );
   pdf.text(
-    `COMPANION STL KIT: ${stlSummary.partCount} unique watertight parts (1 each of every FREYA component) scaled uniformly by x${stlSummary.scaleFactor.toFixed(5)} so Heat Shield Apex -> Reentry Bell Exit = 200.00 mm.`,
+    pdfSafeText(
+      `COMPANION STL KIT: ${stlSummary.partCount} unique watertight parts (1 each of every FREYA component) scaled uniformly by x${stlSummary.scaleFactor.toFixed(5)} so Heat Shield Apex -> Reentry Bell Exit = 200.00 mm.`
+    ),
     11,
-    198.6
+    198.8
   );
 
   // --------------------------------------------------------------------------
-  // PAGES 2–10: ALL 9 HIGH-RESOLUTION CAD BLUEPRINT SHEETS
+  // PAGES 2–12: ALL 11 HIGH-RESOLUTION CAD BLUEPRINT SHEETS
   // --------------------------------------------------------------------------
   const offCanvas = document.createElement('canvas');
   const canvasW = 1680;
@@ -332,14 +440,19 @@ export async function exportAllScadToPdf(
       pdf.setFontSize(7.2);
       pdf.setTextColor(148, 163, 184);
       pdf.text(
-        `FREYA-SRS-FDS001-R10  ·  CONFIG ${configKey}  ·  ${sheet.code}  ·  ${sheet.title.toUpperCase()}`,
+        pdfSafeText(
+          `FREYA-SRS-FDS001-R12  |  CONFIG ${configKey}  |  ${sheet.code}  |  ${sheet.title.toUpperCase()}`
+        ),
         7,
         5.5
       );
       pdf.setTextColor(251, 146, 60);
-      pdf.text(`PAGE ${i + 2} OF 11  |  200mm STL SCALE 1:${stlSummary.scaleRatioInv.toFixed(2)}`, pageW - 7, 5.5, {
-        align: 'right',
-      });
+      pdf.text(
+        `PAGE ${i + 2} OF ${totalPages}  |  200mm STL SCALE 1:${stlSummary.scaleRatioInv.toFixed(2)}`,
+        pageW - 7,
+        5.5,
+        { align: 'right' }
+      );
 
       // Render high-res blueprint onto offscreen canvas
       offCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -363,7 +476,7 @@ export async function exportAllScadToPdf(
   }
 
   // --------------------------------------------------------------------------
-  // PAGE 11: 8-GATE ORBITAL REENTRY ENGINEERING FORMULAS & NOTES SHEET
+  // PAGE 12: 8-GATE ORBITAL REENTRY ENGINEERING FORMULAS & NOTES SHEET
   // --------------------------------------------------------------------------
   pdf.addPage('a4', 'landscape');
   pdf.setFillColor(8, 16, 28);
@@ -374,12 +487,16 @@ export async function exportAllScadToPdf(
   pdf.setTextColor(248, 250, 252);
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(12);
-  pdf.text(`FREYA CONFIG ${configKey} — 8-GATE ORBITAL REENTRY FORMULAS & LIVE SUBSTITUTIONS`, 8, 9.5);
+  pdf.text(
+    `FREYA CONFIG ${configKey} - 8-GATE ORBITAL REENTRY FORMULAS & LIVE SUBSTITUTIONS`,
+    8,
+    9.5
+  );
   pdf.setFont('courier', 'normal');
   pdf.setFontSize(7.5);
   pdf.setTextColor(148, 163, 184);
   pdf.text(
-    `SYNCHRONIZED TO RK4 ENTRY, SUTTON-GRAVES + TAUBER-SUTTON TPS SOAK, PONCELET DURICRUST PENETRATION & ELECTRA UHF  |  PAGE 11 OF 11`,
+    `SYNCHRONIZED TO RK4 ENTRY, SUTTON-GRAVES + TAUBER-SUTTON TPS SOAK, PONCELET DURICRUST PENETRATION & ELECTRA UHF  |  PAGE ${totalPages} OF ${totalPages}`,
     8,
     14.8
   );
@@ -406,11 +523,11 @@ export async function exportAllScadToPdf(
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(8.0);
     pdf.setTextColor(15, 23, 42);
-    pdf.text(`${g.gate} · ${g.title}`, cx + 2.5, cy + 4.8);
+    pdf.text(pdfSafeText(`${g.gate} - ${g.title}`), cx + 2.5, cy + 4.8);
     pdf.setFont('courier', 'bold');
     pdf.setFontSize(7.0);
     pdf.setTextColor(194, 65, 12);
-    pdf.text(g.req, cx + cardW - 2.5, cy + 4.8, { align: 'right' });
+    pdf.text(pdfSafeText(g.req), cx + cardW - 2.5, cy + 4.8, { align: 'right' });
 
     // Formula dark box
     pdf.setFillColor(15, 23, 42);
@@ -418,7 +535,7 @@ export async function exportAllScadToPdf(
     pdf.setFont('courier', 'normal');
     pdf.setFontSize(6.9);
     pdf.setTextColor(252, 211, 77);
-    pdf.text(g.formula.replace(/Δ/g, 'd').replace(/√/g, 'sqrt').replace(/ρ/g, 'rho').replace(/γ/g, 'gamma').replace(/σ/g, 'sigma').replace(/ε/g, 'eps').replace(/α/g, 'alpha').replace(/Σ/g, 'Sum').replace(/λ/g, 'lam').replace(/μ/g, 'mu').replace(/₀/g, '0').replace(/₁/g, '1').replace(/²/g, '^2').replace(/³/g, '^3').replace(/⁴/g, '^4').replace(/·/g, '*'), cx + 4, cy + 13.7);
+    pdf.text(pdfSafeText(g.formula), cx + 4, cy + 13.7);
 
     // Live values box
     pdf.setFillColor(236, 253, 245);
@@ -427,24 +544,14 @@ export async function exportAllScadToPdf(
     pdf.setFont('courier', 'bold');
     pdf.setFontSize(6.6);
     pdf.setTextColor(6, 95, 70);
-    const liveClean = g.live
-      .replace(/Δ/g, 'd')
-      .replace(/γ/g, 'FPA')
-      .replace(/β/g, 'beta')
-      .replace(/×/g, 'x')
-      .replace(/°/g, ' deg')
-      .replace(/²/g, '^2')
-      .replace(/₀/g, '0')
-      .replace(/₂/g, '2');
-    const liveLines = pdf.splitTextToSize(`LIVE: ${liveClean}`, cardW - 8);
+    const liveLines = pdf.splitTextToSize(`LIVE: ${pdfSafeText(g.live)}`, cardW - 8);
     pdf.text(liveLines.slice(0, 2), cx + 4, cy + 21.4);
 
     // Engineering comment
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(7.0);
     pdf.setTextColor(51, 65, 85);
-    const commentClean = g.comment.replace(/ω/g, 'w').replace(/Ø/g, 'D').replace(/×/g, 'x').replace(/’/g, "'").replace(/–/g, '-').replace(/°/g, ' deg').replace(/₂/g, '2');
-    const cLines = pdf.splitTextToSize(commentClean, cardW - 5);
+    const cLines = pdf.splitTextToSize(pdfSafeText(g.comment), cardW - 5);
     pdf.text(cLines.slice(0, 3), cx + 2.5, cy + 29.4);
   });
 
@@ -453,14 +560,229 @@ export async function exportAllScadToPdf(
   pdf.setFontSize(6.6);
   pdf.setTextColor(100, 116, 139);
   pdf.text(
-    `FREYA MARS MISSION ENGINEERING LAB  |  ALL 9 SCAD BLUEPRINTS + MASTER DIMENSIONS + REENTRY FORMULAS  |  EXTRACTION ALT ${(f.extractionAltM / 1000).toFixed(1)} km`,
+    pdfSafeText(
+      `FREYA MARS MISSION ENGINEERING LAB  |  ALL ${PDF_SHEETS.length} SCAD BLUEPRINTS + MASTER DIMENSIONS + REENTRY FORMULAS  |  EXTRACTION ALT ${(f.extractionAltM / 1000).toFixed(1)} km`
+    ),
     8,
     206.5
   );
 
   const filename = `freya-config-${configKey.toLowerCase()}-all-scad-blueprints.pdf`;
-  pdf.save(filename);
-  return filename;
+  const blob = pdf.output('blob');
+  return {
+    blob,
+    filename,
+    pageCount: totalPages,
+  };
+}
+
+export async function exportAllScadToPdf(
+  state: FreyaSimulationState,
+  sim: FlightSimulationResult,
+  overlays: BlueprintOverlayFlags
+): Promise<PdfExportResult> {
+  const { blob, filename, pageCount } = await buildAllScadPdfBlob(state, sim, overlays);
+  const handle = triggerBlobDownload(blob, filename);
+  return {
+    ...handle,
+    pageCount,
+  };
+}
+
+// ============================================================================
+// 1B. SYNCHRONIZED SRS REQUIREMENTS SPECIFICATION PDF EXPORTER (A4 PORTRAIT)
+// ============================================================================
+
+export function buildSrsToPdfBlob(
+  state: FreyaSimulationState,
+  sim: FlightSimulationResult,
+  syncedRequirements: SyncedRequirementResult[]
+): { blob: Blob; filename: string; pageCount: number } {
+  const { configKey, mission: m, entryDesign: ed } = state;
+  const derived = sim.scadDerived;
+  const pdf = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+    compress: true,
+  });
+
+  const pageW = 210;
+  const pageH = 297;
+  const margin = 10;
+  const contentW = pageW - margin * 2;
+  let y = 10;
+
+  // Provisional yellow-bordered black caution banner at very top of Page 1
+  pdf.setFillColor(0, 0, 0);
+  pdf.setDrawColor(250, 204, 21);
+  pdf.setLineWidth(0.9);
+  pdf.rect(margin, y, contentW, 13, 'FD');
+  pdf.setTextColor(250, 204, 21);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(7.8);
+  const cautionLines = pdf.splitTextToSize(
+    'PROVISIONAL NOTICE: All design elements and requirements are provisional and subject to changes and refinement. They are currently provided as an illustration of concepts.',
+    contentW - 6
+  );
+  pdf.text(cautionLines, pageW / 2, y + 5.2, { align: 'center' });
+  y += 16.5;
+
+  // Header band
+  pdf.setFillColor(15, 23, 42);
+  pdf.rect(margin, y, contentW, 18, 'F');
+  pdf.setTextColor(248, 250, 252);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(12);
+  pdf.text(
+    pdfSafeText(`FREYA MARS MISSION — SYSTEM REQUIREMENTS SPECIFICATION (CONFIG ${configKey})`),
+    margin + 3,
+    y + 7.2
+  );
+  pdf.setFont('courier', 'normal');
+  pdf.setFontSize(7.4);
+  pdf.setTextColor(148, 163, 184);
+  const passCount = syncedRequirements.filter((r) => r.liveStatus === 'PASS').length;
+  const scadPass = derived.assertions.filter((a) => a.passed).length;
+  pdf.text(
+    pdfSafeText(
+      `DOC: FREYA-SRS-FDS001-R12 | WET: ${m.wetKg.toFixed(1)} kg | ${m.count}x ${m.probeKg.toFixed(1)} kg PROBES | LIVE REQS: ${passCount}/${syncedRequirements.length} PASS | SCAD: ${scadPass}/${derived.assertions.length}`
+    ),
+    margin + 3,
+    y + 13.5
+  );
+  y += 22;
+
+  // Executive Architecture Summary Box
+  pdf.setFillColor(248, 250, 252);
+  pdf.setDrawColor(203, 213, 225);
+  pdf.setLineWidth(0.3);
+  pdf.rect(margin, y, contentW, 31, 'FD');
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(8.2);
+  pdf.setTextColor(15, 23, 42);
+  pdf.text('KEY ARCHITECTURE (2x 180 DEG SS CLAMSHELL, 3D-CF RING, CARRIER-OD MORTAR & GLUED DECK)', margin + 3, y + 5.0);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(6.9);
+  pdf.setTextColor(51, 65, 85);
+  const archLines = pdf.splitTextToSize(
+    pdfSafeText(
+      `2x strictly 180 deg ultra-thin ${derived.clamshellWallMm.toFixed(2)} mm 301-FH SS clamshell halves (${derived.clamshellSsCbeKg.toFixed(3)} kg CBE) with smooth outer OML, raw unbent bottom edge (NO continuous bottom flange), twin 90 deg inward-bent vertical mating flanges (16x internal M3), 12 vertical inward U-shaped virtual stringers every 30 deg, 12 inward top tabs to the flush-OML 3D-CF Top Cover Mating Ring (Bore D${Math.round(derived.matingRingInnerRadiusMm * 2)} / Flush OD D${Math.round(derived.matingRingOuterRadiusMm * 2)} mm, ${derived.matingRingCbeKg.toFixed(3)} kg CBE), and 12 discrete 90 deg-perpendicular inward bottom tabs screwing into 12 matching slanted M3 bosses on the glued 1-pc 3D-CF deck (straight screwdriver reach via top hole; carrier gap ${derived.carrierHeatShieldGapMm.toFixed(0)} mm <= 35 mm; CG ${ed.cgD.toFixed(3)}D). Carrier-OD Integrated-Top Pancake Mortar (D${derived.mortarOuterDiameterMm} x ${derived.mortarHeightMm} mm, top flange D${derived.mortarFlangeOuterDiameterMm} mm, 3x female REM latches) ejects simultaneously with the top lid/carrier. Simplified single-bar 3D-CF carrier latches + micro actuator; probe features 8-cell 3D-CF battery carriage, open nose bore (no base scraper), upper inter-layer scraper above 7-tube carousel, and flex-tube LoC gas channels.`
+    ),
+    contentW - 6
+  );
+  pdf.text(archLines, margin + 3, y + 9.4);
+  y += 35;
+
+  // Requirements Table Header helper
+  const drawReqTableHeader = () => {
+    pdf.setFillColor(15, 23, 42);
+    pdf.rect(margin, y, contentW, 6.2, 'F');
+    pdf.setFont('courier', 'bold');
+    pdf.setFontSize(6.8);
+    pdf.setTextColor(248, 250, 252);
+    pdf.text('REQ ID', margin + 2, y + 4.2);
+    pdf.text('SUBSYSTEM', margin + 27, y + 4.2);
+    pdf.text('REQUIREMENT SUMMARY & LIVE METRIC', margin + 52, y + 4.2);
+    pdf.text('STATUS', margin + contentW - 17, y + 4.2);
+    y += 6.2;
+  };
+
+  drawReqTableHeader();
+
+  syncedRequirements.forEach((item, idx) => {
+    const reqText = pdfSafeText(item.req.text);
+    const liveLine = item.liveMeasuredValue
+      ? pdfSafeText(`Live: ${item.liveMeasuredValue} (Limit: ${item.liveThresholdValue ?? 'N/A'})`)
+      : '';
+    const wrappedReq = pdf.splitTextToSize(reqText, 118);
+    const wrappedLive = liveLine ? pdf.splitTextToSize(liveLine, 118) : [];
+    const blockLines = Math.min(3, wrappedReq.length) + Math.min(1, wrappedLive.length);
+    const rowHeight = Math.max(8.5, blockLines * 3.4 + 3.2);
+
+    if (y + rowHeight > pageH - 14) {
+      pdf.addPage('a4', 'portrait');
+      y = 12;
+      drawReqTableHeader();
+    }
+
+    if (idx % 2 === 1) {
+      pdf.setFillColor(248, 250, 252);
+      pdf.rect(margin, y, contentW, rowHeight, 'F');
+    }
+    pdf.setDrawColor(226, 232, 240);
+    pdf.line(margin, y + rowHeight, margin + contentW, y + rowHeight);
+
+    pdf.setFont('courier', 'bold');
+    pdf.setFontSize(6.6);
+    pdf.setTextColor(15, 23, 42);
+    pdf.text(pdfSafeText(item.req.id), margin + 2, y + 4.1);
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(6.4);
+    pdf.setTextColor(71, 85, 105);
+    pdf.text(pdfSafeText(item.req.subsystem).slice(0, 18), margin + 27, y + 4.1);
+
+    pdf.setTextColor(30, 41, 59);
+    pdf.setFontSize(6.5);
+    pdf.text(wrappedReq.slice(0, 3), margin + 52, y + 4.0);
+    if (wrappedLive.length > 0) {
+      pdf.setFont('courier', 'bold');
+      pdf.setFontSize(6.0);
+      pdf.setTextColor(6, 95, 70);
+      pdf.text(wrappedLive[0], margin + 52, y + 4.0 + Math.min(3, wrappedReq.length) * 3.3);
+    }
+
+    pdf.setFont('courier', 'bold');
+    pdf.setFontSize(6.5);
+    if (item.liveStatus === 'PASS') pdf.setTextColor(5, 150, 105);
+    else if (item.liveStatus === 'SHORTFALL') pdf.setTextColor(220, 38, 38);
+    else if (item.liveStatus === 'MARGINAL') pdf.setTextColor(180, 83, 9);
+    else pdf.setTextColor(100, 116, 139);
+    pdf.text(
+      item.liveStatus === 'OPEN_VERIFICATION' ? 'OPEN' : item.liveStatus,
+      margin + contentW - 17,
+      y + 4.1
+    );
+
+    y += rowHeight;
+  });
+
+  // Page numbers across all pages
+  const pageCount = pdf.getNumberOfPages();
+  for (let p = 1; p <= pageCount; p++) {
+    pdf.setPage(p);
+    pdf.setFont('courier', 'normal');
+    pdf.setFontSize(6.5);
+    pdf.setTextColor(100, 116, 139);
+    pdf.text(
+      `FREYA-SRS-FDS001-R12 | CONFIG ${configKey} | PROVISIONAL ENGINEERING SPECIFICATION`,
+      margin,
+      pageH - 6
+    );
+    pdf.text(`PAGE ${p} OF ${pageCount}`, pageW - margin, pageH - 6, { align: 'right' });
+  }
+
+  const filename = `freya-config-${configKey.toLowerCase()}-srs-rev12.pdf`;
+  const blob = pdf.output('blob');
+  return {
+    blob,
+    filename,
+    pageCount,
+  };
+}
+
+export function exportSrsToPdf(
+  state: FreyaSimulationState,
+  sim: FlightSimulationResult,
+  syncedRequirements: SyncedRequirementResult[]
+): PdfExportResult {
+  const { blob, filename, pageCount } = buildSrsToPdfBlob(state, sim, syncedRequirements);
+  const handle = triggerBlobDownload(blob, filename);
+  return {
+    ...handle,
+    pageCount,
+  };
 }
 
 // ============================================================================
@@ -589,6 +911,57 @@ function addBox(
   pushTri(tris, v100, v111, v101);
 }
 
+/**
+ * Watertight 6-sided space-frame truss strut connecting arbitrary 3D points p1 -> p2.
+ */
+function addBeam(tris: Triangle[], p1: Vec3, p2: Vec3, radius: number, sides = 6) {
+  const dx = p2.x - p1.x;
+  const dy = p2.y - p1.y;
+  const dz = p2.z - p1.z;
+  const len = Math.hypot(dx, dy, dz);
+  if (len < 1e-4) return;
+  const ax = dx / len;
+  const ay = dy / len;
+  const az = dz / len;
+  // Choose orthogonal basis (u, v) perpendicular to axis a
+  const ref = Math.abs(az) < 0.9 ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 };
+  let ux = ay * ref.z - az * ref.y;
+  let uy = az * ref.x - ax * ref.z;
+  let uz = ax * ref.y - ay * ref.x;
+  const uLen = Math.hypot(ux, uy, uz) || 1;
+  ux /= uLen;
+  uy /= uLen;
+  uz /= uLen;
+  const vx = ay * uz - az * uy;
+  const vy = az * ux - ax * uz;
+  const vz = ax * uy - ay * ux;
+
+  const ring1: Vec3[] = [];
+  const ring2: Vec3[] = [];
+  for (let i = 0; i < sides; i++) {
+    const a = (i * Math.PI * 2) / sides;
+    const ca = Math.cos(a) * radius;
+    const sa = Math.sin(a) * radius;
+    const ox = ux * ca + vx * sa;
+    const oy = uy * ca + vy * sa;
+    const oz = uz * ca + vz * sa;
+    ring1.push({ x: p1.x + ox, y: p1.y + oy, z: p1.z + oz });
+    ring2.push({ x: p2.x + ox, y: p2.y + oy, z: p2.z + oz });
+  }
+  for (let i = 0; i < sides; i++) {
+    const n = (i + 1) % sides;
+    pushTri(tris, ring1[i], ring1[n], ring2[n]);
+    pushTri(tris, ring1[i], ring2[n], ring2[i]);
+    pushTri(tris, p1, ring1[n], ring1[i]);
+    pushTri(tris, p2, ring2[i], ring2[n]);
+  }
+}
+
+function addQuad(tris: Triangle[], a: Vec3, b: Vec3, c: Vec3, d: Vec3) {
+  pushTri(tris, a, b, c);
+  pushTri(tris, a, c, d);
+}
+
 function computeBounds(tris: Triangle[]) {
   let minX = Infinity;
   let maxX = -Infinity;
@@ -670,7 +1043,7 @@ function formatSolidAscii(name: string, tris: Triangle[]): string {
 }
 
 // ============================================================================
-// 3. FREYA 17-PART UNIQUE KIT BUILDER (UNIFORMLY SCALED TO 200 mm FULL STACK)
+// 3. FREYA 18-PART UNIQUE KIT BUILDER (UNIFORMLY SCALED TO 200 mm FULL STACK)
 // ============================================================================
 
 interface RawPartBuild {
@@ -722,64 +1095,267 @@ function buildAllUniqueFreyaParts(
     });
   }
 
-  // --- PART 02: Tapered CFRP Backshell Frustum + Dual Stiffening Rings (shieldBackZMm .. coverSeamZMm) ---
+  // --- PART 02: 2-Piece Thin Stainless Steel Clamshell Half-Shell (1 of 2; 180 deg, internal seam flanges + 6 top & 6 bottom bent tabs) ---
   {
     const tris: Triangle[] = [];
     const rBot = d.radiusMm;
     const rTop = d.aftRadiusMm;
     const hFrustum = Math.max(60, d.coverSeamZMm - d.shieldBackZMm);
-    const wall = Math.max(6, scad.backshellSkinMm * 8); // Structural shell + stiffener thickness
-    const ringZ1 = hFrustum * 0.35;
-    const ringZ2 = hFrustum * 0.72;
-    const rAt = (z: number) => rBot + ((rTop - rBot) * z) / hFrustum;
+    const wall = Math.max(3.5, d.clamshellWallMm * 18); // Printable scaled preview wall (flight = 0.18/0.20 mm thin SS)
+    const segs = 24;
 
-    const profile: RZPoint[] = [
-      { r: rBot - wall, z: 0 },
-      { r: rBot, z: 0 },
-      { r: rAt(ringZ1 - 6), z: ringZ1 - 6 },
-      { r: rAt(ringZ1 - 6) + 5, z: ringZ1 - 6 },
-      { r: rAt(ringZ1 + 6) + 5, z: ringZ1 + 6 },
-      { r: rAt(ringZ1 + 6), z: ringZ1 + 6 },
-      { r: rAt(ringZ2 - 6), z: ringZ2 - 6 },
-      { r: rAt(ringZ2 - 6) + 5, z: ringZ2 - 6 },
-      { r: rAt(ringZ2 + 6) + 5, z: ringZ2 + 6 },
-      { r: rAt(ringZ2 + 6), z: ringZ2 + 6 },
-      { r: rTop, z: hFrustum },
-      { r: rTop - wall, z: hFrustum },
-    ];
-    addRevolvedSolid(tris, profile, 48);
+    // 180-deg half frustum skin (theta = 0..pi)
+    const pt = (r: number, z: number, th: number): Vec3 => ({ x: r * Math.cos(th), y: r * Math.sin(th), z });
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i * Math.PI) / segs;
+      const a1 = ((i + 1) * Math.PI) / segs;
+      const bOut0 = pt(rBot, 0, a0);
+      const bOut1 = pt(rBot, 0, a1);
+      const tOut0 = pt(rTop, hFrustum, a0);
+      const tOut1 = pt(rTop, hFrustum, a1);
+      const bIn0 = pt(rBot - wall, 0, a0);
+      const bIn1 = pt(rBot - wall, 0, a1);
+      const tIn0 = pt(rTop - wall, hFrustum, a0);
+      const tIn1 = pt(rTop - wall, hFrustum, a1);
+      // Outer skin
+      addQuad(tris, bOut0, bOut1, tOut1, tOut0);
+      // Inner skin
+      addQuad(tris, bIn1, bIn0, tIn0, tIn1);
+      // Bottom rim cap
+      addQuad(tris, bIn0, bIn1, bOut1, bOut0);
+      // Top rim cap
+      addQuad(tris, tOut0, tOut1, tIn1, tIn0);
+    }
+    // Close end walls at theta = 0 and theta = pi
+    addQuad(tris, pt(rBot - wall, 0, 0), pt(rBot, 0, 0), pt(rTop, hFrustum, 0), pt(rTop - wall, hFrustum, 0));
+    addQuad(tris, pt(rBot, 0, Math.PI), pt(rBot - wall, 0, Math.PI), pt(rTop - wall, hFrustum, Math.PI), pt(rTop, hFrustum, Math.PI));
+
+    // Twin solid 90-deg INWARD-BENT vertical mating flanges at 0 deg (+X) and 180 deg (-X) along y = 0..wall
+    // (mates flush face-to-face with the opposing 180-deg half at y = 0; bottom edge has NO continuous bent flange)
+    const flangeW = 16;
+    const flangeT = wall;
+    const addTaperedFlange = (
+      xBot0: number,
+      xBot1: number,
+      xTop0: number,
+      xTop1: number,
+      y0: number,
+      y1: number,
+      z0: number,
+      z1: number
+    ) => {
+      const p000: Vec3 = { x: xBot0, y: y0, z: z0 };
+      const p100: Vec3 = { x: xBot1, y: y0, z: z0 };
+      const p110: Vec3 = { x: xBot1, y: y1, z: z0 };
+      const p010: Vec3 = { x: xBot0, y: y1, z: z0 };
+      const p001: Vec3 = { x: xTop0, y: y0, z: z1 };
+      const p101: Vec3 = { x: xTop1, y: y0, z: z1 };
+      const p111: Vec3 = { x: xTop1, y: y1, z: z1 };
+      const p011: Vec3 = { x: xTop0, y: y1, z: z1 };
+      addQuad(tris, p000, p100, p101, p001); // y = y0 mating face (-Y)
+      addQuad(tris, p110, p010, p011, p111); // y = y1 inner face (+Y)
+      addQuad(tris, p010, p000, p001, p011); // x0 side (-X)
+      addQuad(tris, p100, p110, p111, p101); // x1 side (+X)
+      addQuad(tris, p010, p110, p100, p000); // bottom edge (-Z, flush with raw unbent bottom rim)
+      addQuad(tris, p001, p101, p111, p011); // top edge (+Z)
+    };
+    // +X (0 deg) inward 90-deg mating flange
+    addTaperedFlange(rBot - wall - flangeW, rBot - wall + 0.4, rTop - wall - flangeW, rTop - wall + 0.4, 0, flangeT, 0, hFrustum);
+    // -X (180 deg) inward 90-deg mating flange
+    addTaperedFlange(-(rBot - wall + 0.4), -(rBot - wall - flangeW), -(rTop - wall + 0.4), -(rTop - wall - flangeW), 0, flangeT, 0, hFrustum);
+    // 8x internal M3 seam screw boss pads along the inner face (+Y) of each 90-deg inward vertical mating flange
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < d.clamshellSeamScrewsPerSide; k++) {
+        const frac = (k + 0.5) / d.clamshellSeamScrewsPerSide;
+        const rx = s * (rBot + (rTop - rBot) * frac - wall - flangeW * 0.52);
+        const rz = hFrustum * frac;
+        addBox(tris, rx - 3.5, rx + 3.5, flangeT - 0.3, flangeT + 1.8, rz - 3.5, rz + 3.5);
+      }
+    }
+
+    // 6 VERTICAL LONGITUDINAL INTERNAL STIFFENER RIBS (12 total across 2 halves) running meridionally inside smooth OML
+    for (let k = 0; k < 6; k++) {
+      const a = ((15 + k * 30) * Math.PI) / 180;
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      // Internal vertical longitudinal stiffener rib running cleanly from bottom rim to top rim inside skin
+      addBeam(
+        tris,
+        { x: (rBot - wall - 4) * c, y: (rBot - wall - 4) * s, z: 3 },
+        { x: (rTop - wall - 4) * c, y: (rTop - wall - 4) * s, z: hFrustum - 3 },
+        3.2
+      );
+      // 6 discrete Top INWARD-TURNED bent tabs (strictly inside rTop - wall)
+      addCylinder(tris, 8, hFrustum - 4, hFrustum, 12, (rTop - wall - 11) * c, (rTop - wall - 11) * s);
+      // 6 discrete Bottom INWARD-TURNED mounting tabs (no continuous bottom flange; clean flush bottom edge)
+      addCylinder(tris, 8, 1, 5, 12, (rBot - wall - 11) * c, (rBot - wall - 11) * s);
+    }
+
     parts.push({
-      solidName: 'freya_02_cfrp_backshell_frustum',
-      label: 'CFRP Backshell Frustum + Rings',
+      solidName: 'freya_02_ss_clamshell_half_shell',
+      label: `Thin SS 180° Clamshell Half-Shell (${d.clamshellWallMm.toFixed(2)} mm · Raw Bottom Edge · 90° Inward Mating Flanges)`,
       category: 'Aeroshell',
-      quantityInVehicle: 1,
+      quantityInVehicle: 2,
       triangles: tris,
     });
   }
 
-  // --- PART 03: Honeycomb Structural Deck ---
+  // --- PART 03: 3D-Printed Carbon-Fiber Top Cover Mating Ring (100% Flush OML, Carrier-OD Bore & Top-Side Mortar Flange Seat) ---
   {
     const tris: Triangle[] = [];
-    const deckR = d.radiusMm * 0.94;
-    const deckH = 18;
-    const boreR = 32;
-    const profile: RZPoint[] = [
-      { r: boreR, z: 0 },
-      { r: deckR, z: 0 },
-      { r: deckR, z: deckH },
-      { r: boreR, z: deckH },
+    const rIn = d.matingRingInnerRadiusMm;
+    const rOut = d.matingRingOuterRadiusMm; // Flush with smooth aft OML (aftRadiusMm)
+    const rSeat = Math.min(rOut, d.mortarFlangeOuterDiameterMm / 2);
+    const hRing = d.matingRingHeightMm;
+    const flangeT = 4.5;
+
+    const ringProfile: RZPoint[] = [
+      { r: rIn, z: 0 },
+      { r: rOut, z: 0 },
+      { r: rOut, z: hRing },
+      { r: rOut - 10, z: hRing },
+      { r: rOut - 10, z: flangeT },
+      { r: rSeat, z: flangeT },
+      { r: rSeat, z: hRing },
+      { r: rIn, z: hRing },
     ];
-    addRevolvedSolid(tris, profile, 48);
+    addRevolvedSolid(tris, ringProfile, 48);
+
+    // 12x inward clamshell-tab bosses (rOut - 16) + 12x mortar small top-flange seat bosses (rSeat - 6)
+    for (let k = 0; k < d.clamshellTabCount; k++) {
+      const aTab = ((15 + k * 30) * Math.PI) / 180;
+      const aCov = ((k * 30) * Math.PI) / 180;
+      addCylinder(tris, 4.2, 0, flangeT + 2.5, 10, (rOut - 16) * Math.cos(aTab), (rOut - 16) * Math.sin(aTab));
+      addCylinder(tris, 4.2, hRing, hRing + 2.0, 10, (rSeat - 6) * Math.cos(aCov), (rSeat - 6) * Math.sin(aCov));
+    }
+
     parts.push({
-      solidName: 'freya_03_honeycomb_structural_deck',
-      label: 'Honeycomb Structural Deck',
+      solidName: 'freya_03_cf_top_cover_mating_ring',
+      label: `3D-CF Top Cover Mating Ring (Flush OML Ø${(rOut * 2).toFixed(0)} · Bore Ø${(rIn * 2).toFixed(0)} · Top Seat)`,
       category: 'Aeroshell',
       quantityInVehicle: 1,
       triangles: tris,
     });
   }
 
-  // --- PART 04: Rohacell-31 Probe Carrier Body & CFRP Roof ---
+  // --- PART 03: Monolithic 1-Piece 3D-Printed CF Filament Space-Frame Avionics & Heat-Shield Deck ---
+  // Features: conical honeycombed 70 deg heat-shield interface, triangulated space-frame struts,
+  // central recessed circular cutout depression with flat carrier base floor (20 mm <= 35 mm to TPS),
+  // and raised flat outer annular avionics mounting shelf with integral mounting pads.
+  {
+    const tris: Triangle[] = [];
+    const slope = Math.tan(((90 - scad.forebodyHalfAngleDeg) * Math.PI) / 180);
+    const deckR = d.radiusMm * 0.94;
+    const pocketR = d.carrierPocketRadiusMm;
+    const zBase = d.tpsAxialThicknessMm + 3; // Local z = 0 sits at heat-shield nose inner face
+    const zConeAt = (r: number) => r * slope;
+    const hcT = 12; // Conical honeycomb band thickness
+    const zFloorTop = Math.max(hcT + 8, d.carrierZMm - zBase);
+    const zFloorBot = zFloorTop - 6;
+    const zShelfTop = Math.max(zFloorTop + 14, d.deckZMm - zBase);
+    const zShelfBot = zShelfTop - 5;
+
+    // 1. Conical heat-shield interface shell (matches inner 70 deg cone)
+    const coneProfile: RZPoint[] = [
+      { r: 0, z: 0 },
+      { r: deckR, z: zConeAt(deckR) },
+      { r: deckR, z: zConeAt(deckR) + hcT },
+      { r: 0, z: hcT },
+    ];
+    addRevolvedSolid(tris, coneProfile, 48);
+
+    // 2. Central recessed circular cutout depression: flat carrier mounting floor + stepped depression collar
+    const depressionProfile: RZPoint[] = [
+      { r: 0, z: zFloorBot },
+      { r: pocketR + 6, z: zFloorBot },
+      { r: pocketR + 6, z: zShelfTop },
+      { r: pocketR, z: zShelfTop },
+      { r: pocketR, z: zFloorTop },
+      { r: 0, z: zFloorTop },
+    ];
+    addRevolvedSolid(tris, depressionProfile, 48);
+
+    // 3. Raised flat outer annular mounting ring for aeroshell avionics PWBs
+    const shelfProfile: RZPoint[] = [
+      { r: pocketR + 4, z: zShelfBot },
+      { r: deckR, z: zShelfBot },
+      { r: deckR, z: zShelfTop },
+      { r: pocketR + 4, z: zShelfTop },
+    ];
+    addRevolvedSolid(tris, shelfProfile, 48);
+
+    // 4. Triangulated 3D space-frame truss struts tying conical honeycomb underside to carrier floor & outer avionics shelf
+    const rMidIn = pocketR * 0.56;
+    const rMidOut = (pocketR + deckR) * 0.5;
+    for (let k = 0; k < 12; k++) {
+      const a0 = (k * Math.PI * 2) / 12;
+      const a1 = ((k + 1) * Math.PI * 2) / 12;
+      const c0 = Math.cos(a0);
+      const s0 = Math.sin(a0);
+      const c1 = Math.cos(a1);
+      const s1 = Math.sin(a1);
+      // Inner Warren struts under flat carrier floor
+      addBeam(
+        tris,
+        { x: 0, y: 0, z: hcT },
+        { x: rMidIn * c0, y: rMidIn * s0, z: zFloorBot + 2 },
+        4.2
+      );
+      addBeam(
+        tris,
+        { x: rMidIn * c0, y: rMidIn * s0, z: zConeAt(rMidIn) + hcT },
+        { x: pocketR * c0, y: pocketR * s0, z: zFloorBot + 2 },
+        4.2
+      );
+      addBeam(
+        tris,
+        { x: rMidIn * c0, y: rMidIn * s0, z: zConeAt(rMidIn) + hcT },
+        { x: rMidIn * c1, y: rMidIn * s1, z: zFloorBot + 2 },
+        3.6
+      );
+      // Outer space-frame diagonals under raised flat avionics shelf
+      addBeam(
+        tris,
+        { x: pocketR * c0, y: pocketR * s0, z: zConeAt(pocketR) + hcT },
+        { x: rMidOut * c0, y: rMidOut * s0, z: zShelfBot + 2 },
+        4.5
+      );
+      addBeam(
+        tris,
+        { x: rMidOut * c0, y: rMidOut * s0, z: zShelfBot + 2 },
+        { x: (deckR - 6) * c0, y: (deckR - 6) * s0, z: zConeAt(deckR - 6) + hcT },
+        4.5
+      );
+      addBeam(
+        tris,
+        { x: pocketR * c0, y: pocketR * s0, z: zShelfBot + 2 },
+        { x: (deckR - 6) * c1, y: (deckR - 6) * s1, z: zConeAt(deckR - 6) + hcT },
+        3.8
+      );
+    }
+
+    // 5. Three raised flat avionics mounting pads + 12 perimeter M3 screw bosses for bottom stainless clamshell tabs
+    for (let k = 0; k < 3; k++) {
+      const a = (k * Math.PI * 2) / 3 + Math.PI / 6;
+      const px = rMidOut * Math.cos(a);
+      const py = rMidOut * Math.sin(a);
+      addCylinder(tris, Math.min(26, (deckR - pocketR) * 0.34), zShelfTop, zShelfTop + 4, 16, px, py);
+    }
+    for (let k = 0; k < d.clamshellTabCount; k++) {
+      const a = ((15 + k * 30) * Math.PI) / 180;
+      addCylinder(tris, 5.5, zShelfBot, zShelfTop + 1.5, 10, (deckR - 7) * Math.cos(a), (deckR - 7) * Math.sin(a));
+    }
+
+    parts.push({
+      solidName: 'freya_04_cf_spaceframe_honeycomb_deck',
+      label: '1-Pc 3D-CF Space-Frame Honeycomb Deck (Glued to TPS · 12 Tab Holes)',
+      category: 'Aeroshell',
+      quantityInVehicle: 1,
+      triangles: tris,
+    });
+  }
+
+  // --- PART 04: Rohacell-31 Probe Carrier Body & 3D-CF Cutout Roof ---
   {
     const tris: Triangle[] = [];
     const rOut = scad.carrierRadiusMm;
@@ -796,7 +1372,7 @@ function buildAllUniqueFreyaParts(
       { r: rIn, z: hBody + hRoof },
     ];
     addRevolvedSolid(tris, profile, 48);
-    // Add 3 forged bridle clevis bosses on the roof (120 deg apart)
+    // Add 3 integral 3D-printed CF-PEEK parachute shroud anchor loops on the roof (120 deg apart, zero metal)
     for (let k = 0; k < 3; k++) {
       const ang = (k * Math.PI * 2) / 3;
       const bx = (rIn + 14) * Math.cos(ang);
@@ -804,86 +1380,111 @@ function buildAllUniqueFreyaParts(
       addCylinder(tris, 9, hBody + hRoof, hBody + hRoof + 16, 16, bx, by);
     }
     parts.push({
-      solidName: 'freya_04_probe_carrier_body',
-      label: `Probe Carrier Body (${m.count}-Pocket Ring)`,
+      solidName: 'freya_05_probe_carrier_body',
+      label: `Probe Carrier Body (${m.count}-Pocket 3D-CF Interior)`,
       category: 'Carrier',
       quantityInVehicle: 1,
       triangles: tris,
     });
   }
 
-  // --- PART 05: Short Wide 70 mm Pancake DGB Parachute Mortar (Full Top-Cover Width) ---
+  // --- PART 06: Carrier-OD Integrated-Top Pancake DGB Mortar w/ Small Top-Side Flange & 3× Female REM Latch Fittings ---
   {
     const tris: Triangle[] = [];
-    const rMortar = d.mortarOuterDiameterMm / 2;
+    const rMortar = d.mortarOuterDiameterMm / 2; // == scad.carrierRadiusMm (ejects through top ring WITH carrier!)
+    const rFlange = d.mortarFlangeOuterDiameterMm / 2; // Small outward top-side flange seating on TOP SIDE of 3D-CF Mating Ring
     const hMortar = d.mortarHeightMm;
-    const wall = 3;
+    const tFlange = d.mortarIntegratedTopFlangeMm;
+    const wall = 3.5;
+    // Closed CCW profile: carrier-OD barrel + small top-side outward flange + integrated flat top lid
     const profile: RZPoint[] = [
       { r: 0, z: 0 },
       { r: rMortar, z: 0 },
-      { r: rMortar, z: hMortar },
-      { r: rMortar - wall, z: hMortar },
-      { r: rMortar - wall, z: 6 },
-      { r: 0, z: 6 },
+      { r: rMortar, z: hMortar - tFlange },
+      { r: rFlange, z: hMortar - tFlange },
+      { r: rFlange, z: hMortar },
+      { r: 0, z: hMortar },
+      { r: 0, z: hMortar - tFlange },
+      { r: rMortar - wall, z: hMortar - tFlange },
+      { r: rMortar - wall, z: 5 },
+      { r: 0, z: 5 },
     ];
     addRevolvedSolid(tris, profile, 48);
+    // 3x Female Latch Fitting collars on TOP surface (0, 120, 240 deg @ REM BCD) receiving 3x Male REM Release Mechanisms
+    const rLatch = d.remLatchBoltCircleMm / 2;
+    for (let k = 0; k < 3; k++) {
+      const a = (k * Math.PI * 2) / 3;
+      const lx = rLatch * Math.cos(a);
+      const ly = rLatch * Math.sin(a);
+      const femaleProfile: RZPoint[] = [
+        { r: 7.4, z: hMortar - 6 },
+        { r: 13.5, z: hMortar - 6 },
+        { r: 13.5, z: hMortar + 3.5 },
+        { r: 10.5, z: hMortar + 5.0 },
+        { r: 7.4, z: hMortar + 5.0 },
+      ];
+      addRevolvedSolid(tris, femaleProfile, 20, lx, ly, 0);
+    }
     parts.push({
-      solidName: 'freya_05_dgb_chute_pack_mortar',
-      label: `Wide ${hMortar} mm Pancake DGB Mortar (Ø${d.mortarOuterDiameterMm} mm · ${m.pcmChuteM.toFixed(1)} m Pack)`,
+      solidName: 'freya_06_dgb_chute_pack_mortar',
+      label: `Integrated-Top Mortar (Ø${d.mortarOuterDiameterMm} == Carrier OD · Top Flange Ø${d.mortarFlangeOuterDiameterMm} · 3× Female Latches)`,
       category: 'Carrier',
       quantityInVehicle: 1,
       triangles: tris,
     });
   }
 
-  // --- PART 06: Removable Aft Top Cover ---
+  // --- PART 07: Reentry Module Male Release Mechanism Assembly (1×; Qty 3 on REM bottom mating mortar 3× female latches) ---
   {
     const tris: Triangle[] = [];
-    const rBot = d.aftRadiusMm;
-    const rTop = d.aftRadiusMm * 0.84;
-    const hCov = scad.coverHeightMm;
-    const wall = Math.max(8, scad.coverWallMm);
-    const profile: RZPoint[] = [
-      { r: rBot - wall, z: 0 },
-      { r: rBot, z: 0 },
-      { r: rTop, z: hCov },
-      { r: 0, z: hCov },
-      { r: 0, z: hCov - wall },
-      { r: rTop - wall, z: hCov - wall },
+    const maleProfile: RZPoint[] = [
+      { r: 0, z: 0 },
+      { r: 4.5, z: 0 },
+      { r: 7.0, z: 5 },
+      { r: 7.0, z: 19 },
+      { r: 12.0, z: 19 },
+      { r: 12.0, z: 33 },
+      { r: 0, z: 33 },
     ];
-    addRevolvedSolid(tris, profile, 48);
+    addRevolvedSolid(tris, maleProfile, 24);
+    // Side kick-off spring plunger barrel
+    addCylinder(tris, 3.2, 13, 30, 12, 15, 0);
     parts.push({
-      solidName: 'freya_06_removable_top_cover',
-      label: 'Removable Aft Top Cover',
-      category: 'Aeroshell',
-      quantityInVehicle: 1,
+      solidName: 'freya_07_rem_male_release_latch_single',
+      label: 'REM Male Release Mechanism Latch (1×; Qty 3 Mating Mortar Top)',
+      category: 'Reentry Module',
+      quantityInVehicle: 3,
       triangles: tris,
     });
   }
 
-  // --- PART 07: Expendable Reentry Module Skirt & V-Band Flange ---
+  // --- PART 08: Expendable Reentry Module Tri-Truss Base & 3× Bottom Male Release Housings ---
   {
     const tris: Triangle[] = [];
     const rMod = scad.reentryModuleDiameterMm / 2;
     const hMod = scad.reentryModuleHeightMm;
     const wall = 10;
-    const flangeR = rMod + 14;
     const profile: RZPoint[] = [
-      { r: rMod - wall, z: 0 },
-      { r: flangeR, z: 0 },
-      { r: flangeR, z: 14 },
-      { r: rMod, z: 14 },
-      { r: rMod, z: hMod },
+      { r: rMod - wall, z: 14 },
+      { r: rMod + 4, z: 14 },
+      { r: rMod + 4, z: 28 },
+      { r: rMod, z: 28 },
+      { r: rMod, z: hMod + 14 },
+      { r: rMod - wall, z: hMod + 14 },
       { r: rMod - wall, z: hMod },
-      { r: rMod - wall, z: hMod - 14 },
-      { r: rMod * 0.55, z: hMod - 14 },
-      { r: rMod * 0.55, z: hMod - 24 },
-      { r: rMod - wall, z: hMod - 24 },
+      { r: rMod * 0.55, z: hMod },
+      { r: rMod * 0.55, z: hMod - 10 },
+      { r: rMod - wall, z: hMod - 10 },
     ];
     addRevolvedSolid(tris, profile, 48);
+    // 3x downward-protruding male release latch pins on bottom of Reentry Module @ 0, 120, 240 deg
+    for (let k = 0; k < 3; k++) {
+      const a = (k * Math.PI * 2) / 3;
+      addCylinder(tris, 7.0, 0, 16, 16, rMod * Math.cos(a), rMod * Math.sin(a));
+    }
     parts.push({
-      solidName: 'freya_07_reentry_module_tri_truss_flange',
-      label: 'Reentry Module Tri-Truss Space Frame & V-Band Flange',
+      solidName: 'freya_08_reentry_module_tri_truss_flange',
+      label: 'Reentry Module Tri-Truss Frame w/ 3× Bottom Male Release Pins',
       category: 'Reentry Module',
       quantityInVehicle: 1,
       triangles: tris,
@@ -924,7 +1525,7 @@ function buildAllUniqueFreyaParts(
 
     addRevolvedSolid(tris, profile, 32);
     parts.push({
-      solidName: 'freya_08_n2_copv_tank_single',
+      solidName: 'freya_09_n2_copv_tank_single',
       label: 'Right-Sized N₂ COPV Tank (1×)',
       category: 'Reentry Module',
       quantityInVehicle: d.n2TankCount,
@@ -954,7 +1555,7 @@ function buildAllUniqueFreyaParts(
     ];
     addRevolvedSolid(tris, profile, 40);
     parts.push({
-      solidName: 'freya_09_deorbit_motor_and_nozzle',
+      solidName: 'freya_10_deorbit_motor_and_nozzle',
       label: state.configKey === 'A' ? 'Solid De-Orbit Motor & Bell' : 'Hybrid De-Orbit Engine & Bell',
       category: 'Reentry Module',
       quantityInVehicle: 1,
@@ -980,7 +1581,7 @@ function buildAllUniqueFreyaParts(
     ];
     addRevolvedSolid(tris, profile, 28);
     parts.push({
-      solidName: 'freya_10_rcs_thruster_pod_single',
+      solidName: 'freya_11_rcs_thruster_pod_single',
       label: 'N₂ Cold-Gas RCS Nozzle (6× ±30°@120° + 2× CW/CCW)',
       category: 'Reentry Module',
       quantityInVehicle: 8,
@@ -1006,7 +1607,7 @@ function buildAllUniqueFreyaParts(
     ];
     addRevolvedSolid(tris, profile, 36);
     parts.push({
-      solidName: 'freya_11_probe_nose_cone_ti',
+      solidName: 'freya_12_probe_nose_cone_ti',
       label: 'Probe Ti-6Al-4V Nose Cone (1×)',
       category: 'Science Probe',
       quantityInVehicle: m.count,
@@ -1034,7 +1635,7 @@ function buildAllUniqueFreyaParts(
     ];
     addRevolvedSolid(tris, profile, 40);
     parts.push({
-      solidName: 'freya_12_probe_stepped_body_cfrp',
+      solidName: 'freya_13_probe_stepped_body_cfrp',
       label: 'Probe Stepped CFRP Body (1×)',
       category: 'Science Probe',
       quantityInVehicle: m.count,
@@ -1066,7 +1667,7 @@ function buildAllUniqueFreyaParts(
 
     addRevolvedSolid(tris, profile, 24);
     parts.push({
-      solidName: 'freya_13_probe_helical_auger',
+      solidName: 'freya_14_probe_helical_auger',
       label: `Probe Shortened Auger (${scad.augerLengthMm} mm, 1×)`,
       category: 'Science Probe',
       quantityInVehicle: m.count,
@@ -1094,7 +1695,7 @@ function buildAllUniqueFreyaParts(
     addCylinder(tris, 14, 0, 34, 24, 26, 0);
     addBox(tris, 8, 26, -7, 7, hubH, hubH + 8); // bridge plate
     parts.push({
-      solidName: 'freya_14_probe_sliding_spline_hub',
+      solidName: 'freya_15_probe_sliding_spline_hub',
       label: 'Probe Spline Hub & Stepper (1×)',
       category: 'Science Probe',
       quantityInVehicle: m.count,
@@ -1128,7 +1729,7 @@ function buildAllUniqueFreyaParts(
       addCylinder(tris, vialR, 5, 5 + vialH, 16, vx, vy);
     }
     parts.push({
-      solidName: 'freya_15_probe_7tube_carousel_ring',
+      solidName: 'freya_16_probe_7tube_carousel_ring',
       label: 'Probe 7-Tube Carousel Ring (1×)',
       category: 'Science Probe',
       quantityInVehicle: m.count,
@@ -1150,7 +1751,7 @@ function buildAllUniqueFreyaParts(
     ];
     addRevolvedSolid(tris, profile, 20);
     parts.push({
-      solidName: 'freya_16_probe_radial_anchor_pin_single',
+      solidName: 'freya_17_probe_radial_anchor_pin_single',
       label: 'Probe Radial Anchor Pin (1×)',
       category: 'Science Probe',
       quantityInVehicle: m.count * 3,
@@ -1175,7 +1776,7 @@ function buildAllUniqueFreyaParts(
     ];
     addRevolvedSolid(tris, profile, 36);
     parts.push({
-      solidName: 'freya_17_probe_drogue_pack_and_cap',
+      solidName: 'freya_18_probe_drogue_pack_and_cap',
       label: `Probe Aft Cap & ${m.probeChuteM.toFixed(2)} m Drogue Pack (1×)`,
       category: 'Science Probe',
       quantityInVehicle: m.count,
@@ -1220,24 +1821,27 @@ export function getMultiPartStlSummary(
   const hCase = Math.max(70, scad.reentryModuleHeightMm * 0.52);
   const hFrustum = Math.max(60, d.coverSeamZMm - d.shieldBackZMm);
 
+  const deckFullZ = Math.max(24, d.deckZMm - (d.tpsAxialThicknessMm + 3) + 4);
+
   const parts: StlPartSummary[] = [
-    mk(1, 'freya_01_heat_shield_sla561v', '70° SLA-561V Heat Shield', 'Aeroshell', 1, d.diameterMm, d.diameterMm, d.shieldBackZMm),
-    mk(2, 'freya_02_cfrp_backshell_frustum', 'CFRP Backshell Frustum + Rings', 'Aeroshell', 1, d.diameterMm, d.diameterMm, hFrustum),
-    mk(3, 'freya_03_honeycomb_structural_deck', 'Honeycomb Structural Deck', 'Aeroshell', 1, d.diameterMm * 0.94, d.diameterMm * 0.94, 18),
-    mk(4, 'freya_04_probe_carrier_body', `Probe Carrier Body (${m.count}-Pocket Ring)`, 'Carrier', 1, (scad.carrierRadiusMm + 6) * 2, (scad.carrierRadiusMm + 6) * 2, scad.pocketDepthMm + scad.carrierRoofMm + 16),
-    mk(5, 'freya_05_dgb_chute_pack_mortar', `Wide ${d.mortarHeightMm} mm Pancake DGB Mortar (${m.pcmChuteM.toFixed(1)} m Pack)`, 'Carrier', 1, d.mortarOuterDiameterMm, d.mortarOuterDiameterMm, d.mortarHeightMm),
-    mk(6, 'freya_06_removable_top_cover', 'Removable Aft Top Cover', 'Aeroshell', 1, d.aftRadiusMm * 2, d.aftRadiusMm * 2, scad.coverHeightMm),
-    mk(7, 'freya_07_reentry_module_tri_truss_flange', 'Reentry Module Tri-Truss Space Frame & V-Band Flange', 'Reentry Module', 1, scad.reentryModuleDiameterMm + 28, scad.reentryModuleDiameterMm + 28, scad.reentryModuleHeightMm),
-    mk(8, 'freya_08_n2_copv_tank_single', 'Right-Sized N₂ COPV Tank (1×)', 'Reentry Module', d.n2TankCount, d.n2TankOuterDiameterMm, d.n2TankOuterDiameterMm, d.n2TankLengthMm + 14),
-    mk(9, 'freya_09_deorbit_motor_and_nozzle', state.configKey === 'A' ? 'Solid De-Orbit Motor & Bell' : 'Hybrid De-Orbit Engine & Bell', 'Reentry Module', 1, rCase * 2, rCase * 2, hCase + 56),
-    mk(10, 'freya_10_rcs_thruster_pod_single', 'N₂ Cold-Gas RCS Nozzle (6× ±30°@120° + 2× CW/CCW)', 'Reentry Module', 8, 32, 28, 62),
-    mk(11, 'freya_11_probe_nose_cone_ti', 'Probe Ti-6Al-4V Nose Cone (1×)', 'Science Probe', m.count, scad.probeLowerDiameterMm, scad.probeLowerDiameterMm, scad.probeNoseLengthMm + 8),
-    mk(12, 'freya_12_probe_stepped_body_cfrp', 'Probe Stepped CFRP Body (1×)', 'Science Probe', m.count, scad.probeUpperDiameterMm, scad.probeUpperDiameterMm, d.probeTotalLengthMm - scad.probeNoseLengthMm),
-    mk(13, 'freya_13_probe_helical_auger', `Probe Shortened Auger (${scad.augerLengthMm} mm, 1×)`, 'Science Probe', m.count, scad.augerDiameterMm, scad.augerDiameterMm, scad.augerLengthMm),
-    mk(14, 'freya_14_probe_sliding_spline_hub', 'Probe Spline Hub & Stepper (1×)', 'Science Probe', m.count, 53, 28, 34),
-    mk(15, 'freya_15_probe_7tube_carousel_ring', 'Probe 7-Tube Carousel Ring (1×)', 'Science Probe', m.count, (scad.tubeCircleRadiusMm + scad.tubeDiameterMm / 2 + 3) * 2, (scad.tubeCircleRadiusMm + scad.tubeDiameterMm / 2 + 3) * 2, scad.tubeHeightMm + 6),
-    mk(16, 'freya_16_probe_radial_anchor_pin_single', 'Probe Radial Anchor Pin (1×)', 'Science Probe', m.count * 3, 11, 11, 25),
-    mk(17, 'freya_17_probe_drogue_pack_and_cap', `Probe Aft Cap & ${m.probeChuteM.toFixed(2)} m Drogue Pack (1×)`, 'Science Probe', m.count, scad.probeUpperDiameterMm, scad.probeUpperDiameterMm, 32),
+    mk(1, 'freya_01_heat_shield_sla561v', '70° SLA-561V Heat Shield (Glue-Bond Interface)', 'Aeroshell', 1, d.diameterMm, d.diameterMm, d.shieldBackZMm),
+    mk(2, 'freya_02_ss_clamshell_half_shell', `Thin SS 180° Clamshell Half-Shell (${d.clamshellWallMm.toFixed(2)} mm · Raw Bottom Edge · 90° Inward Mating Flanges)`, 'Aeroshell', 2, d.diameterMm, d.radiusMm, hFrustum),
+    mk(3, 'freya_03_cf_top_cover_mating_ring', `3D-CF Top Cover Mating Ring (Flush OML Ø${(d.matingRingOuterRadiusMm * 2).toFixed(0)} · Bore Ø${(d.matingRingInnerRadiusMm * 2).toFixed(0)} · Top Seat)`, 'Aeroshell', 1, d.matingRingOuterRadiusMm * 2, d.matingRingOuterRadiusMm * 2, d.matingRingHeightMm),
+    mk(4, 'freya_04_cf_spaceframe_honeycomb_deck', '1-Pc 3D-CF Space-Frame Honeycomb Deck (Glued to TPS · 12 Tab Holes)', 'Aeroshell', 1, d.diameterMm * 0.94, d.diameterMm * 0.94, deckFullZ),
+    mk(5, 'freya_05_probe_carrier_body', `Probe Carrier Body (${m.count}-Pocket 3D-CF Interior)`, 'Carrier', 1, (scad.carrierRadiusMm + 6) * 2, (scad.carrierRadiusMm + 6) * 2, d.carrierPocketDepthMm + scad.carrierRoofMm + 16),
+    mk(6, 'freya_06_dgb_chute_pack_mortar', `Integrated-Top Mortar (Ø${d.mortarOuterDiameterMm} == Carrier OD · Top Flange Ø${d.mortarFlangeOuterDiameterMm} · 3× Female Latches)`, 'Carrier', 1, d.mortarFlangeOuterDiameterMm, d.mortarFlangeOuterDiameterMm, d.mortarHeightMm + 5),
+    mk(7, 'freya_07_rem_male_release_latch_single', 'REM Male Release Mechanism Latch (1×; Qty 3 Mating Mortar Top)', 'Reentry Module', 3, 30, 24, 33),
+    mk(8, 'freya_08_reentry_module_tri_truss_flange', 'Reentry Module Tri-Truss Frame w/ 3× Bottom Male Release Pins', 'Reentry Module', 1, scad.reentryModuleDiameterMm + 8, scad.reentryModuleDiameterMm + 8, scad.reentryModuleHeightMm + 14),
+    mk(9, 'freya_09_n2_copv_tank_single', 'Right-Sized N₂ COPV Tank (1×)', 'Reentry Module', d.n2TankCount, d.n2TankOuterDiameterMm, d.n2TankOuterDiameterMm, d.n2TankLengthMm + 14),
+    mk(10, 'freya_10_deorbit_motor_and_nozzle', state.configKey === 'A' ? 'Solid De-Orbit Motor & Bell' : 'Hybrid De-Orbit Engine & Bell', 'Reentry Module', 1, rCase * 2, rCase * 2, hCase + 56),
+    mk(11, 'freya_11_rcs_thruster_pod_single', 'N₂ Cold-Gas RCS Nozzle (6× ±30°@120° + 2× CW/CCW)', 'Reentry Module', 8, 32, 28, 62),
+    mk(12, 'freya_12_probe_nose_cone_ti', 'Probe Ti-6Al-4V Nose Cone (1×)', 'Science Probe', m.count, scad.probeLowerDiameterMm, scad.probeLowerDiameterMm, scad.probeNoseLengthMm + 8),
+    mk(13, 'freya_13_probe_stepped_body_cfrp', 'Probe Stepped CFRP Body (1×)', 'Science Probe', m.count, scad.probeUpperDiameterMm, scad.probeUpperDiameterMm, d.probeTotalLengthMm - scad.probeNoseLengthMm),
+    mk(14, 'freya_14_probe_helical_auger', `Probe Shortened Auger (${scad.augerLengthMm} mm, 1×)`, 'Science Probe', m.count, scad.augerDiameterMm, scad.augerDiameterMm, scad.augerLengthMm),
+    mk(15, 'freya_15_probe_sliding_spline_hub', 'Probe Spline Hub & Stepper (1×)', 'Science Probe', m.count, 53, 28, 34),
+    mk(16, 'freya_16_probe_7tube_carousel_ring', 'Probe 7-Tube Carousel Ring (1×)', 'Science Probe', m.count, (scad.tubeCircleRadiusMm + scad.tubeDiameterMm / 2 + 3) * 2, (scad.tubeCircleRadiusMm + scad.tubeDiameterMm / 2 + 3) * 2, scad.tubeHeightMm + 6),
+    mk(17, 'freya_17_probe_radial_anchor_pin_single', 'Probe Radial Anchor Pin (1×)', 'Science Probe', m.count * 3, 11, 11, 25),
+    mk(18, 'freya_18_probe_drogue_pack_and_cap', `Probe Aft Cap & ${m.probeChuteM.toFixed(2)} m Drogue Pack (1×)`, 'Science Probe', m.count, scad.probeUpperDiameterMm, scad.probeUpperDiameterMm, 32),
   ];
 
   return {
@@ -1261,7 +1865,7 @@ export function generateMultiPartStl(
 
   const rawParts = buildAllUniqueFreyaParts(state, sim);
 
-  // Arrange all 17 scaled solids neatly on the Z = 0 build plate in clean shelf rows
+  // Arrange all 18 scaled solids neatly on the Z = 0 build plate in clean shelf rows
   // with 6 mm clearance between bounding boxes (largest aeroshell parts first).
   const gapMm = 6.0;
   const maxRowWidthMm = 460.0;
@@ -1334,14 +1938,42 @@ export function downloadMultiPartStl(
   sim: FlightSimulationResult
 ): MultiPartStlResult {
   const result = generateMultiPartStl(state, sim);
-  const blob = new Blob([result.stlText], { type: 'model/stl' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = result.filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  return result;
+  const blob = new Blob([result.stlText], { type: 'application/octet-stream' });
+  const handle = triggerBlobDownload(blob, result.filename);
+  return {
+    ...result,
+    url: handle.url,
+    sizeBytes: handle.sizeBytes,
+  };
+}
+
+/**
+ * Export & download a single watertight .stl part (either 200 mm kit scale or 1:1 full flight scale).
+ */
+export function downloadSinglePartStl(
+  state: FreyaSimulationState,
+  sim: FlightSimulationResult,
+  partIndex1Based: number,
+  fullScale = false
+): DownloadHandle & { triangleCount: number; solidName: string; label: string } {
+  const rawParts = buildAllUniqueFreyaParts(state, sim);
+  const part = rawParts[Math.max(0, Math.min(rawParts.length - 1, partIndex1Based - 1))];
+  const totalStackHeightMm = computeTotalStackHeightMm(state, sim);
+  const scale = fullScale ? 1.0 : 200.0 / totalStackHeightMm;
+  const bounds = computeBounds(part.triangles);
+  const dx = -bounds.minX * scale;
+  const dy = -bounds.minY * scale;
+  const dz = -bounds.minZ * scale;
+  const placedTris = transformTriangles(part.triangles, scale, dx, dy, dz);
+  const stlText = `${formatSolidAscii(part.solidName, placedTris)}\n`;
+  const scaleTag = fullScale ? '1to1-flight' : '200mm-scale';
+  const filename = `${part.solidName}-config-${state.configKey.toLowerCase()}-${scaleTag}.stl`;
+  const blob = new Blob([stlText], { type: 'application/octet-stream' });
+  const handle = triggerBlobDownload(blob, filename);
+  return {
+    ...handle,
+    triangleCount: placedTris.length,
+    solidName: part.solidName,
+    label: part.label,
+  };
 }

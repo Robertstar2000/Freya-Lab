@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Sigma } from 'lucide-react';
+import { BookOpen, Database, ExternalLink, Sigma } from 'lucide-react';
 import { useFreya } from '../context/FreyaContext';
 import { buildLiveFormulas, PHYSICAL_CONSTANTS, type LiveFormulaCard } from '../physics/formulasCatalog';
+import { ADDITIONAL_TECHNICAL_SOURCES } from '../data/additionalRequirements';
+import simulationSources from '../data/simulation_sources.json';
 
 const DISCIPLINES: ('All' | LiveFormulaCard['discipline'])[] = [
   'All',
@@ -17,6 +19,12 @@ export const FormulasReferenceSection: React.FC = () => {
   const [discipline, setDiscipline] = useState<'All' | LiveFormulaCard['discipline']>('All');
 
   const formulas = useMemo(() => buildLiveFormulas(state, sim), [state, sim]);
+  const allSources = useMemo(() => {
+    const base = Array.isArray(simulationSources)
+      ? (simulationSources as [string, string, string][])
+      : (Object.values(simulationSources as Record<string, string[]>) as [string, string, string][]);
+    return [...base, ...ADDITIONAL_TECHNICAL_SOURCES];
+  }, []);
   const filteredConstants =
     discipline === 'All' ? PHYSICAL_CONSTANTS : PHYSICAL_CONSTANTS.filter((c) => c.discipline === discipline);
   const filteredFormulas =
@@ -27,10 +35,10 @@ export const FormulasReferenceSection: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
           <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-slate-500">
-            Physics Verification · Live Substituted Governing Equations & Authoritative Constants
+            Physics Verification · Live Substituted Governing Equations &amp; Authoritative Constants
           </div>
           <h2 className="mt-1 text-xl font-semibold text-slate-900">
-            Physical Constants & Governing Calculations (Config {state.configKey})
+            Physical Constants, Governing Calculations &amp; Data Sources (Config {state.configKey})
           </h2>
         </div>
         <div className="flex flex-wrap gap-1">
@@ -54,7 +62,7 @@ export const FormulasReferenceSection: React.FC = () => {
       <div className="space-y-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
           <Sigma className="h-4 w-4 text-orange-600" />
-          <span>Governing Equations & Live Numerical Evaluation ({filteredFormulas.length})</span>
+          <span>Governing Equations &amp; Live Numerical Evaluation ({filteredFormulas.length})</span>
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {filteredFormulas.map((eq) => (
@@ -129,6 +137,37 @@ export const FormulasReferenceSection: React.FC = () => {
               ))}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Authoritative Data Sources & Technical Citations Registry */}
+      <div className="border border-slate-200 bg-white">
+        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+            <Database className="h-4 w-4 text-amber-700" />
+            <span>Authoritative Data Sources &amp; Technical Citations ({allSources.length})</span>
+          </div>
+          <span className="font-mono text-[11px] text-slate-500">NASA NTRS · JPL · COSPAR · CCSDS · AIAA</span>
+        </div>
+        <div className="divide-y divide-slate-100">
+          {allSources.map(([id, citation, url]) => (
+            <div key={id} className="px-4 py-2.5 flex items-start justify-between gap-4 text-xs hover:bg-slate-50/70">
+              <div>
+                <span className="font-mono font-semibold text-slate-900 mr-2">[{id}]</span>
+                <span className="text-slate-700 leading-relaxed">{citation}</span>
+              </div>
+              {url && (
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-mono text-[11px] text-sky-700 hover:underline whitespace-nowrap shrink-0 mt-0.5"
+                >
+                  Reference <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </div>
+          ))}
         </div>
       </div>
     </div>

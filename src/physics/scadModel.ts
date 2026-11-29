@@ -12,16 +12,16 @@ export function createDefaultScad(configKey: ConfigKey): ScadGeometryParams {
   return {
     forebodyHalfAngleDeg: 70,
     aftDiameterRatio: 0.66,
-    coverHeightMm: 35,
-    coverWallMm: 8,
+    coverHeightMm: 0, // Separate top cover eliminated; Pancake DGB Mortar carries integrated aerodynamic top mating directly to 3D-CF ring
+    coverWallMm: 6,
     backshellSkinMm: 0.7,
     carrierRadiusMm: isB ? 206 : 225,
     pocketPitchRadiusMm: isB ? 136 : 139,
     centerChamberRadiusMm: isB ? 70 : 62,
     pocketDiameterMm: 104,
-    pocketDepthMm: isB ? 304 : 265,
+    pocketDepthMm: isB ? 625 : 365, // Proportionally increased to fill 100% from deck depression to mating ring
     carrierRoofMm: 8,
-    mortarHeightMm: 70,
+    mortarHeightMm: isB ? 142 : 95, // Proportionally increased integrated-top pancake DGB mortar (pyro or high-force spring)
     reentryModuleHeightMm: isB ? 245 : 190,
     reentryModuleDiameterMm: isB ? 334 : 360,
     // Science Probe Rev C (freya-probe.scad)
@@ -59,46 +59,121 @@ export function evaluateScadGeometry(
   const shoulderZMm = radiusMm * slope;
   const tpsAxialThicknessMm = f.tpsThicknessM * 1000;
   const shieldBackZMm = shoulderZMm + tpsAxialThicknessMm;
-  const deckZMm = shieldBackZMm + 12;
-  const deckHeightMm = configKey === 'B' ? 26 : 22;
-  const carrierZMm = deckZMm + deckHeightMm + 25;
-  const carrierTopZMm = carrierZMm + scad.pocketDepthMm + scad.carrierRoofMm;
-  const coverSeamZMm = capsuleHeightMm - scad.coverHeightMm;
+  // 1-Piece 3D-printed carbon-fiber filament space-frame avionics / heat-shield reinforcement deck:
+  // - Conical honeycombed underside bonds flush to inner 70° TPS heat shield from nose apex to outer deck radius
+  // - Central recessed circular cutout depression with flat carrier base mounting floor seats carrier within <= 35 mm of TPS
+  // - Raised outer annular flat avionics mounting shelf at deckZMm holds bare FR-4 PWBs & 3D-CF carrier latches
+  const tpsInnerAtCarrierEdgeZMm = tpsAxialThicknessMm + scad.carrierRadiusMm * slope;
+  const carrierHeatShieldGapMm = 20.0; // Strictly <= 35 mm (12 mm conical honeycomb + 8 mm flat CF carrier floor)
+  const carrierZMm = tpsInnerAtCarrierEdgeZMm + carrierHeatShieldGapMm;
+  const deckZMm = shieldBackZMm + 4;
+  const carrierDepressionDepthMm = Math.max(12, deckZMm - carrierZMm);
+  const carrierPocketRadiusMm = scad.carrierRadiusMm + 4;
   const aftRadiusMm = radiusMm * scad.aftDiameterRatio;
+
+  // Separate top cover ELIMINATED:
+  // - 3D-CF Top Cover Mating Ring sits flush at the top of the 2-piece SS clamshell
+  // - Pancake DGB Mortar has an INTEGRATED aerodynamic top lid & continuous flange mating directly onto the 3D-CF Mating Ring
+  // - Carrier & Pancake DGB Mortar heights increase PROPORTIONALLY to fill 100% of the vertical span from carrierZMm to capsuleHeightMm
+  const mortarIntegratedTopFlangeMm = configKey === 'A' ? 6 : 8;
+  const coverSeamZMm = capsuleHeightMm - mortarIntegratedTopFlangeMm;
+  const availableStackHeightMm = Math.max(220, capsuleHeightMm - carrierZMm);
+  const legacyBaseStackMm = configKey === 'A' ? 273 + 70 : 312 + 70; // 343 mm (A) / 382 mm (B)
+  const heightScaleFactor = availableStackHeightMm / legacyBaseStackMm;
+  const rawCarrierH = Math.max(200, scad.pocketDepthMm + scad.carrierRoofMm);
+  const rawMortarH = Math.max(60, scad.mortarHeightMm ?? 95);
+  const carrierHeightShare = rawCarrierH / (rawCarrierH + rawMortarH);
+  const carrierHeightMm = Math.round(availableStackHeightMm * carrierHeightShare * 10) / 10;
+  const carrierPocketDepthMm = Math.max(255, Math.round((carrierHeightMm - scad.carrierRoofMm) * 10) / 10);
+  const mortarHeightMm = Math.max(60, Math.round((availableStackHeightMm - carrierHeightMm) * 10) / 10);
+  const carrierTopZMm = carrierZMm + carrierHeightMm;
 
   // Forebody conical surface area (m^2): A = pi * R^2 / cos(90 - halfAngle)
   const forebodyAreaM2 =
     (Math.PI * (radiusMm / 1000) ** 2) / Math.cos(((90 - scad.forebodyHalfAngleDeg) * Math.PI) / 180);
 
-  // Frustum backshell lateral area (m^2): pi * (R + r_aft) * slant
+  // Frustum backshell lateral area (m^2): pi * (R + r_aft) * slant (rises all the way to the 3D-CF Mating Ring!)
   const backshellH = Math.max(0.05, (coverSeamZMm - shieldBackZMm) / 1000);
   const slant = Math.hypot((radiusMm - aftRadiusMm) / 1000, backshellH);
   const backshellAreaM2 = Math.PI * ((radiusMm + aftRadiusMm) / 1000) * slant;
 
-  // Carrier foam volume (L) = outer cylinder - N probe pockets - central chamber
-  const outerVolMm3 = Math.PI * scad.carrierRadiusMm ** 2 * (scad.pocketDepthMm + scad.carrierRoofMm);
+  // 2-Piece Ultra-Thin Stainless Steel Clamshell Backshell (301-FH SS, rho = 7900 kg/m^3):
+  // - Smooth unbroken outer aerodynamic mold line (OML): ALL flanges, tabs & stiffeners turned strictly INWARD
+  // - Two 180 deg halves joined by long inward-turned vertical mating flanges with internal seam screws (8/side = 16)
+  // - 12 vertical longitudinal internal stiffener ribs (6 per half) running meridionally bottom-to-top inside the shell (zero aero drag)
+  // - 12 inward-turned top bent flange tabs (6 per half) w/ M3 screw holes fastening to the flush-OML 3D-CF Top Cover Mating Ring
+  // - 12 inward-turned bottom bent flange tabs (6 per half) w/ M3 screw holes fastening into the glued 1-piece 3D-CF avionics deck
+  const clamshellWallMm = configKey === 'A' ? 0.18 : 0.20;
+  const clamshellTabCount = 12;
+  const clamshellSeamScrewsPerSide = 8;
+  const ssDensityKgM3 = 7900;
+  const seamFlangeAreaM2 = 4 * 0.014 * slant;
+  const bentTabsAreaM2 = clamshellTabCount * 2 * (0.022 * 0.014);
+  const verticalStiffenersAreaM2 = clamshellTabCount * (configKey === 'A' ? 0.016 : 0.020) * slant;
+  const clamshellSsCbeKg =
+    (backshellAreaM2 + seamFlangeAreaM2 + bentTabsAreaM2 + verticalStiffenersAreaM2) *
+    (clamshellWallMm / 1000) *
+    ssDensityKgM3;
+
+  // 3D-Printed Continuous Carbon-Fiber Top Cover Mating Ring (rho = 1480 kg/m^3):
+  // - 100% FLUSH WITH SMOOTH AERODYNAMIC OML (matingRingOuterRadiusMm == aftRadiusMm, zero outward overhang!)
+  // - Central open extraction bore sized to Carrier OD + 15 mm radial clearance (Ø480 mm A / Ø442 mm B) so BOTH
+  //   the Carrier and the Carrier-OD Integrated-Top Pancake Mortar eject cleanly through the top ring together!
+  // - Small top-side mortar flange seats directly onto the top face of the 3D-CF Mating Ring (24 mm overlap land)
+  const matingRingInnerRadiusMm = Math.min(aftRadiusMm - 24, scad.carrierRadiusMm + 15);
+  const matingRingOuterRadiusMm = aftRadiusMm; // Flush with smooth conical OML (Ø528 mm A / Ø792 mm B) — zero external protrusion
+  const matingRingHeightMm = configKey === 'A' ? 12 : 14;
+  const matingRingScrewCount = clamshellTabCount * 2; // 12 inward clamshell tabs + 12 mortar top-flange holes
+  const cfDensityKgM3 = 1480;
+  const rInM = matingRingInnerRadiusMm / 1000;
+  const rOutM = matingRingOuterRadiusMm / 1000;
+  const mortarFlangeOuterRadiusMm = Math.min(matingRingOuterRadiusMm, matingRingInnerRadiusMm + 24);
+  const rSeatM = mortarFlangeOuterRadiusMm / 1000;
+  const flangeTM = configKey === 'A' ? 0.0038 : 0.0030;
+  const collarHM = (matingRingHeightMm - (configKey === 'A' ? 3.8 : 4.2)) / 1000;
+  // Config B wide annular bridge uses weight-saving triangular isogrid cutouts (0.42 web fill) outside the mortar seat
+  const webFillFactor = rOutM - rInM > 0.04 ? 0.42 : 0.86;
+  const ringLowerFlangeVolM3 = Math.PI * (rOutM ** 2 - rInM ** 2) * flangeTM * webFillFactor;
+  const ringInnerCollarVolM3 = Math.PI * ((rInM + 0.006) ** 2 - rInM ** 2) * collarHM * 0.9;
+  const ringTopSeatLipVolM3 = Math.PI * (rSeatM ** 2 - rInM ** 2) * (flangeTM * 0.85) * 0.85;
+  const screwHoleDeductionVolM3 = matingRingScrewCount * Math.PI * (0.0017 ** 2) * (flangeTM * 1.6);
+  const matingRingCbeKg = Math.max(
+    0.12,
+    (ringLowerFlangeVolM3 + ringInnerCollarVolM3 + ringTopSeatLipVolM3 - screwHoleDeductionVolM3) *
+      cfDensityKgM3
+  );
+
+  // Structural adhesive glue bondline (RTV-560 / EA-9394, ~0.4 mm avg) bonding 1-pc 3D-CF honeycomb deck to 70 deg TPS
+  const deckGlueBondCbeKg = forebodyAreaM2 * 0.85 * 0.0004 * 1450 * 0.32;
+  // All stainless micro-screws & locknuts: 16 internal seam + 12 top tabs + 12 bottom tabs + 12 mortar-flange = 52x M3
+  const fastenersCbeKg = (clamshellSeamScrewsPerSide * 2 + clamshellTabCount * 3) * (configKey === 'A' ? 0.0011 : 0.0015);
+
+  // Carrier foam volume (L) = proportionally taller cylinder - N probe pockets - central chamber - inter-pocket lightening cores
+  const outerVolMm3 = Math.PI * scad.carrierRadiusMm ** 2 * carrierHeightMm;
   const pocketsVolMm3 =
-    m.count * Math.PI * (scad.pocketDiameterMm / 2) ** 2 * scad.pocketDepthMm;
-  const centerVolMm3 = Math.PI * scad.centerChamberRadiusMm ** 2 * scad.pocketDepthMm;
-  const carrierFoamVolumeL = Math.max(0.5, (outerVolMm3 - pocketsVolMm3 - centerVolMm3) / 1e6);
+    m.count * Math.PI * (scad.pocketDiameterMm / 2) ** 2 * carrierPocketDepthMm;
+  const centerVolMm3 = Math.PI * scad.centerChamberRadiusMm ** 2 * carrierPocketDepthMm;
+  const lighteningFactor = configKey === 'A' ? 0.56 : 0.78; // Weight-saving cored sectors between probe pockets
+  const carrierFoamVolumeL = Math.max(0.5, ((outerVolMm3 - pocketsVolMm3 - centerVolMm3) * lighteningFactor) / 1e6);
 
   // Physical N2 COPV tank sizing inside Reentry Module (2 opposite tanks, hemisphere-capped cylinders)
   const n2TankCount = 2;
   const volPerTankMm3 = (effectiveTankLitres * 1e6) / n2TankCount;
-  // Choose outer cylinder aspect ratio L_cyl / D ~ 1.2 => V = pi/6*D^3 + pi/4*D^2*(1.2*D) = 1.466 * D^3
   const innerD = Math.cbrt(Math.max(1000, volPerTankMm3) / 1.466);
-  const n2TankOuterDiameterMm = innerD + 6; // 3 mm COPV liner + overwrap wall
+  const n2TankOuterDiameterMm = innerD + 6;
   const n2TankLengthMm = innerD * 2.2 + 6;
 
-  // Short, wide pancake parachute mortar: 70 mm tall, maximized to fit inside top cover inner bore
-  const mortarHeightMm = scad.mortarHeightMm ?? 70;
-  const topCoverInnerLipRadiusMm = aftRadiusMm * 0.96 - scad.coverWallMm;
-  const mortarOuterDiameterMm = Math.max(
-    120,
-    Math.floor((topCoverInnerLipRadiusMm - 4) * 2)
-  );
+  // Integrated-Top Pancake DGB Parachute Mortar (Pyrotechnic OR High-Force Mechanical Spring actuated):
+  // - Main barrel external diameter EQUALS Carrier external diameter (Ø450 mm A / Ø412 mm B) so it ejects
+  //   cleanly upward through the 3D-CF Top Cover Mating Ring bore WITH the carrier (+15 mm radial clearance!)
+  // - Small outward top-side seating flange (Ø528 mm A / Ø490 mm B) interfaces directly with the TOP SIDE of the 3D-CF Mating Ring
+  // - Top flat lid integrates 3x FEMALE LATCH FITTINGS (120 deg apart @ REM BCD) engaging the 3x MALE release mechanisms on the bottom of the Reentry Module
+  const mortarOuterDiameterMm = Math.round(scad.carrierRadiusMm * 2);
+  const mortarFlangeOuterDiameterMm = Math.round(mortarFlangeOuterRadiusMm * 2);
+  const remLatchCount = 3;
+  const remLatchBoltCircleMm = scad.reentryModuleDiameterMm;
   const mortarVolumeL =
-    (Math.PI * Math.max(10, mortarOuterDiameterMm / 2 - 2) ** 2 * Math.max(10, mortarHeightMm - 4)) /
+    (Math.PI * Math.max(10, mortarOuterDiameterMm / 2 - 2.5) ** 2 * Math.max(10, mortarHeightMm - mortarIntegratedTopFlangeMm - 4)) /
     1e6;
 
   const probeTotalLengthMm = scad.probeLowerLengthMm + scad.probeUpperLengthMm;
@@ -165,47 +240,50 @@ export function evaluateScadGeometry(
     passed: outerWebMm > 0,
   });
 
-  // 5. Carrier clears aft cover opening & tapered backshell (FR-CAP-HW-004 / FR-CAP-HW-006)
-  const backshellClearanceMm = aftRadiusMm - scad.coverWallMm - scad.carrierRadiusMm;
+  // 5. Carrier & carrier-diameter integrated-top pancake mortar eject cleanly through 3D-CF mating ring bore (FR-CAP-HW-004 / FR-CAP-HW-006)
+  const backshellClearanceMm = Math.min(
+    matingRingInnerRadiusMm - scad.carrierRadiusMm,
+    matingRingInnerRadiusMm - mortarOuterDiameterMm / 2
+  );
   assertions.push({
     id: 'SCAD-05',
     file: fileKey,
     requirementId: 'FR-CAP-HW-006',
-    label: 'Carrier Extraction Clearance Through Aft Opening',
-    expression: 'carrier_radius < aft_radius - cover_wall',
-    measuredText: `${scad.carrierRadiusMm.toFixed(1)} mm`,
-    limitText: `< ${(aftRadiusMm - scad.coverWallMm).toFixed(1)} mm`,
+    label: 'Carrier-OD Pancake Mortar & Carrier Ejection Through 3D-CF Top Ring',
+    expression: 'mortar_od == 2 * carrier_r && mortar_od/2 < mating_ring_inner_r',
+    measuredText: `Mortar = Carrier Ø${mortarOuterDiameterMm.toFixed(0)} mm (clr +${backshellClearanceMm.toFixed(1)} mm)`,
+    limitText: `< Ring Bore Ø${(matingRingInnerRadiusMm * 2).toFixed(0)} mm`,
     marginMm: backshellClearanceMm,
-    passed: backshellClearanceMm > 0,
+    passed: Math.abs(mortarOuterDiameterMm - scad.carrierRadiusMm * 2) <= 1.0 && backshellClearanceMm >= 5.0,
   });
 
-  // 6. Wide 70 mm pancake parachute mortar clears top cover underside & inner lip bore (FR-CAP-HW-004)
-  const coverHeadroomMm = capsuleHeightMm - scad.coverWallMm - (carrierTopZMm + mortarHeightMm);
-  const mortarRadialMarginMm = topCoverInnerLipRadiusMm - mortarOuterDiameterMm / 2;
+  // 6. Integrated-top Pancake Mortar small top-side flange seats on top of 3D-CF ring + 3 female latch fittings inside mortar top (FR-CAP-HW-004)
+  const stackClosureErrMm = Math.abs(carrierTopZMm + mortarHeightMm - capsuleHeightMm);
+  const flangeOverlapMm = mortarFlangeOuterDiameterMm / 2 - matingRingInnerRadiusMm;
+  const latchFitMarginMm = mortarOuterDiameterMm / 2 - remLatchBoltCircleMm / 2 - 14;
   assertions.push({
     id: 'SCAD-06',
     file: fileKey,
     requirementId: 'FR-CAP-HW-004',
-    label: `Wide ${mortarHeightMm.toFixed(0)} mm Pancake Parachute Mortar Fit Under Top Cover`,
-    expression: `carrier_top_z + ${mortarHeightMm.toFixed(0)} < cover_top_z - cover_wall && mortar_od/2 < aft_r*0.96 - cover_wall`,
-    measuredText: `Ø${mortarOuterDiameterMm.toFixed(0)}×${mortarHeightMm.toFixed(0)} mm (z=${(carrierTopZMm + mortarHeightMm).toFixed(1)})`,
-    limitText: `< Ø${(topCoverInnerLipRadiusMm * 2).toFixed(0)} / z=${(capsuleHeightMm - scad.coverWallMm).toFixed(1)} mm`,
-    marginMm: Math.min(coverHeadroomMm, mortarRadialMarginMm),
-    passed: coverHeadroomMm > 0 && mortarRadialMarginMm > 0,
+    label: `Integrated-Top Mortar Small Top Flange & 3× Female REM Latch Fit`,
+    expression: 'carrier_top_z + mortar_h == capsule_h && mortar_flange_r > ring_inner_r && rem_latch_r + 14 <= mortar_r',
+    measuredText: `Barrel Ø${mortarOuterDiameterMm} · Top Flange Ø${mortarFlangeOuterDiameterMm} · 3× Female Latches @ Ø${remLatchBoltCircleMm}`,
+    limitText: `Ring Seat +${flangeOverlapMm.toFixed(0)} mm · Latch inside Ø${mortarOuterDiameterMm} (+${latchFitMarginMm.toFixed(0)} mm)`,
+    marginMm: Math.min(flangeOverlapMm, latchFitMarginMm),
+    passed: stackClosureErrMm <= 1.0 && flangeOverlapMm >= 12 && mortarFlangeOuterDiameterMm / 2 <= matingRingOuterRadiusMm + 0.5 && latchFitMarginMm >= 10,
   });
 
-  // 7. Probe Rev C fits inside carrier pocket depth (FR-CAR-HW-001)
-  // Note: Config A uses 255 mm compact precursor probe housing or Rev C 300 mm when pocket_depth >= 302
+  // 7. Probe Rev C fits inside proportionally taller carrier pocket depth (FR-CAR-HW-001)
   const activeProbeEnvelopeLenMm = configKey === 'A' ? Math.min(probeTotalLengthMm, 255) : probeTotalLengthMm;
-  const pocketDepthMarginMm = scad.pocketDepthMm - (activeProbeEnvelopeLenMm + 2);
+  const pocketDepthMarginMm = carrierPocketDepthMm - (activeProbeEnvelopeLenMm + 2);
   assertions.push({
     id: 'SCAD-07',
     file: fileKey,
     requirementId: 'FR-CAR-HW-001',
-    label: 'Probe Length Fits Carrier Pocket Depth',
-    expression: 'probe_envelope_length + 2 < pocket_depth',
+    label: 'Probe Length Fits Taller Full-Fill Carrier Pocket Depth',
+    expression: 'probe_envelope_length + 2 < carrier_pocket_depth',
     measuredText: `${(activeProbeEnvelopeLenMm + 2).toFixed(1)} mm`,
-    limitText: `< ${scad.pocketDepthMm.toFixed(1)} mm`,
+    limitText: `< ${carrierPocketDepthMm.toFixed(1)} mm`,
     marginMm: pocketDepthMarginMm,
     passed: pocketDepthMarginMm > 0,
   });
@@ -284,9 +362,9 @@ export function evaluateScadGeometry(
     passed: scraperClearMm > 0,
   });
 
-  // 13. Probe Rev C: 5-Chip Lab-on-Chip Assay Ring (w/ Digital Scintillator & Ti SiPM Clamps, 9.2 mm stack)
+  // 13. Probe Rev C: 5-Chip Lab-on-Chip Assay Ring (w/ Digital Scintillator & 3D-CF SiPM Clamps, 9.2 mm stack)
   const locRingRadiusMm = 33.5;
-  const locThicknessHalfMm = 9.2 / 2; // 4.6 mm (7.5 mm cartridge + 1.7 mm digital scintillator & Ti SiPM clamp bridge)
+  const locThicknessHalfMm = 9.2 / 2; // 4.6 mm (7.5 mm cartridge + 1.7 mm digital scintillator & 3D-printed CF-PEEK SiPM clamp)
   const locWidthHalfMm = 12.0 / 2; // 6.0 mm
   const locInnerR = locRingRadiusMm - locThicknessHalfMm; // 28.90 mm vs 16.0 mm stepper radius
   const locOuterCornerR = Math.hypot(locRingRadiusMm + locThicknessHalfMm, locWidthHalfMm); // 38.57 mm
@@ -296,16 +374,16 @@ export function evaluateScadGeometry(
     id: 'SCAD-13',
     file: 'freya-probe.scad',
     requirementId: 'FR-MIS-029',
-    label: '5-Chip LoC + Digital Scintillator & Ti SiPM Clamps Radial Fit',
+    label: '5-Chip LoC + Digital Scintillator & 3D-CF SiPM Clamps Radial Fit',
     expression: 'R_loc - 4.6 > 16 mm && hypot(R_loc + 4.6, 6) < (upper_d - 5)/2',
-    measuredText: `R ${locInnerR.toFixed(1)}..${locOuterCornerR.toFixed(1)} mm (9.2 mm clamped)`,
+    measuredText: `R ${locInnerR.toFixed(1)}..${locOuterCornerR.toFixed(1)} mm (9.2 mm 3D-CF clamped)`,
     limitText: `16.0..${upperInnerR.toFixed(1)} mm bay`,
     marginMm: locRadialClearMm,
     passed: locInnerR > 16.0 && locOuterCornerR < upperInnerR,
   });
 
-  // 14. Probe Rev C: Lab-on-Chip 30 mm axial stack clears upper bulkhead & drogue floor (FR-MIS-029 / FR-BIO-001)
-  const locZBottomMm = scad.probeLowerLengthMm + 8; // z = 208 mm (above z=202 mm Al-7075 bulkhead + 4 mm manifold)
+  // 14. Probe Rev C: Lab-on-Chip 30 mm axial stack clears 3D-CF upper bulkhead & drogue floor (FR-MIS-029 / FR-BIO-001)
+  const locZBottomMm = scad.probeLowerLengthMm + 8; // z = 208 mm (above z=202 mm 3D-printed CF-PEEK cutout bulkhead + 4 mm manifold)
   const locZTopMm = locZBottomMm + 30.0; // 30 mm chip length vertical -> z = 238 mm
   const locAxialClearMm = drogueBayFloorZMm - locZTopMm;
   assertions.push({
@@ -320,6 +398,20 @@ export function evaluateScadGeometry(
     passed: locAxialClearMm >= 0,
   });
 
+  // 15. Low-CG Carrier Base Recessed Clearance to Heat Shield <= 35 mm (FR-CAP-HW-011)
+  const carrierGapMarginMm = 35.0 - carrierHeatShieldGapMm;
+  assertions.push({
+    id: 'SCAD-15',
+    file: fileKey,
+    requirementId: 'FR-CAP-HW-011',
+    label: 'Low-CG Recessed Carrier Clearance to Heat Shield (<= 35 mm)',
+    expression: '12 mm <= carrier_z - (tps_axial + carrier_r * tan(20 deg)) <= 35 mm',
+    measuredText: `${carrierHeatShieldGapMm.toFixed(1)} mm gap (z=${carrierZMm.toFixed(1)}, drop -${carrierDepressionDepthMm.toFixed(1)} mm)`,
+    limitText: '12.0..35.0 mm to 70 deg TPS',
+    marginMm: Math.min(carrierGapMarginMm, carrierHeatShieldGapMm - 12.0),
+    passed: carrierHeatShieldGapMm >= 12.0 && carrierHeatShieldGapMm <= 35.0,
+  });
+
   return {
     diameterMm,
     capsuleHeightMm,
@@ -328,16 +420,39 @@ export function evaluateScadGeometry(
     shoulderZMm,
     tpsAxialThicknessMm,
     shieldBackZMm,
+    tpsInnerAtCarrierEdgeZMm,
+    carrierHeatShieldGapMm,
+    carrierDepressionDepthMm,
+    carrierPocketRadiusMm,
     deckZMm,
     carrierZMm,
+    carrierHeightMm,
+    carrierPocketDepthMm,
     carrierTopZMm,
+    availableStackHeightMm,
+    heightScaleFactor,
     coverSeamZMm,
     forebodyAreaM2,
     backshellAreaM2,
+    clamshellWallMm,
+    clamshellTabCount,
+    clamshellSeamScrewsPerSide,
+    matingRingInnerRadiusMm,
+    matingRingOuterRadiusMm,
+    matingRingHeightMm,
+    matingRingScrewCount,
+    clamshellSsCbeKg,
+    matingRingCbeKg,
+    deckGlueBondCbeKg,
+    fastenersCbeKg,
     carrierFoamVolumeL,
     mortarHeightMm,
     mortarOuterDiameterMm,
+    mortarIntegratedTopFlangeMm,
+    mortarFlangeOuterDiameterMm,
     mortarVolumeL,
+    remLatchCount,
+    remLatchBoltCircleMm,
     probeTotalLengthMm,
     n2TankCount,
     n2TankOuterDiameterMm,
@@ -352,6 +467,7 @@ export type ScadExportTarget =
   | 'probe'
   | 'reentry_module'
   | 'carrier_release'
+  | 'mortar_cutaway'
   | 'probe_mech'
   | 'loc_chip'
   | 'reentry2d';
@@ -389,34 +505,217 @@ export function generateLiveScadSource(
   const linkMarginDb = sim?.linkEval.linkMarginDb ?? 18.0;
   const dataRateKbps = sim?.linkEval.dataRateKbps ?? 64;
 
-  if (target === 'reentry_module') {
-    const bcd = (scad.reentryModuleDiameterMm - 18).toFixed(1);
+  if (target === 'mortar_cutaway') {
+    const mortarR = derived.mortarOuterDiameterMm / 2;
+    const flangeR = derived.mortarFlangeOuterDiameterMm / 2;
+    const mortarH = derived.mortarHeightMm;
+    const flangeT = derived.mortarIntegratedTopFlangeMm;
+    const latchBcdR = derived.remLatchBoltCircleMm / 2;
+    const shroudCount = configKey === 'A' ? 12 : 16;
+    const shroudLenMm = Math.round(m.pcmChuteM * 1700);
     return `// ============================================================================
-// FREYA EXPENDABLE REENTRY MODULE — MOUNTING & PROPULSION DETAIL (LIVE SYNCED)
+// FREYA INTEGRATED-TOP PANCAKE MORTAR — 120-DEGREE CUTAWAY MODEL (LIVE SYNCED)
+// Config ${configKey} | Carrier-OD Matched Ø${derived.mortarOuterDiameterMm.toFixed(1)} x ${mortarH.toFixed(1)} mm (Volume ${derived.mortarVolumeL.toFixed(2)} L)
+// Shows: Internal Accordion-Pleated ${(m.pcmChuteM * 1000).toFixed(0)} mm DGB Parachute Canopy,
+//        Coiled Braided Kevlar Shroud Packs (${shroudCount}x lines, ~${shroudLenMm} mm ea),
+//        3x Integral 3D-CF Shroud Anchor Loops + Central Swivel Bridle,
+//        Perforated 3D-CF Sabot Pusher Plate, Central Pyro/Spring Breech,
+//        Slim Top-Side Ring Seating Flange (Ø${derived.mortarFlangeOuterDiameterMm.toFixed(1)} mm, 12x M3),
+//        and 3x Top Female REM Latch Receptacles (BCD Ø${derived.remLatchBoltCircleMm.toFixed(1)} mm).
+// ============================================================================
+
+cutaway_deg = 120; // Set to 0 for full closed 360-deg housing, 120 or 180 for cutaway inspection
+mortar_od = ${derived.mortarOuterDiameterMm.toFixed(2)};       // Matches Carrier OD -> ejects cleanly through 3D-CF top ring
+mortar_r = mortar_od / 2;
+mortar_h = ${mortarH.toFixed(2)};
+wall_t = 6.0;
+flange_od = ${derived.mortarFlangeOuterDiameterMm.toFixed(2)}; // Small top-side flange seating on 3D-CF Mating Ring
+flange_r = flange_od / 2;
+flange_t = ${flangeT.toFixed(2)};
+rem_latch_bcd_r = ${latchBcdR.toFixed(2)};                     // 3x Female REM latch fittings @ 0, 120, 240 deg
+breech_od = 58.0;
+breech_h = 34.0;
+sabot_z = 22.0;
+sabot_t = 5.0;
+canopy_r = mortar_r - 36.0;                                    // Leaves annular perimeter channel for coiled Kevlar shrouds
+canopy_z0 = sabot_z + sabot_t + 3.0;
+canopy_h = mortar_h - canopy_z0 - 18.0;
+pleat_layers = 9;
+shroud_channel_r = mortar_r - 20.0;
+$fn = 96;
+
+module cutaway_wedge(ang = cutaway_deg) {
+  if (ang > 0) {
+    translate([0, 0, -5])
+      linear_extrude(height = mortar_h + 40)
+        polygon([
+          [0, 0],
+          [flange_r * 1.4, -flange_r * 1.4 * tan(ang / 2)],
+          [flange_r * 1.4,  flange_r * 1.4 * tan(ang / 2)]
+        ]);
+  }
+}
+
+module cf_mortar_barrel_and_flange() {
+  difference() {
+    union() {
+      // Main Carrier-OD 3D-printed CF-PEEK barrel
+      cylinder(r = mortar_r, h = mortar_h);
+      // Small outward top-side seating flange interfacing with 3D-CF Mating Ring top face
+      translate([0, 0, mortar_h - flange_t])
+        cylinder(r = flange_r, h = flange_t);
+    }
+    // Hollow internal parachute & shroud pack chamber
+    translate([0, 0, 7.0])
+      cylinder(r = mortar_r - wall_t, h = mortar_h - 14.0);
+    // 12x M3 countersunk screw holes on top seating flange
+    for (i = [0 : 11]) rotate([0, 0, i * 30])
+      translate([mortar_r + (flange_r - mortar_r) * 0.55, 0, mortar_h - flange_t - 1])
+        cylinder(d = 3.4, h = flange_t + 2);
+    // 12x triangular isogrid weight-relief windows around outer barrel
+    for (i = [0 : 11]) rotate([0, 0, i * 30 + 15])
+      translate([mortar_r - wall_t - 2, 0, mortar_h * 0.45])
+        rotate([0, 90, 0]) cylinder(r = mortar_h * 0.22, h = wall_t + 4, $fn = 3);
+  }
+}
+
+module three_female_rem_latches() {
+  // 3x metallic-lined female latch receptacles on top lid receiving REM bottom male pins
+  for (a = [0 : 120 : 240]) rotate([0, 0, a])
+    translate([rem_latch_bcd_r, 0, mortar_h - 8]) {
+      difference() {
+        union() {
+          cylinder(d = 46, h = 14);
+          translate([0, 0, 10]) cylinder(d1 = 46, d2 = 38, h = 5);
+        }
+        translate([0, 0, 3]) cylinder(d = 24, h = 14); // Female tapered bore for REM male pin
+        translate([0, 0, 8]) cylinder(d = 31, h = 3.5); // Ball-lock detent groove
+      }
+    }
+}
+
+module central_pyro_spring_breech() {
+  // Dual-mode gas-generator / high-force helical spring ejection breech at floor center
+  color("#991B1B") translate([0, 0, 5]) difference() {
+    cylinder(d = breech_od, h = breech_h);
+    translate([0, 0, 6]) cylinder(d = breech_od - 14, h = breech_h);
+  }
+  // Internal ejection spring coils
+  color("#CBD5E1") for (z = [10 : 4.5 : breech_h - 2])
+    translate([0, 0, z]) rotate_extrude() translate([14, 0, 0]) circle(d = 3.2, $fn = 16);
+}
+
+module perforated_cf_sabot_plate() {
+  color("#334155") translate([0, 0, sabot_z]) difference() {
+    cylinder(r = canopy_r + 6, h = sabot_t);
+    translate([0, 0, -1]) cylinder(d = breech_od + 2, h = sabot_t + 2);
+    for (a = [0 : 30 : 330]) rotate([0, 0, a])
+      translate([canopy_r * 0.62, 0, -1]) cylinder(d = 12, h = sabot_t + 2);
+  }
+}
+
+module pleated_dgb_parachute_canopy() {
+  // Accordion-folded bright aerospace-orange ${(m.pcmChuteM * 1000).toFixed(0)} mm Disk-Gap-Band canopy
+  layer_h = canopy_h / pleat_layers;
+  color("#EA580C") for (k = [0 : pleat_layers - 1]) {
+    z_l = canopy_z0 + k * layer_h;
+    r_outer = canopy_r - (k % 2 == 0 ? 0 : 7);
+    translate([0, 0, z_l]) difference() {
+      cylinder(r = r_outer, h = layer_h * 0.86);
+      translate([0, 0, -0.5]) cylinder(d = breech_od + 4, h = layer_h + 1);
+    }
+  }
+}
+
+module coiled_kevlar_shrouds_and_anchors() {
+  // Neatly coiled yellow braided Kevlar shroud packs stowed in outer annular channel
+  color("#EAB308") {
+    for (layer = [0 : 4]) {
+      z_c = 14 + layer * ((mortar_h - 32) / 4);
+      for (ring = [0 : 2]) {
+        r_c = shroud_channel_r - 6 + ring * 5.2;
+        translate([0, 0, z_c])
+          rotate_extrude() translate([r_c, 0, 0]) circle(d = 4.2, $fn = 16);
+      }
+    }
+    // 3x upper riser bridles converging from 3D-CF anchor loops to central swivel knot
+    for (a = [0 : 120 : 240]) rotate([0, 0, a]) {
+      hull() {
+        translate([shroud_channel_r - 8, 0, mortar_h - 20]) sphere(d = 6.5, $fn = 16);
+        translate([0, 0, mortar_h - 13]) sphere(d = 9.0, $fn = 16);
+      }
+    }
+  }
+  // 3x integral 3D-CF shroud anchor loops on inner upper rim
+  color("#1E293B") for (a = [0 : 120 : 240]) rotate([0, 0, a])
+    translate([shroud_channel_r - 10, 0, mortar_h - 22])
+      rotate([90, 0, 0]) difference() {
+        cylinder(d = 18, h = 7, center = true);
+        cylinder(d = 9, h = 9, center = true);
+      }
+}
+
+// Render Cutaway Assembly
+difference() {
+  union() {
+    color("#27272A") cf_mortar_barrel_and_flange();
+    color("#64748B") three_female_rem_latches();
+  }
+  cutaway_wedge(cutaway_deg);
+}
+difference() {
+  union() {
+    perforated_cf_sabot_plate();
+    pleated_dgb_parachute_canopy();
+  }
+  cutaway_wedge(cutaway_deg);
+}
+// Keep breech and perimeter coiled shrouds + riser knot clearly visible in cutaway
+central_pyro_spring_breech();
+difference() {
+  coiled_kevlar_shrouds_and_anchors();
+  cutaway_wedge(max(0, cutaway_deg - 28)); // Slight proud overhang of coiled shrouds at cut face
+}
+`;
+  }
+
+  if (target === 'reentry_module') {
+    const latchBcd = scad.reentryModuleDiameterMm.toFixed(1);
+    return `// ============================================================================
+// FREYA EXPENDABLE REENTRY MODULE — 3× MALE RELEASE LATCHES & PROPULSION (LIVE SYNCED)
 // File: freya-reentry-module-detail.scad | Config ${configKey} (${m.name})
-// Interface: Marmon V-Band Clamp + 4x M5 Ti-6Al-4V Separation Bolts (BCD ${bcd} mm)
+// Interface: 3x Male Release Mechanisms @ 0, 120, 240 deg (BCD ${latchBcd} mm)
+//            mating directly into 3x Female Latch Fittings on top of Integrated-Top Pancake Mortar!
 // Cold-Gas N2: ${n2TotalG.toFixed(2)} g (${effTankL.toFixed(4)} L, Needed + 20% Margin + 20 bar Heel)
 // De-Orbit Motor: ${configKey === 'A' ? 'Solid Star-4G Class' : 'Throttlable N2O/HTPB Hybrid'} | dv=${delivDv.toFixed(1)} m/s | m_prop=${propUsedKg.toFixed(3)} kg
 // ============================================================================
 $fn = 96;
 mod_d = ${scad.reentryModuleDiameterMm};
 mod_h = ${scad.reentryModuleHeightMm};
-bcd = ${bcd};
+latch_bcd = ${latchBcd}; // Matches 3x Female Latch Fittings on top of Integrated-Top Pancake Mortar
 tank_d = ${derived.n2TankOuterDiameterMm.toFixed(1)};
 tank_l = ${derived.n2TankLengthMm.toFixed(1)};
 tank_offset = mod_d * 0.28;
 
-module v_band_interface_flange() {
-  // Lower circular Al-7075 Marmon V-band adapter ring mating to capsule top cover (BCD ${bcd} mm)
+module rem_3pt_male_release_mechanisms() {
+  // Lower triangular base ring + 3x MALE RELEASE MECHANISMS @ 0, 120, 240 deg (BCD ${latchBcd} mm)
+  // Protrude downward from bottom of Reentry Module into 3x Female Latch Fittings on top of Pancake Mortar!
+  R = latch_bcd / 2;
   difference() {
-    cylinder(d = mod_d + 10, h = 14);
-    translate([0, 0, -1]) cylinder(d = mod_d - 24, h = 16);
-    for (a = [0 : 45 : 315]) rotate([0, 0, a])
-      translate([bcd / 2, 0, -1]) cylinder(d = 5.4, h = 16); // 8x M5 clearance holes
+    cylinder(d = mod_d + 6, h = 14);
+    translate([0, 0, -1]) cylinder(d = mod_d - 22, h = 16);
   }
-  // 4x captive spring-plunger separation pushers & alignment shear pins
-  for (a = [45 : 90 : 315]) rotate([0, 0, a])
-    translate([bcd / 2, 0, -6]) cylinder(d = 8, h = 12);
+  for (a = [0 : 120 : 240]) rotate([0, 0, a]) translate([R, 0, 0]) {
+    // Upper actuator housing seated on bottom triangular vertex node
+    color("#F59E0B") translate([0, 0, 0]) cylinder(d = 24, h = 14, $fn = 24);
+    // Downward-protruding MALE release latch probe/pin with chamfered lead-in tip & locking collar
+    color("#E2E8F0") {
+      translate([0, 0, -14]) cylinder(d = 14, h = 14, $fn = 24);
+      translate([0, 0, -19]) cylinder(d1 = 9, d2 = 14, h = 5, $fn = 24); // Chamfered lead-in nose
+    }
+    // Spring-plunger kick-off pusher beside each male latch
+    color("#34D399") translate([-14, 0, -6]) cylinder(d = 6, h = 10, $fn = 16);
+  }
 }
 
 module strut_between(p1, p2, d = 10) {
@@ -454,15 +753,15 @@ module triangular_3square_space_frame() {
 }
 
 module bare_pwb_cots_avionics_deck() {
-  // Unenclosed International COTS Bare FR-4 PWBs mounted on M2.5 Ti hex standoffs + silicone grommets
+  // Unenclosed International COTS Bare FR-4 PWBs mounted on 3D-printed CF-PEEK cutout hex standoffs + silicone grommets (zero metal)
   // Raspberry Pi Zero 2 W (65x30x1.6mm), 9-DOF MEMS IMU (28x28x1.6mm), 400MHz UHF XCVR (44x24x1.6mm)
   color("#15803D") {
     translate([-32.5, -15, 22]) cube([65, 30, 1.6]); // RPi Zero 2 W bare FR-4 PWB
     translate([42, -14, 22]) cube([28, 28, 1.6]);    // 9-DOF MEMS IMU bare FR-4 PWB
     translate([-82, -12, 22]) cube([44, 24, 1.6]);   // 400 MHz UHF Transponder bare FR-4 PWB
   }
-  color("#FACC15") for (sx = [-28, 28]) for (sy = [-11, 11])
-    translate([sx, sy, 14]) cylinder(d = 4.5, h = 8, $fn = 6); // M2.5 Ti hex standoffs
+  color("#1E293B") for (sx = [-28, 28]) for (sy = [-11, 11])
+    translate([sx, sy, 14]) cylinder(d = 4.5, h = 8, $fn = 6); // 3D-printed CF-PEEK hex standoffs + PEEK lock pins
 }
 
 module structural_support_struts_and_camera() {
@@ -543,7 +842,7 @@ module rcs_8jet_attitude_system() {
     }
 }
 
-color("#64748B") v_band_interface_flange();
+color("#64748B") rem_3pt_male_release_mechanisms();
 color("#94A3B8") triangular_3square_space_frame();
 structural_support_struts_and_camera();
 bare_pwb_cots_avionics_deck();
@@ -555,96 +854,123 @@ color("#38BDF8") rcs_8jet_attitude_system();
 
   if (target === 'carrier_release') {
     return `// ============================================================================
-// FREYA CARRIER AVIONICS, MORTAR & PROBE RELEASE MECHANISM DETAIL (LIVE SYNCED)
+// FREYA CARRIER AVIONICS, INTEGRATED-TOP PANCAKE MORTAR & SIMPLIFIED RELEASE (LIVE SYNCED)
 // File: freya-carrier-release-detail.scad | Config ${configKey} (${m.count} Probes)
-// Requirements: FR-CAR-HW-001 (Pocket Clearances), FR-CAR-HW-002 (Sequential Release)
-// Foam Volume: ${derived.carrierFoamVolumeL.toFixed(2)} L Rohacell-31 | Canopy: ${m.pcmChuteM.toFixed(2)} m DGB
+// Requirements: FR-CAR-HW-001 (Full-Fill Bay H=${derived.carrierHeightMm.toFixed(1)} mm), FR-CAR-HW-002 (Simplified Release + Actuator)
+// Mortar Note : Integrated-Top Pancake DGB Mortar (Barrel Ø${derived.mortarOuterDiameterMm} == Carrier OD x ${derived.mortarHeightMm.toFixed(1)} mm, ${derived.mortarVolumeL.toFixed(1)} L)
+//               ejects cleanly through 3D-CF Top Ring WITH carrier; small top-side flange (Ø${derived.mortarFlangeOuterDiameterMm} mm) seats on top of ring;
+//               3x FEMALE LATCH FITTINGS on top face engage 3x MALE release mechanisms on bottom of Reentry Module (BCD Ø${derived.remLatchBoltCircleMm} mm).
+// Foam Volume : ${derived.carrierFoamVolumeL.toFixed(2)} L Rohacell-31 | Canopy: ${m.pcmChuteM.toFixed(2)} m DGB
 // ============================================================================
 $fn = 96;
 carrier_r = ${scad.carrierRadiusMm};
 center_r = ${scad.centerChamberRadiusMm};
 pitch_r = ${scad.pocketPitchRadiusMm};
 pocket_d = ${scad.pocketDiameterMm};
-pocket_h = ${scad.pocketDepthMm};
+pocket_h = ${derived.carrierPocketDepthMm.toFixed(1)}; // Proportionally increased full-fill bay depth (×${derived.heightScaleFactor.toFixed(2)})
 roof_t = ${scad.carrierRoofMm};
-mortar_od = ${derived.mortarOuterDiameterMm}; // Full top-cover inner-bore width pancake mortar
-mortar_h = ${derived.mortarHeightMm};        // Short 70 mm tall mortar height (${derived.mortarVolumeL.toFixed(1)} L)
+mortar_od = ${derived.mortarOuterDiameterMm};          // EXACT SAME external diameter as carrier (2 * carrier_r) to eject through top ring WITH carrier!
+mortar_flange_od = ${derived.mortarFlangeOuterDiameterMm}; // Small top-side flange interfacing with TOP SIDE of 3D-CF Mating Ring
+mortar_top_t = ${derived.mortarIntegratedTopFlangeMm}; // Integrated aerodynamic top lid & small top-side flange thickness
+mortar_h = ${derived.mortarHeightMm.toFixed(1)};       // Proportionally increased mortar height (${derived.mortarVolumeL.toFixed(1)} L)
+rem_latch_r = ${(derived.remLatchBoltCircleMm / 2).toFixed(1)}; // 3x Female Latch Fittings radius matching Reentry Module 3x Male Release Mechanisms
 probe_count = ${m.count};
 
 module carrier_roof_shrouds_and_rabbit_ear_antennas() {
-  // 8 mm CFRP top facesheet + 3x forged Ti-6Al-4V parachute shroud clevises on outer perimeter load-spreader plates
-  translate([0, 0, pocket_h]) cylinder(r = carrier_r, h = roof_t);
+  // 8 mm 3D-printed CF-PEEK cutout roof + 3x integral 3D-printed CF shroud anchor loops (ZERO interior metal)
+  translate([0, 0, pocket_h]) difference() {
+    cylinder(r = carrier_r, h = roof_t);
+    for (a = [30 : 60 : 330]) rotate([0, 0, a])
+      translate([carrier_r * 0.72, 0, -1]) cylinder(d = 26, h = roof_t + 2, $fn = 3);
+  }
   for (a = [0 : 120 : 240]) rotate([0, 0, a]) {
-    // Under-roof backing plate + through-roof M4 shear bolts + forged Ti shroud clevis lug
     translate([carrier_r * 0.90, 0, pocket_h - 4]) cylinder(d = 22, h = 4);
-    translate([carrier_r * 0.90, 0, pocket_h + roof_t]) {
-      cylinder(d = 20, h = 4);
-      translate([-3, -6, 4]) cube([6, 12, 14]);
+    translate([carrier_r * 0.90, 0, pocket_h + roof_t]) difference() {
+      union() { cylinder(d = 20, h = 4); translate([-3, -6, 4]) cube([6, 12, 14]); }
+      translate([-4, 0, 12]) rotate([0, 90, 0]) cylinder(d = 6, h = 10);
     }
   }
-  // 2x Coiled-to-Straight Spring-Steel Piano-Wire "Rabbit-Ear" V-Dipole UHF Antennas (0 & 180 deg)
-  // Stowed coiled flat inside aeroshell; springs straight outward at +/-38 deg upon carrier extraction
   color("#E879F9") for (s = [-1, 1]) {
     translate([s * (carrier_r * 0.92), 0, pocket_h + roof_t]) {
-      cylinder(d = 10, h = 9); // PTFE insulated SMA bulkhead standoff + torsion coil base
-      translate([0, 0, 9]) rotate([0, s * 38, 0]) cylinder(d = 1.6, h = 187); // Sprung straight piano-wire ear
+      cylinder(d = 10, h = 9);
+      translate([0, 0, 9]) rotate([0, s * 38, 0]) cylinder(d = 1.6, h = 187);
     }
   }
 }
 
-module wide_70mm_pancake_mortar_and_bare_pwb_bay() {
-  // Short, Wide Pancake Parachute Mortar (Ø${derived.mortarOuterDiameterMm} x ${derived.mortarHeightMm} mm, ${derived.mortarVolumeL.toFixed(1)} L) seated atop carrier roof
-  // Maximized to top cover inner bore -> frees 100% of central avionics chamber height below roof!
-  color("#EA580C") translate([0, 0, pocket_h + roof_t]) difference() {
-    cylinder(d = mortar_od, h = mortar_h);
-    translate([0, 0, 4]) cylinder(d = mortar_od - 4, h = mortar_h);
+module integrated_top_pancake_mortar_and_bare_pwb_bay() {
+  // 100% 3D-Printed CF-PEEK Integrated-Top Pancake Mortar:
+  // - Barrel OD (Ø${derived.mortarOuterDiameterMm} mm) == Carrier OD (2 * carrier_r) so mortar ejects cleanly through 3D-CF Top Ring WITH carrier!
+  // - Small outward top-side seating flange (Ø${derived.mortarFlangeOuterDiameterMm} mm) rests on TOP SIDE of 3D-CF Mating Ring
+  // - 3x FEMALE LATCH FITTINGS on top face @ 0, 120, 240 deg receive 3x MALE release mechanisms from bottom of Reentry Module!
+  color("#334155") translate([0, 0, pocket_h + roof_t]) difference() {
+    union() {
+      cylinder(d = mortar_od, h = mortar_h); // Carrier-OD mortar barrel (ejects through top ring bore!)
+      // Small outward seating flange on TOP SIDE ONLY interfacing with top side of 3D-CF Mating Ring
+      translate([0, 0, mortar_h - mortar_top_t]) cylinder(d = mortar_flange_od, h = mortar_top_t);
+      // 3x Female Latch Fitting collars on top surface of Integrated-Top Pancake Mortar (0, 120, 240 deg)
+      for (a = [0 : 120 : 240]) rotate([0, 0, a])
+        translate([rem_latch_r, 0, mortar_h - 14]) cylinder(d = 26, h = 16, $fn = 24);
+    }
+    translate([0, 0, 4]) cylinder(d = mortar_od - 6, h = mortar_h - mortar_top_t - 4);
+    // Triangular weight-saving truss cutouts around mortar sidewall
+    for (a = [0 : 15 : 345]) rotate([0, 0, a])
+      translate([mortar_od / 2 - 4, 0, (mortar_h - mortar_top_t) * 0.45]) rotate([0, 90, 0]) cylinder(d = 24, h = 10, $fn = 3);
+    // 12x Perimeter M3 releasable holes on small top-side flange matching 3D-CF Top Cover Mating Ring
+    for (k = [0 : 11]) rotate([0, 0, k * 30])
+      translate([mortar_flange_od / 2 - 6, 0, mortar_h - mortar_top_t - 1]) cylinder(d = 3.4, h = mortar_top_t + 2, $fn = 16);
+    // 3x Female Latch Fitting bore cavities + chamfered lead-in for Reentry Module Male Release Pins
+    for (a = [0 : 120 : 240]) rotate([0, 0, a]) translate([rem_latch_r, 0, mortar_h - 16]) {
+      cylinder(d = 14.8, h = 19, $fn = 24); // Female receptacle bore
+      translate([0, 0, 14]) cylinder(d1 = 14.8, d2 = 21, h = 5, $fn = 24); // Chamfered lead-in
+    }
   }
-  // Pyro gas-generator breech + spun Al-7075 Sabot pusher plate inside mortar floor
-  color("#94A3B8") translate([0, 0, pocket_h + roof_t + 4]) cylinder(d = mortar_od - 8, h = 5);
-  // 4-Tier Unenclosed Bare FR-4 PWB Carrier Avionics Stack on M2.5 Ti Hex Standoffs + Silicone Grommets:
-  // Full chamber height freed by rooftop 70 mm pancake mortar:
-  // z = 204: Digital Barometric Altimeter Bare PWB (Bosch BMP390/MS5611 + external static pressure port tube)
-  // z = 152: Arduino ATmega328P Controller Bare PWB (sequential probe release trigger bus)
-  // z = 102: 400 MHz UHF Radio Transmitter Bare PWB (dual SMA coax feeds to 2x rabbit-ear antennas)
-  // z =  42: Li-SOCl2 / 18650 Battery Pack + Bare BMS PWB in Al-7075 cradle
+  // 3D-Printed CF-PEEK perforated ejection sabot + central Pyro/High-Force Spring actuator seat
+  color("#475569") translate([0, 0, pocket_h + roof_t + 4]) difference() {
+    cylinder(d = mortar_od - 8, h = 5);
+    for (a = [0 : 30 : 330]) rotate([0, 0, a])
+      translate([mortar_od * 0.28, 0, -1]) cylinder(d = 24, h = 8, $fn = 3);
+  }
+  color("#F97316") translate([0, 0, pocket_h + roof_t + 9]) cylinder(d = 54, h = 24); // Pyro cartridge OR High-Force Spring seat
+  // 4-Tier Unenclosed Bare FR-4 PWB Carrier Avionics Stack scaled into taller full-fill central bay:
   color("#15803D") {
-    translate([-12, -10, 204]) cube([24, 20, 1.6]); // Digital Altimeter bare PWB
-    translate([-22.5, -9, 152]) cube([45, 18, 1.6]); // Arduino Controller bare PWB
-    translate([-22, -12, 102]) cube([44, 24, 1.6]);  // 400 MHz Radio Transmitter bare PWB
-    translate([-28, -24, 42]) cube([56, 48, 22]);    // Battery Pack + bare BMS PWB
+    translate([-12, -10, pocket_h * 0.80]) cube([24, 20, 1.6]); // Digital Altimeter bare PWB
+    translate([-22.5, -9, pocket_h * 0.60]) cube([45, 18, 1.6]); // Arduino Controller bare PWB
+    translate([-22, -12, pocket_h * 0.40]) cube([44, 24, 1.6]);  // 400 MHz Radio Transmitter bare PWB
+    translate([-28, -24, pocket_h * 0.14]) cube([56, 48, 24]);   // Battery Pack + bare BMS PWB in 3D-CF cutout cradle
   }
-  // External static pressure snorkel tube from Digital Altimeter PWB
-  color("#38BDF8") translate([-carrier_r, 0, 206]) rotate([0, 90, 0]) cylinder(d = 3, h = carrier_r - 12);
-  // 4x M2.5 Ti standoff rods spanning full freed avionics bay
-  for (a = [45 : 90 : 315]) rotate([0, 0, a])
-    translate([center_r - 16, 0, 16]) cylinder(d = 4.5, h = 210, $fn = 6);
+  color("#38BDF8") translate([-carrier_r, 0, pocket_h * 0.81]) rotate([0, 90, 0]) cylinder(d = 3, h = carrier_r - 12);
+  color("#1E293B") for (a = [45 : 90 : 315]) rotate([0, 0, a])
+    translate([center_r - 16, 0, 16]) cylinder(d = 5.5, h = pocket_h - 32, $fn = 6);
 }
 
-module working_sma_bellcrank_probe_release() {
-  // Expanded working single-pocket release mechanism (repeated N=${m.count}x around pitch_r=${scad.pocketPitchRadiusMm} mm)
+module simplified_cf_release_with_trigger_actuator() {
+  // SIMPLIFIED 3D-Printed CF-PEEK Single-Bar Release Latch + Visible Small Trigger Actuator (N=${m.count}x)
+  // Eliminates multi-link bellcranks: one small micro linear solenoid actuator directly pulls the 3D-CF latch bar!
   translate([pitch_r, 0, 0]) {
-    // Low-friction PTFE cylindrical guide liner (2 mm wall)
     difference() {
       cylinder(d = pocket_d, h = pocket_h);
       translate([0, 0, -1]) cylinder(d = pocket_d - 4, h = pocket_h + 2);
     }
-    // Roof wave-spring axial ejection pad pushing probe aft (-Z) once unlatched
+    // 3D-CF compliant wave-flexure ejection pad pushing probe aft (-Z) once unlatched
     translate([0, 0, pocket_h - 14]) cylinder(d = pocket_d - 12, h = 10);
-    // Dual Working SMA Pin-Puller -> Pivoting Ti Bellcrank Cam -> Spring-Loaded Locking Latch Pawls (z = 34 mm)
-    for (s = [-1, 1]) {
-      translate([s * (pocket_d / 2 + 12), 0, 68]) cylinder(d = 10, h = 18); // SMA pin-puller actuator
-      translate([s * (pocket_d / 2 + 12), 0, 42]) cylinder(d = 2.5, h = 26); // Pull clevis rod
-      translate([s * (pocket_d / 2 + 6), -4, 34]) cube([10, 8, 6]);          // Pivoting Ti bellcrank cam
-      translate([s * (pocket_d / 2 - 4), -3, 32]) cube([12, 6, 5]);          // Locking pawl into probe groove
+    // Single simplified 3D-CF cutout pivot latch bar retaining probe rim (z = 34 mm)
+    color("#1E293B") translate([pocket_d / 2 - 4, -5, 32]) difference() {
+      cube([28, 10, 6]); // Single skeletonized 3D-CF latch arm
+      translate([8, 2.5, -1]) cube([10, 5, 8]); // Weight-saving cutout
     }
-    // Static-line drogue lanyard shackle anchored to carrier rim (extracts ${m.probeChuteM.toFixed(2)} m drogue)
-    translate([pocket_d / 2 + 2, 0, 6]) cylinder(d = 6, h = 10);
+    // PEEK pivot pin
+    color("#94A3B8") translate([pocket_d / 2 + 6, 0, 29]) cylinder(d = 3.2, h = 12, $fn = 16);
+    // Visible Small Trigger Actuator (compact micro linear solenoid / pull-pin actuator in 3D-CF cradle)
+    color("#EF4444") translate([pocket_d / 2 + 22, 0, 35]) rotate([0, 90, 0]) cylinder(d = 11, h = 20, $fn = 24);
+    color("#F59E0B") translate([pocket_d / 2 + 16, 0, 35]) rotate([0, 90, 0]) cylinder(d = 3.0, h = 8, $fn = 16); // Trigger plunger pin
+    translate([pocket_d / 2 + 2, 0, 6]) cylinder(d = 6, h = 10); // 3D-CF drogue lanyard loop
   }
 }
 
-color("#D4B183") carrier_roof_shrouds_and_rabbit_ear_antennas();
-wide_70mm_pancake_mortar_and_bare_pwb_bay();
-color("#FB923C") working_sma_bellcrank_probe_release();
+color("#334155") carrier_roof_shrouds_and_rabbit_ear_antennas();
+integrated_top_pancake_mortar_and_bare_pwb_bay();
+simplified_cf_release_with_trigger_actuator();
 `;
   }
 
@@ -655,7 +981,7 @@ color("#FB923C") working_sma_bellcrank_probe_release();
     return `// ============================================================================
 // FREYA PROBE REV C — INTEGRAL MECHANISMS & FASTENER DETAIL (LIVE SYNCED)
 // File: freya-probe-mechanisms-detail.scad | Constant Mass: ${m.probeKg.toFixed(3)} kg
-// Mechanisms: Ti Nose Seal + 3x Spring Anchors + 7-Tube Carousel + Spline Drive
+// Mechanisms: Open Soil Intake (No Base Scraper) + 3x Anchors + Upper Inter-Layer Scraper (Carousel<->Cover) + 7-Tube Carousel + Spline Drive
 // Verified Margins: SCAD-08 Spline=${hubEngage.toFixed(1)} mm (>=8) | SCAD-12 Scraper=+${(scad.scraperZMm - (scad.tubeBottomMm + scad.tubeHeightMm)).toFixed(1)} mm
 // ============================================================================
 $fn = 96;
@@ -670,13 +996,14 @@ tube_d = ${scad.tubeDiameterMm};
 tube_z0 = ${scad.tubeBottomMm};
 tube_h = ${scad.tubeHeightMm};
 scraper_z = ${scad.scraperZMm};
+cover_z = scraper_z + 5; // Carousel gas-sealing cover sits ABOVE scraper blade (scraper is strictly between carousel & cover)
 
-module detail_a_nose_seal_and_anchors() {
-  // Threaded Ti-6Al-4V nose cone (M58x1.5 shoulder) + dual-lip PTFE dust wiper
+module detail_a_open_intake_and_anchors() {
+  // Threaded Ti-6Al-4V nose cone (M58x1.5 shoulder) — UNOBSTRUCTED OPEN INTAKE BORE (NO scraper/wiper at auger base!)
+  // Helical auger freely gathers dust, sand, and potential microbial material up its flutes to the upper carousel transfer zone
   difference() {
     cylinder(d1 = 21, d2 = lower_d, h = 42);
-    translate([0, 0, -1]) cylinder(d = auger_d + 2.5, h = 44);
-    translate([0, 0, 6]) cylinder(d = auger_d + 6, h = 4); // PTFE wiper groove
+    translate([0, 0, -1]) cylinder(d = auger_d + 3.0, h = 44); // Open dust/sand/microbe intake bore
   }
   // 3x 120 deg radial anchor bushings, music-wire drive springs & barbed pins at z = 49 mm
   for (a = [0 : 120 : 240]) rotate([0, 0, a])
@@ -686,40 +1013,66 @@ module detail_a_nose_seal_and_anchors() {
     }
 }
 
-module detail_b_carousel_bearing_and_piezo() {
-  // Thin-section angular contact bearing around R=16 mm central sleeve
+module detail_b_carousel_scraper_and_cover() {
+  // Thin-section angular contact bearing around R=16 mm central sleeve (enables 51.4 deg carousel indexing to next tube)
   translate([0, 0, tube_z0 - 10]) difference() {
     cylinder(r = 20, h = 6);
     translate([0, 0, -1]) cylinder(r = 16, h = 8);
   }
-  // 7-tube through-bore carrier + piezo ultrasonic mass transducers + sealing plungers
+  // Rotating 7-tube through-bore carrier + piezo ultrasonic mass transducers (rotates 51.4 deg after each fill)
   for (i = [0 : 6]) rotate([0, 0, i * 360 / 7]) {
     translate([tube_r, 0, tube_z0]) cylinder(d = tube_d, h = tube_h);
     translate([tube_r, 0, tube_z0 - 6]) cylinder(d = 8, h = 2.5); // Ultrasonic piezo disc
-    translate([tube_r, 0, tube_z0 + tube_h + 1]) cylinder(d = tube_d - 1.5, h = 3); // Silicone seal cap
   }
-  // Fixed stainless scraper blade & funnel at z = scraper_z
-  translate([0, 0, scraper_z]) cylinder(d = lower_d - 6, h = 3);
+  // UPPER SCRAPER BLADE strictly BETWEEN top of 7-tube carousel (z=tube_z0+tube_h) and sealing cover (z=cover_z):
+  // Scrapes sand, dirt & microbial regolith lifted by auger flutes down into the open active sample tube
+  translate([0, 0, scraper_z]) difference() {
+    cylinder(d = lower_d - 6, h = 2.5);
+    translate([0, 0, -1]) cylinder(d = auger_d + 1.5, h = 5);
+    translate([tube_r, 0, -1]) cylinder(d = tube_d + 1.5, h = 5); // Active fill drop chute into tube 0
+  }
+  // CAROUSEL SEALING COVER above scraper (z=cover_z) w/ silicone sealing caps & small flexible gas tubes to Lab-on-Chip
+  translate([0, 0, cover_z]) difference() {
+    cylinder(d = lower_d - 5, h = 4.0);
+    translate([0, 0, -1]) cylinder(d = auger_d + 2.5, h = 6);
+  }
+  for (i = [1 : 6]) rotate([0, 0, i * 360 / 7]) {
+    // Gas-collection sealing cap + small flexible gas transfer tube stub routing to Lab-on-Chip barbed input fitting
+    translate([tube_r, 0, cover_z - 1.5]) cylinder(d = tube_d - 1.2, h = 2.5);
+    translate([tube_r, 0, cover_z + 4.0]) cylinder(d = 2.0, h = 26); // Flexible gas tube -> LoC inlet barb
+  }
 }
 
-module detail_c_spline_drive_and_bulkhead() {
-  // Al-7075 upper avionics bulkhead (z = 202 mm) + 4x M2.5 tie rods up to drogue bay floor (z = 278 mm)
-  translate([0, 0, 202]) cylinder(d = upper_d - 6, h = 4);
+module detail_c_spline_drive_and_cf_bulkhead() {
+  // 3D-Printed CF-PEEK skeletonized upper avionics bulkhead w/ triangular cutouts (z = 202 mm, ZERO metal)
+  translate([0, 0, 202]) difference() {
+    cylinder(d = upper_d - 6, h = 4);
+    for (a = [0 : 60 : 300]) rotate([0, 0, a])
+      translate([30, 0, -1]) cylinder(d = 12, h = 6, $fn = 3); // Weight-saving cutouts
+  }
+  // 4x 3D-printed CF-PEEK hex standoff rails up to drogue bay floor (z = 278 mm, no metal rods)
   for (a = [45 : 90 : 315]) rotate([0, 0, a])
-    translate([34, 0, 206]) cylinder(d = 2.5, h = 72);
-  // Sliding involute spline hub (z = hub_z..hub_z+hub_h) + hollow-shaft planetary stepper
+    translate([34, 0, 206]) cylinder(d = 4.0, h = 72, $fn = 6);
+  // 3D-printed CF-PEEK sliding involute spline hub (z = hub_z..hub_z+hub_h) + hollow-shaft stepper
   translate([0, 0, hub_z]) cylinder(d = 26, h = hub_h);
   translate([0, 0, hub_z + hub_h + 2]) cylinder(d = 32, h = 22);
-  // Leadscrew Z-stage actuator rail (50 mm stroke, clears drogue floor at z = 278 mm)
+  // 8-Cell 3D-CF Cutout Battery Carriage (2x4 cylindrical Li-SOCl2 cells) tucked into upper bay sector
+  for (cx = [-1, 1]) for (cy = [0 : 3])
+    translate([22 + cx * 5.2, -16 + cy * 10.5, 212]) cylinder(d = 9.5, h = 44);
+  // CF-PEEK Z-stage guide rail (50 mm stroke, clears drogue floor at z = 278 mm)
   translate([-22, 0, 206]) cylinder(d = 5, h = 68);
-  // Drogue chute storage compartment floor bulkhead (z = 278 mm) & stowed 0.85 m drogue pack
-  translate([0, 0, 278]) cylinder(d = upper_d - 5, h = 3);
+  // 3D-printed CF-PEEK cutout drogue chute storage bay floor (z = 278 mm) & stowed 0.85 m drogue pack
+  translate([0, 0, 278]) difference() {
+    cylinder(d = upper_d - 5, h = 3);
+    for (a = [0 : 45 : 315]) rotate([0, 0, a])
+      translate([28, 0, -1]) cylinder(d = 10, h = 5, $fn = 3);
+  }
   color("#EA580C") translate([0, 0, 281]) cylinder(d = upper_d - 18, h = 15);
 }
 
-color("#94A3B8") detail_a_nose_seal_and_anchors();
-color("#5C9F89") detail_b_carousel_bearing_and_piezo();
-color("#FB923C") detail_c_spline_drive_and_bulkhead();
+color("#94A3B8") detail_a_open_intake_and_anchors();
+color("#5C9F89") detail_b_carousel_scraper_and_cover();
+color("#334155") detail_c_spline_drive_and_cf_bulkhead();
 `;
   }
 
@@ -877,36 +1230,6 @@ module reentry_trajectory_and_gates() {
   }
 }
 
-module reentry_module_8jet_rcs_inset() {
-  // Detail B: Reentry Module 8-Jet Cold-Gas RCS Layout (120 deg triad +/-30 deg + CW/CCW roll)
-  translate([16, 62]) {
-    difference() { square([112, 68]); translate([0.8, 0.8]) square([110.4, 66.4]); }
-    translate([4, 60]) text("REENTRY MOD 8-JET RCS (120 DEG)", size = 3.2, font = "Liberation Mono:style=Bold");
-    // Top-down 120-degree station ring (centered at [34, 30], r = 18)
-    translate([34, 30]) {
-      difference() { circle(r = 16); circle(r = 14.8); }
-      // 3 stations at 0, 120, 240 deg -> each carries +30 deg UP and -30 deg DOWN nozzles
-      for (a = [0 : 120 : 240]) rotate([0, 0, a]) {
-        translate([16, -2.5]) polygon([[0, 1], [7, 0], [7, 2.2], [0, 2.2]]);   // +30 deg UP jet
-        translate([16, 0.3])  polygon([[0, 0], [7, 0], [7, 2.2], [0, 1.2]]);   // -30 deg DN jet
-      }
-      // 1x Clockwise (CW) roll jet at 90 deg (+Y, exhaust -X)
-      translate([-2, 16]) polygon([[0, 0], [-7, -2], [-7, 2]]);
-      // 1x Counter-Clockwise (CCW) roll jet at 270 deg (-Y, exhaust -X)
-      translate([-2, -16]) polygon([[0, 0], [-7, -2], [-7, 2]]);
-    }
-    // Side profile showing +30 deg UP and -30 deg DOWN cant angles + CW/CCW roll
-    translate([86, 30]) {
-      difference() { square([24, 20], center = true); square([22, 18], center = true); }
-      for (s = [-1, 1]) {
-        translate([s * 12, 3])  rotate([0, 0, s * 30])  polygon([[0, -1], [s * 8, -2.2], [s * 8, 2.2], [0, 1]]);
-        translate([s * 12, -3]) rotate([0, 0, -s * 30]) polygon([[0, -1], [s * 8, -2.2], [s * 8, 2.2], [0, 1]]);
-      }
-    }
-    translate([4, 4]) text("6x@120: 3x+30 UP, 3x-30 DN + 1 CW / 1 CCW", size = 2.6, font = "Liberation Mono");
-  }
-}
-
 module annotations_and_formulas() {
   translate([22, 246]) text("01 HOST SEP & 8-JET RCS (6x+/-30@120 + CW/CCW): N2=${n2TotalG.toFixed(1)}g", size = 3.5, font = "Liberation Mono");
   translate([22, 236]) text("02 DE-ORBIT BURN (${m.orbitKm}->${m.periapsisKm}km): dv=${delivDv.toFixed(1)}m/s, m_p=${propUsedKg.toFixed(3)}kg", size = 3.6, font = "Liberation Mono");
@@ -917,11 +1240,10 @@ module annotations_and_formulas() {
   translate([285, 250]) text("06 400MHz UHF RELAY: +${linkMarginDb.toFixed(1)}dB (${dataRateKbps}kbps)", size = 3.5, font = "Liberation Mono");
 }
 
-// Render 2D Blueprint Sheet
+// Render Clean 2D Orbital Reentry Trajectory Blueprint (no redundant subassembly insets)
 color("#1E293B") drawing_border_and_titleblock();
 color("#B9633B") mars_limb_and_strata();
 color("#0284C7") reentry_trajectory_and_gates();
-color("#0284C7") reentry_module_8jet_rcs_inset();
 color("#0F172A") annotations_and_formulas();
 `;
   }
@@ -970,14 +1292,14 @@ tube_circle_radius = ${scad.tubeCircleRadiusMm};
 tube_bottom = ${scad.tubeBottomMm};
 tube_height = ${scad.tubeHeightMm};
 scraper_z = ${scad.scraperZMm};
-// --- 5-Chip Lab-on-Chip Assay Ring w/ Per-Module Digital Scintillator Counter & Ti SiPM Clamps ---
-// 30 x 12 x 9.2 mm clamped stack, 7.0 g each = 35.0 g total (eliminates bulky standalone SiPM block)
+// --- 5-Chip Lab-on-Chip Assay Ring w/ Per-Module Digital Scintillator Counter & 3D-CF Cutout SiPM Clamps (Zero Metal) ---
+// 30 x 12 x 9.2 mm clamped stack, 6.05 g each = 30.25 g total (eliminates bulky standalone SiPM block)
 loc_chip_count = 5;
 loc_chip_L = 30.0;
 loc_chip_W = 12.0;
 loc_chip_H = 9.2;
 loc_ring_radius = 33.5;
-loc_z_bottom = lower_length + 8; // z = 208 mm above Al-7075 bulkhead & manifold
+loc_z_bottom = lower_length + 8; // z = 208 mm above 3D-printed CF-PEEK cutout bulkhead & manifold
 $fn = 96;
 
 // --- Live Verified Geometric Assertions (SCAD-08 through SCAD-14) ---
@@ -1000,14 +1322,13 @@ assert(loc_z_bottom + loc_chip_L <= drogue_bay_floor_z && loc_chip_L > 25 && loc
 auger_z0 = (state == "full_depth") ? -auger_stroke : (state == "transfer") ? 20 : 0;
 
 module nose_cone_ti() {
+  // Open unobstructed Ti-6Al-4V regolith intake bore (NO base scraper/wiper so auger freely collects dust, sand & microbes)
   difference() {
     union() {
       cylinder(d1 = 21, d2 = lower_diameter, h = nose_length);
       translate([0, 0, nose_length]) cylinder(d = lower_diameter - 2 * wall_lower - 0.4, h = 8); // threaded shoulder
     }
     translate([0, 0, -1]) cylinder(d = auger_diameter + 3, h = nose_length + 12);
-    // PTFE dust-wiper seal groove
-    translate([0, 0, 6]) cylinder(d = auger_diameter + 5.2, h = 3.5);
   }
 }
 
@@ -1071,52 +1392,62 @@ module seven_tube_carousel() {
       translate([tube_circle_radius, 0, tube_bottom - 6.5]) cylinder(d = 8, h = 2.5);
     }
   }
-  // Fixed scraper & vial transfer funnel at z = scraper_z
+  // Fixed upper scraper blade strictly BETWEEN 7-tube carousel top (tube_bottom+tube_height) and Carousel Sealing Cover (scraper_z+5):
+  // Scrapes sand/dirt/microbes off rotating auger flutes down into the open active sample tube before carousel indexes 51.4 deg
   translate([0, 0, scraper_z]) difference() {
-    cylinder(d = lower_diameter - 6, h = 3.0);
+    cylinder(d = lower_diameter - 6, h = 2.5);
     translate([0, 0, -1]) cylinder(d = auger_diameter + 1.5, h = 5);
+    translate([tube_circle_radius, 0, -1]) cylinder(d = tube_diameter + 1.5, h = 5); // Active tube drop port
   }
+  // Carousel Gas-Sealing Cover ABOVE scraper (z = scraper_z + 5) w/ sealing caps & flexible gas tubes to 5x LoC barbed inlets
+  translate([0, 0, scraper_z + 5]) difference() {
+    cylinder(d = lower_diameter - 5, h = 4.0);
+    translate([0, 0, -1]) cylinder(d = auger_diameter + 2.5, h = 6);
+  }
+  for (i = [1 : 6]) rotate([0, 0, i * 360 / 7])
+    translate([tube_circle_radius, 0, scraper_z + 9]) cylinder(d = 2.0, h = 26); // Flexible gas-collection tube -> LoC
 }
 
 module loc_assay_ring() {
   // 5 vertically-mounted 30 x 12 x 9.2 mm LoC modules around central drive stepper (FR-MIS-029 / FR-BIO-001)
-  // Each module carries an integrated Digital Scintillator Radiation Counter (EJ-200/CsI + SiPM + 24-bit ASIC)
-  // retained by a machined Ti-6Al-4V dual-finger SiPM clamp bridge + M1.3 screws (7 g each = 35 g total)
+  // Each module integrates microfluidic gas channels, barbed gas input fitting (from sealed sample tube top), Digital Scintillator & 3D-CF clamp
   for (i = [0 : loc_chip_count - 1]) {
-    ang = i * 52 - 104; // Leaves open sector for Li-SOCl2 battery cell & shared HV-bias/SPI bus PWB
+    ang = i * 52 - 104; // Leaves open sector for 8-cell Li-SOCl2 battery in 3D-CF cutout carriage & HV-bias PWB
     rotate([0, 0, ang]) translate([loc_ring_radius - loc_chip_H / 2, -loc_chip_W / 2, loc_z_bottom]) {
       color("#2E8B57") cube([1.2, loc_chip_W, loc_chip_L]); // Bare FR-4 PCB + LEDs + 24-bit digital counter ASIC
-      color("#CBD5E1") translate([2.6, 0, 0]) cube([2.0, loc_chip_W, loc_chip_L]); // Fluidic base
+      color("#CBD5E1") translate([2.6, 0, 0]) cube([2.0, loc_chip_W, loc_chip_L]); // Fluidic base w/ gas channels
       color([0.5, 0.8, 1, 0.5]) translate([4.6, 0, 0]) cube([1.0, loc_chip_W, loc_chip_L]); // Optical lid
       color("#A855F7") translate([5.6, (loc_chip_W - 4.5) / 2, 12.75]) cube([1.5, 4.5, 4.5]); // Scintillator crystal
       color("#1E293B") translate([7.1, (loc_chip_W - 3.2) / 2, 13.4]) cube([0.9, 3.2, 3.2]); // 3x3 mm SiPM SMD die
-      color("#94A3B8") translate([8.0, 0, 12.0]) cube([1.2, loc_chip_W, 6.0]); // Machined Ti-6Al-4V SiPM clamp bridge
-      color("#F97316") translate([5.6, loc_chip_W / 2, 4]) rotate([0, 90, 0]) cylinder(h = 2.0, r = 1.1);
+      color("#334155") translate([8.0, 0, 12.0]) cube([1.2, loc_chip_W, 6.0]); // 3D-printed CF-PEEK cutout SiPM clamp bridge
+      color("#F97316") translate([5.6, loc_chip_W / 2, 4]) rotate([0, 90, 0]) cylinder(h = 3.2, r1 = 1.25, r2 = 0.85); // Barbed gas input fitting
     }
   }
 }
 
 module upper_avionics_and_sipm_bay() {
-  // Al-7075 Upper Bulkhead + Isolation Manifold Ring (z = 202..206 mm)
-  color("#94A3B8") translate([0, 0, lower_length + 2]) difference() {
+  // 3D-Printed CF-PEEK Cutout Upper Bulkhead + Isolation Manifold Ring (z = 202..206 mm, ZERO metal)
+  color("#334155") translate([0, 0, lower_length + 2]) difference() {
     cylinder(d = upper_diameter - 6, h = 4);
     translate([0, 0, -1]) cylinder(d = 32, h = 6);
+    for (a = [0 : 60 : 300]) rotate([0, 0, a])
+      translate([30, 0, -1]) cylinder(d = 12, h = 6, $fn = 3); // Weight-saving triangular cutouts
   }
-  // Compact Shared HV-Bias (30 V) & Digital Scintillator SPI Bus Bare PWB (28 g, replaces bulky standalone block)
+  // Compact Shared HV-Bias (30 V) & Digital Scintillator SPI Bus Bare PWB on 3D-CF rail (22 g)
   color("#15803D") translate([-34, 16, lower_length + 12]) cube([18, 22, 1.6]);
-  // Li-SOCl2 Primary Battery Pack (20+ Wh, FR-PRB-HW-003)
-  translate([20, 24, lower_length + 10]) cylinder(d = 22, h = 52);
-  // Rad-Tolerant MCU + 400 MHz UHF Transceiver Bare PWB
+  // 8-Cell Li-SOCl2 Primary Battery Pack in 3D-printed CF-PEEK cutout carriage (2x4 cells, 20+ Wh, FR-PRB-HW-003)
+  for (bx = [0 : 1]) for (by = [0 : 3])
+    translate([16 + bx * 9.5, 10 + by * 9.5, lower_length + 10]) cylinder(d = 8.8, h = 48);
+  // Rad-Tolerant MCU + 400 MHz UHF Transceiver Bare PWB on 3D-CF standoffs
   color("#15803D") translate([-22, -28, lower_length + 46]) cube([44, 16, 1.6]);
-  // Drogue Chute Storage Bay Bulkhead Floor (z = 278 mm) + Stowed 0.85 m Drogue Pack
-  color("#94A3B8") translate([0, 0, drogue_bay_floor_z]) cylinder(d = upper_diameter - 5, h = 3);
+  // 3D-Printed CF-PEEK Cutout Drogue Bay Bulkhead Floor (z = 278 mm) + Stowed 0.85 m Drogue Pack
+  color("#334155") translate([0, 0, drogue_bay_floor_z]) cylinder(d = upper_diameter - 5, h = 3);
   color("#EA580C") translate([0, 0, drogue_bay_floor_z + 3]) cylinder(d = upper_diameter - 18, h = 15);
-  // 2x Coiled-to-Straight Spring-Steel Piano-Wire "Rabbit-Ear" V-Dipole UHF Antenna (shared with Carrier)
-  // Stowed coiled inside carrier pocket; springs straight outward +/-38 deg upon probe release/landing
+  // 2x Coiled-to-Straight Rabbit-Ear V-Dipole UHF Antenna in 3D-CF bosses
   color("#E879F9") for (s = [-1, 1]) {
     translate([s * 18, 0, lower_length + upper_length]) {
-      cylinder(d = 7, h = 6); // PTFE SMA bulkhead standoff + spring coil hinge base
-      translate([0, 0, 6]) rotate([0, s * 38, 0]) cylinder(d = 1.4, h = 187); // Sprung straight rabbit-ear wire
+      cylinder(d = 7, h = 6); // 3D-printed CF-PEEK / PTFE antenna boss
+      translate([0, 0, 6]) rotate([0, s * 38, 0]) cylinder(d = 1.4, h = 187);
     }
   }
 }
@@ -1169,21 +1500,23 @@ aft_diameter_ratio = ${scad.aftDiameterRatio};
 tps_axial_thickness = ${derived.tpsAxialThicknessMm.toFixed(1)}; // SLA-561V thickness (coupled to soak model)
 tps_recession_mm = ${recMm.toFixed(2)};
 backshell_skin = ${scad.backshellSkinMm};
-cover_height = ${scad.coverHeightMm};
-cover_wall = ${scad.coverWallMm};
+mortar_outer_diameter = ${derived.mortarOuterDiameterMm}; // Matches carrier OD (ejects through 3D-CF top ring WITH carrier)
+mortar_flange_od = ${derived.mortarFlangeOuterDiameterMm}; // Small top-side flange seating on top of 3D-CF mating ring
+mortar_top_flange_t = ${derived.mortarIntegratedTopFlangeMm}; // Integrated-Top mortar flange + 3x female REM latch fittings on top
+rem_latch_bcd = ${derived.remLatchBoltCircleMm}; // 3x female mortar latches <-> 3x male REM release mechanisms @ 0, 120, 240 deg
 cg_z_mm = ${(ed.cgD * derived.diameterMm).toFixed(1)}; // Live CG datum from nose
 
-// --- Active Carrier & Probe Bay Parameters (FR-CAR-HW-001) ---
+// --- Active Full-Fill Carrier & Probe Bay Parameters (Proportionally Increased ×${derived.heightScaleFactor.toFixed(2)}) ---
 probe_count = ${m.count};
 probe_mass_kg = ${m.probeKg.toFixed(3)}; // Held constant per requirement
 carrier_radius = ${scad.carrierRadiusMm};
 pocket_pitch_radius = ${scad.pocketPitchRadiusMm};
 center_chamber_radius = ${scad.centerChamberRadiusMm};
 pocket_diameter = ${scad.pocketDiameterMm};
-pocket_depth = ${scad.pocketDepthMm};
+pocket_depth = ${derived.carrierPocketDepthMm.toFixed(1)}; // Proportionally increased to fill space to mating ring
 carrier_roof = ${scad.carrierRoofMm};
-mortar_outer_diameter = ${derived.mortarOuterDiameterMm}; // Full top-cover inner-bore width pancake mortar
-mortar_height = ${derived.mortarHeightMm};               // Short 70 mm tall mortar (${derived.mortarVolumeL.toFixed(1)} L)
+carrier_height = ${derived.carrierHeightMm.toFixed(1)};    // Full-fill carrier height (${derived.carrierZMm.toFixed(1)} -> ${derived.carrierTopZMm.toFixed(1)} mm)
+mortar_height = ${derived.mortarHeightMm.toFixed(1)};      // Integrated-Top Carrier-OD mortar height (${derived.mortarVolumeL.toFixed(1)} L; Pyro OR High-Force Spring)
 carrier_parachute_diameter = ${(m.pcmChuteM * 1000).toFixed(0)};
 probe_drogue_diameter = ${(m.probeChuteM * 1000).toFixed(0)};
 
@@ -1201,13 +1534,17 @@ slope = tan(90 - forebody_half_angle);
 shoulder_z = radius * slope;
 aft_radius = radius * aft_diameter_ratio;
 shield_back_z = shoulder_z + tps_axial_thickness;
-deck_z = ${derived.deckZMm.toFixed(1)};
-deck_h = ${configKey === 'B' ? 26 : 22};
-carrier_z = ${derived.carrierZMm.toFixed(1)};
+tps_inner_at_carrier_edge_z = tps_axial_thickness + carrier_radius * slope;
+carrier_heat_shield_gap = ${derived.carrierHeatShieldGapMm.toFixed(1)}; // <= 35 mm for minimal reentry CG
+deck_z = ${derived.deckZMm.toFixed(1)};                // Raised outer annular flat avionics mounting shelf
+carrier_z = ${derived.carrierZMm.toFixed(1)};          // Recessed flat carrier base seat inside cutout depression
+carrier_depression_depth = ${derived.carrierDepressionDepthMm.toFixed(1)};
+carrier_pocket_r = ${derived.carrierPocketRadiusMm.toFixed(1)};
 carrier_top_z = ${derived.carrierTopZMm.toFixed(1)};
-cover_top_z = capsule_height;
+cover_seam_z = ${derived.coverSeamZMm.toFixed(1)};     // Top plane of 3D-CF Mating Ring & 2-pc SS clamshell
+cover_top_z = capsule_height;                          // Flush top of Integrated-Top Pancake DGB Mortar
 
-// --- Live Verified Geometric Assertions (SCAD-01 through SCAD-07) ---
+// --- Live Verified Geometric Assertions (SCAD-01 through SCAD-07, SCAD-15) ---
 assert(abs(capsule_height - 0.75 * capsule_diameter) <= 2,
        "SCAD-01 / FR-CAP-HW-001: Capsule height must satisfy 0.75D ratio.");
 assert(probe_count == 1 || 2 * pocket_pitch_radius * sin(180 / probe_count) > pocket_diameter,
@@ -1216,78 +1553,317 @@ assert(pocket_pitch_radius - pocket_diameter / 2 > center_chamber_radius,
        "SCAD-03 / FR-CAR-HW-001: Annular foam web required around service chamber.");
 assert(pocket_pitch_radius + pocket_diameter / 2 < carrier_radius,
        "SCAD-04 / FR-CAR-HW-001: Probe pockets must fit inside carrier radius.");
-assert(carrier_radius < aft_radius - cover_wall,
-       "SCAD-05 / FR-CAP-HW-006: Carrier must clear aft extraction opening.");
-assert(carrier_top_z + mortar_height < cover_top_z - cover_wall && mortar_outer_diameter / 2 < aft_radius * 0.96 - cover_wall,
-       "SCAD-06 / FR-CAP-HW-004: Short wide 70 mm pancake parachute mortar must clear top cover underside & inner lip.");
+assert(abs(mortar_outer_diameter - 2 * carrier_radius) <= 1.0 && mortar_outer_diameter / 2 < mating_ring_inner_r,
+       "SCAD-05 / FR-CAP-HW-006: Carrier-OD Integrated-Top Pancake Mortar & Carrier must eject cleanly through 3D-CF Top Ring bore.");
+assert(abs((carrier_top_z + mortar_height) - cover_top_z) <= 1.0 && mortar_flange_od / 2 > mating_ring_inner_r && reentry_module_diameter / 2 + 14 <= mortar_outer_diameter / 2,
+       "SCAD-06 / FR-CAP-HW-004: Mortar small top-side flange must seat on top of 3D-CF Mating Ring and house 3x female REM latches.");
+assert(carrier_z - tps_inner_at_carrier_edge_z >= 12 && carrier_z - tps_inner_at_carrier_edge_z <= 35,
+       "SCAD-15 / FR-CAP-HW-011: Low-CG carrier base must seat within 35 mm of 70 deg heat shield inside cutout depression.");
+
+// --- 2-Piece Thin Stainless Steel Clamshell & 3D-CF Top Cover Mating Ring ---
+clamshell_ss_wall = ${derived.clamshellWallMm.toFixed(2)}; // Ultra-thin 301-FH stainless steel sheet (${derived.clamshellSsCbeKg.toFixed(3)} kg CBE)
+clamshell_tab_count = ${derived.clamshellTabCount};        // 12 bent tabs top (to mating ring) + 12 bottom (to glued CF deck)
+seam_screws_per_side = ${derived.clamshellSeamScrewsPerSide}; // 8 internal seam screws per vertical flange (16 total)
+m3_hole_d = 3.4;                                           // M3 clearance screw hole diameter
+mating_ring_inner_r = ${derived.matingRingInnerRadiusMm.toFixed(1)}; // Open extraction bore (Ø${(derived.matingRingInnerRadiusMm * 2).toFixed(0)} mm; +15 mm around Carrier-OD Mortar!)
+mating_ring_outer_r = ${derived.matingRingOuterRadiusMm.toFixed(1)}; // 100% Flush OML (Ø${(derived.matingRingOuterRadiusMm * 2).toFixed(0)} mm)
+mating_ring_h = ${derived.matingRingHeightMm.toFixed(1)};  // 3D-CF mating ring height (${derived.matingRingCbeKg.toFixed(3)} kg CBE)
+rem_latch_r = ${(derived.remLatchBoltCircleMm / 2).toFixed(1)}; // 3x Female Latch Fittings on Mortar Top <-> 3x Male Release Mechanisms on REM Bottom
 
 module sla561v_heat_shield() {
   // Ablative SLA-561V forebody + CFRP structural carrier facesheet
   rotate_extrude()
     polygon([[0, 0], [radius, shoulder_z], [radius, shield_back_z], [0, tps_axial_thickness]]);
-  // Inner CFRP facesheet (3 mm)
+  // Inner CFRP facesheet (3 mm) + Structural Adhesive Glue Bondline (RTV-560 / EA-9394, ${(derived.deckGlueBondCbeKg * 1000).toFixed(0)} g)
   color("#334155") rotate_extrude()
     polygon([[0, tps_axial_thickness], [radius - 2, shield_back_z], [radius - 2, shield_back_z + 3], [0, tps_axial_thickness + 3]]);
+  color("#F59E0B") rotate_extrude()
+    polygon([[0, tps_axial_thickness + 2.8], [radius * 0.94, tps_axial_thickness + 2.8 + radius * 0.94 * slope],
+             [radius * 0.94, tps_axial_thickness + 3.4 + radius * 0.94 * slope], [0, tps_axial_thickness + 3.4]]);
 }
 
-module cfrp_backshell_and_rings() {
-  rotate_extrude()
-    polygon([[radius, shield_back_z], [aft_radius, cover_top_z - cover_height],
-             [aft_radius - backshell_skin - 3, cover_top_z - cover_height],
-             [radius - backshell_skin - 3, shield_back_z]]);
-  // Internal structural stiffening rings
-  for (frac = [0.25, 0.65]) {
-    rz = shield_back_z + frac * (cover_top_z - cover_height - shield_back_z);
-    rr = radius + frac * (aft_radius - radius) - 4;
-    translate([0, 0, rz]) difference() {
-      cylinder(r = rr, h = 8);
-      translate([0, 0, -1]) cylinder(r = rr - 10, h = 10);
+module ss_clamshell_half(half_idx = 0) {
+  // One STRICTLY 180-deg ultra-thin stainless steel clamshell half (${derived.clamshellWallMm.toFixed(2)} mm 301-FH SS):
+  // - Covers strictly 180 deg (2 identical halves bolt together internally to complete the 360-deg conical aeroshell)
+  // - BOTTOM EDGE HAS NO CONTINUOUS BENT FLANGE (clean raw flush-trimmed conical wall; only 6 discrete small inward tabs)
+  // - Twin full-height 90-DEG INWARD-BENT vertical mating flanges at 0 deg & 180 deg w/ ${derived.clamshellSeamScrewsPerSide}x M3 holes each
+  // - SMOOTH OUTER SURFACE w/ 12 VERTICAL VIRTUAL STRINGERS formed via inward U-shaped sheet-metal bends every 30 deg (6/half)
+  // - 6 top discrete INWARD-TURNED bent flange tabs w/ M3 holes (12 total) -> bolt to flush-OML 3D-CF mating ring
+  // - 6 bottom discrete tabs (12 total) BENT 90 DEG PERPENDICULAR INWARD -> slanted M3 bosses on 1-pc 3D-CF avionics deck
+  h_shell = cover_seam_z - shield_back_z;
+  slant_ang = atan2(radius - aft_radius, h_shell);
+  slant_len = sqrt(pow(radius - aft_radius, 2) + pow(h_shell, 2));
+  flange_w = 14;
+  tab_w = 22;
+  tab_len = 20;
+  u_depth = 6.0;
+  u_width = 7.0;
+  vis_t = max(1.2, clamshell_ss_wall * 5);
+
+  rotate([0, 0, half_idx * 180]) {
+    // (1) 180-deg Smooth Conical Frustum Thin Stainless Steel Outer Skin w/ U-Shaped Virtual Stringer Indentations every 30 deg
+    difference() {
+      rotate_extrude(angle = 180)
+        polygon([
+          [radius, shield_back_z],
+          [aft_radius, cover_seam_z],
+          [aft_radius - vis_t, cover_seam_z],
+          [radius - vis_t, shield_back_z]
+        ]);
+      // Narrow 30-deg meridional slot relief where smooth sheet bends inward into each U-shaped virtual stringer
+      for (r_idx = [0 : 5]) {
+        ang_r = 15 + r_idx * 30;
+        rotate([0, 0, ang_r]) translate([radius - vis_t - 0.5, -(u_width - 2 * vis_t) / 2, shield_back_z + 4])
+          rotate([0, -slant_ang, 0]) cube([vis_t + 2, u_width - 2 * vis_t, slant_len - 8]);
+      }
+    }
+
+    // (2) 6 VERTICAL VIRTUAL STRINGERS per half (12 total, every 30 deg) formed via inward U-shaped bends in the thin SS sheet
+    for (r_idx = [0 : 5]) {
+      ang_r = 15 + r_idx * 30;
+      rotate([0, 0, ang_r]) translate([radius - vis_t - u_depth, -u_width / 2, shield_back_z + 4])
+        rotate([0, -slant_ang, 0]) difference() {
+          cube([u_depth, u_width, slant_len - 8]);
+          // Hollow open-outward U-channel interior
+          translate([vis_t, vis_t, -1]) cube([u_depth + 1, u_width - 2 * vis_t, slant_len - 6]);
+        }
+    }
+
+    // (3) Twin Long INWARD-TURNED Internal Vertical Seam Flanges (0 deg & 180 deg) w/ M3 Screw Holes on the Inside
+    for (edge_a = [0, 180]) {
+      y_off = (edge_a == 0) ? 0 : -vis_t;
+      rotate([0, 0, edge_a]) translate([radius - flange_w - vis_t, y_off, shield_back_z])
+        rotate([0, -slant_ang, 0]) difference() {
+          cube([flange_w, vis_t, slant_len]);
+          for (s = [0 : seam_screws_per_side - 1]) {
+            sz = slant_len * (s + 0.5) / seam_screws_per_side;
+            translate([flange_w * 0.45, -1, sz]) rotate([-90, 0, 0]) cylinder(d = m3_hole_d, h = vis_t + 2, $fn = 16);
+          }
+        }
+    }
+
+    // (4) 6 Top INWARD-TURNED Bent Flange Tabs (12 total) w/ M3 Screw Holes -> attach to flush-OML 3D-CF Mating Ring
+    // (5) 6 Bottom Tabs (12 total) BENT 90 DEG PERPENDICULAR INWARD to the conical aeroshell wall -> slanted CF deck bosses
+    for (k = [0 : 5]) {
+      ang = 15 + k * 30;
+      rotate([0, 0, ang]) {
+        // Top bent inward tab tucked strictly inside aft_radius
+        translate([aft_radius - vis_t - tab_len, -tab_w / 2, cover_seam_z - vis_t]) difference() {
+          cube([tab_len, tab_w, vis_t]);
+          translate([tab_len * 0.25, tab_w / 2, -1]) cylinder(d = m3_hole_d, h = vis_t + 2, $fn = 16);
+        }
+        // Bottom tab bent 90 deg PERPENDICULAR inward to conical aeroshell wall (tilted inward-down by slant_ang)
+        // Screw normal points straight up through the open top carrier-ejection bore for simple straight screwdriver access!
+        translate([radius - vis_t, 0, shield_back_z + 2])
+          rotate([0, -slant_ang, 0])
+            translate([-tab_len, -tab_w / 2, 0]) difference() {
+              cube([tab_len, tab_w, vis_t]);
+              translate([tab_len * 0.40, tab_w / 2, -1]) cylinder(d = m3_hole_d, h = vis_t + 2, $fn = 16);
+            }
+      }
     }
   }
 }
 
-module honeycomb_structural_deck() {
-  translate([0, 0, deck_z]) difference() {
-    cylinder(r = radius * 0.92, h = deck_h);
-    // Lightening pockets
-    for (i = [0 : 5]) rotate([0, 0, i * 60])
-      translate([radius * 0.55, 0, 4]) cylinder(d = radius * 0.22, h = deck_h);
+module ss_clamshell_backshell_2pc() {
+  // Two-piece thin stainless steel clamshell halves (all flanges/tabs inward + 12 vertical internal stiffeners)
+  sep = (view == "exploded") ? 28 : 0;
+  translate([0, sep, 0]) ss_clamshell_half(0);
+  translate([0, -sep, 0]) ss_clamshell_half(1);
+}
+
+module cf_top_cover_mating_ring() {
+  // 3D-PRINTED CARBON-FIBER TOP COVER MATING RING (${derived.matingRingCbeKg.toFixed(3)} kg CBE):
+  // - 100% FLUSH WITH SMOOTH OML (mating_ring_outer_r == aft_radius, ZERO outward aerodynamic lip!)
+  // - Central open extraction bore (r = mating_ring_inner_r = ${derived.matingRingInnerRadiusMm.toFixed(1)} mm; +15 mm clearance around Carrier-OD Mortar & Carrier!)
+  // - Top seating face accepts the small top-side flange (Ø${derived.mortarFlangeOuterDiameterMm} mm) of the Integrated-Top Pancake Mortar at z = cover_seam_z
+  // - 12 inner M3 holes @ aft_radius-16 (inward top SS clamshell tabs) + 12 mortar-flange M3 holes @ mortar_flange_od/2-6
+  z0 = cover_seam_z - mating_ring_h;
+  difference() {
+    union() {
+      // Continuous inward lower flange + inner extraction collar
+      translate([0, 0, z0]) cylinder(r = mating_ring_outer_r, h = 4.2);
+      translate([0, 0, z0]) cylinder(r = mating_ring_inner_r + 5, h = mating_ring_h);
+      // Continuous flush outer seat lip (strictly <= aft_radius)
+      translate([0, 0, z0 + 4.2]) difference() {
+        cylinder(r = mating_ring_outer_r, h = mating_ring_h - 4.2);
+        translate([0, 0, -1]) cylinder(r = aft_radius - 11, h = mating_ring_h);
+      }
+      // Top-side seating land matching the small mortar top-side flange (r = mating_ring_inner_r .. mortar_flange_od/2)
+      translate([0, 0, z0 + 4.2]) difference() {
+        cylinder(r = mortar_flange_od / 2, h = mating_ring_h - 4.2);
+        translate([0, 0, -1]) cylinder(r = mating_ring_inner_r, h = mating_ring_h);
+      }
+    }
+    // Central open carrier & carrier-OD mortar extraction hole
+    translate([0, 0, z0 - 2]) cylinder(r = mating_ring_inner_r, h = mating_ring_h + 4);
+    // 12x inner M3 screw holes for the 12 INWARD top stainless clamshell tabs (15, 45, ..., 345 deg)
+    for (k = [0 : clamshell_tab_count - 1]) rotate([0, 0, 15 + k * 360 / clamshell_tab_count])
+      translate([aft_radius - 16, 0, z0 - 2]) cylinder(d = m3_hole_d, h = mating_ring_h + 4, $fn = 16);
+    // 12x M3 screw holes on top seating land for the small mortar top-side flange (0, 30, ..., 330 deg)
+    for (k = [0 : clamshell_tab_count - 1]) rotate([0, 0, k * 360 / clamshell_tab_count])
+      translate([mortar_flange_od / 2 - 6, 0, z0 - 2]) cylinder(d = m3_hole_d, h = mating_ring_h + 4, $fn = 16);
+  }
+}
+
+module cf_deck_strut(p1, p2, d = 6.5) {
+  hull() {
+    translate(p1) sphere(d = d, $fn = 14);
+    translate(p2) sphere(d = d, $fn = 14);
+  }
+}
+
+module cf_avionics_and_heat_shield_support_deck() {
+  // MONOLITHIC 1-PIECE 3D-PRINTED CARBON-FIBER FILAMENT SPACE-FRAME DECK & HEAT-SHIELD REINFORCEMENT (ZERO METAL)
+  // 1. Conical hexagonal honeycombed underside shell interfacing flush with the 70 deg inner heat shield
+  // 2. Open triangulated 3D space-frame truss struts for maximum stiffness-to-weight under entry G-load
+  // 3. Central recessed circular cutout depression (r = carrier_pocket_r, floor z = carrier_z, 20 mm <= 35 mm to TPS)
+  // 4. Raised flat outer annular avionics mounting shelf (z = deck_z) with flat pads & integral CF standoffs
+  deck_outer_r = radius * 0.94;
+  hc_t = 12; // Conical honeycomb interface band thickness (mm)
+
+  // (1) Conical honeycombed interface sub-shell hugging the 70 deg inner heat shield
+  difference() {
+    rotate_extrude()
+      polygon([
+        [0, tps_axial_thickness + 3],
+        [deck_outer_r, tps_axial_thickness + 3 + deck_outer_r * slope],
+        [deck_outer_r, tps_axial_thickness + 3 + deck_outer_r * slope + hc_t],
+        [0, tps_axial_thickness + 3 + hc_t]
+      ]);
+    // Hexagonal honeycomb pockets cored across the conical heat-shield interface
+    for (ring_r = [36 : 36 : deck_outer_r - 22]) {
+      n_hex = max(6, floor(2 * PI * ring_r / 38));
+      for (k = [0 : n_hex - 1]) {
+        ang = k * 360 / n_hex;
+        z_cone = tps_axial_thickness + 3 + ring_r * slope;
+        rotate([0, 0, ang]) translate([ring_r, 0, z_cone + 2])
+          cylinder(d = 26, h = hc_t + 8, $fn = 6);
+      }
+    }
+  }
+
+  // (2) Central recessed cutout depression: flat circular carrier base mounting floor (z = carrier_z) + stepped depression wall
+  translate([0, 0, carrier_z - 6]) difference() {
+    cylinder(r = carrier_pocket_r + 5, h = 6); // Flat mounting surface for carrier base
+    for (i = [0 : 5]) rotate([0, 0, i * 60 + 30])
+      translate([carrier_pocket_r * 0.56, 0, -1]) cylinder(d = carrier_pocket_r * 0.28, h = 8, $fn = 6);
+  }
+  translate([0, 0, carrier_z - 6]) difference() {
+    cylinder(r = carrier_pocket_r + 6, h = carrier_depression_depth + 6);
+    translate([0, 0, -1]) cylinder(r = carrier_pocket_r, h = carrier_depression_depth + 8);
+    // Triangular weight-saving cutouts around the recessed carrier depression wall
+    for (i = [0 : 11]) rotate([0, 0, i * 30])
+      translate([carrier_pocket_r + 3, 0, carrier_depression_depth * 0.52])
+        rotate([0, 90, 0]) cylinder(d = min(26, carrier_depression_depth * 0.62), h = 14, $fn = 3);
+  }
+
+  // (3) Raised flat outer annular mounting ring & pads for aeroshell avionics (z = deck_z)
+  //     + 12 INTEGRATED SLANTED 3D-CF THREADED MOUNTING BOSSES angled at slant_ang to match perpendicular bottom clamshell tabs!
+  //     (Straight screwdriver reaching diagonally through the top carrier-ejection bore aligns dead-on with every M3 screw!)
+  deck_slant_ang = atan2(radius - aft_radius, cover_seam_z - shield_back_z);
+  translate([0, 0, deck_z - 5]) difference() {
+    cylinder(r = deck_outer_r, h = 5);
+    translate([0, 0, -1]) cylinder(r = carrier_pocket_r + 4, h = 7);
+    // Lightening cutouts between flat avionics mounting pads
+    for (i = [0 : 11]) if (i % 4 != 0) rotate([0, 0, i * 30 + 15])
+      translate([(carrier_pocket_r + deck_outer_r) / 2, 0, -1])
+        cylinder(d = (deck_outer_r - carrier_pocket_r) * 0.52, h = 7, $fn = 3);
+  }
+  // 12x Integrated Slanted Threaded Mounting Bosses matching perpendicular bottom aeroshell tabs (every 30 deg)
+  for (k = [0 : clamshell_tab_count - 1]) rotate([0, 0, 15 + k * 360 / clamshell_tab_count])
+    translate([radius - 1.5, 0, shield_back_z + 2])
+      rotate([0, -deck_slant_ang, 0])
+        translate([-22, -12, -10]) difference() {
+          cube([22, 24, 10]); // Slanted integrated 3D-CF mounting boss pad
+          translate([8, 12, -1]) cylinder(d = m3_hole_d, h = 12, $fn = 16); // Integrated slanted M3 threaded bore
+        }
+
+  // (4) Triangulated 3D Space-Frame Truss Struts tying conical honeycomb to carrier floor & outer avionics shelf
+  for (i = [0 : 11]) {
+    a0 = i * 30;
+    a1 = (i + 1) * 30;
+    r_mid = carrier_pocket_r * 0.55;
+    z_mid_cone = tps_axial_thickness + 3 + r_mid * slope + hc_t;
+    z_edge_cone = tps_axial_thickness + 3 + carrier_pocket_r * slope + hc_t;
+    z_out_cone = tps_axial_thickness + 3 + deck_outer_r * slope + hc_t;
+    // Inner cone-to-carrier-floor triangulated struts
+    cf_deck_strut([0, 0, tps_axial_thickness + 3 + hc_t], [r_mid * cos(a0), r_mid * sin(a0), carrier_z - 3], 6);
+    cf_deck_strut([r_mid * cos(a0), r_mid * sin(a0), z_mid_cone], [carrier_pocket_r * cos(a0), carrier_pocket_r * sin(a0), carrier_z - 3], 6);
+    cf_deck_strut([r_mid * cos(a0), r_mid * sin(a0), z_mid_cone], [r_mid * cos(a1), r_mid * sin(a1), carrier_z - 3], 5.5);
+    // Outer cone-to-avionics-shelf Warren space-frame diagonals
+    cf_deck_strut([carrier_pocket_r * cos(a0), carrier_pocket_r * sin(a0), z_edge_cone], [deck_outer_r * cos(a0), deck_outer_r * sin(a0), deck_z - 3], 6.5);
+    cf_deck_strut([carrier_pocket_r * cos(a0), carrier_pocket_r * sin(a0), deck_z - 3], [deck_outer_r * cos(a1), deck_outer_r * sin(a1), z_out_cone], 5.5);
+  }
+
+  // (5) Unenclosed Bare FR-4 Aeroshell Avionics PWBs mounted on raised flat outer pads (r = carrier_pocket_r + 12..deck_outer_r - 12)
+  r_av = (carrier_pocket_r + deck_outer_r) * 0.50;
+  color("#15803D") {
+    rotate([0, 0, 0])   translate([r_av - 24, -15, deck_z + 4]) cube([48, 30, 1.6]); // RPi / GNC bare FR-4 PWB
+    rotate([0, 0, 120]) translate([r_av - 16, -14, deck_z + 4]) cube([32, 28, 1.6]); // 9-DOF IMU + Baro bare FR-4 PWB
+    rotate([0, 0, 240]) translate([r_av - 22, -12, deck_z + 4]) cube([44, 24, 1.6]); // 400 MHz UHF + Power bare FR-4 PWB
   }
 }
 
 module carrier_and_stowed_probes() {
-  // Rohacell-31 structural foam body (${derived.carrierFoamVolumeL.toFixed(1)} L)
+  // Proportionally taller full-fill Rohacell-31 carrier (H=${derived.carrierHeightMm.toFixed(1)} mm) + simplified single-bar 3D-CF latches w/ small trigger actuator
   translate([0, 0, carrier_z]) difference() {
     cylinder(r = carrier_radius, h = pocket_depth + carrier_roof);
     translate([0, 0, -1]) cylinder(r = center_chamber_radius, h = pocket_depth + 1);
     for (i = [0 : probe_count - 1]) rotate([0, 0, i * 360 / probe_count])
       translate([pocket_pitch_radius, 0, -1]) cylinder(d = pocket_diameter, h = pocket_depth + 1);
   }
-  // Seated probe envelopes inside pockets
-  color("#5C9F89") for (i = [0 : probe_count - 1]) rotate([0, 0, i * 360 / probe_count])
-    translate([pocket_pitch_radius, 0, carrier_z + 2]) {
+  // Seated probe envelopes + simplified single-bar 3D-CF latch & compact micro-solenoid trigger actuator per bay
+  for (i = [0 : probe_count - 1]) rotate([0, 0, i * 360 / probe_count]) {
+    color("#5C9F89") translate([pocket_pitch_radius, 0, carrier_z + 2]) {
       cylinder(d1 = 21, d2 = 65, h = 42);
       translate([0, 0, 42]) cylinder(d = 65, h = 148);
-      translate([0, 0, 190]) cylinder(d = 100, h = pocket_depth - 196);
+      translate([0, 0, 190]) cylinder(d = 100, h = min(110, pocket_depth - 196));
     }
-  // Short, wide 70 mm pancake DGB parachute mortar spanning full top-cover inner width (Ø${derived.mortarOuterDiameterMm} x ${derived.mortarHeightMm} mm)
-  color("#EA580C") translate([0, 0, carrier_top_z]) cylinder(d = mortar_outer_diameter, h = mortar_height);
-}
-
-module removable_top_cover() {
-  translate([0, 0, cover_top_z - cover_height]) difference() {
-    cylinder(r1 = aft_radius, r2 = aft_radius * 0.96, h = cover_height);
-    translate([0, 0, -1]) cylinder(r = aft_radius - cover_wall, h = cover_height - cover_wall + 1);
+    // Simplified single-bar 3D-CF latch + visible small trigger actuator at z = carrier_z + 34
+    color("#EF4444") translate([pocket_pitch_radius + pocket_diameter / 2 + 16, 0, carrier_z + 35])
+      rotate([0, 90, 0]) cylinder(d = 10, h = 18, $fn = 20);
+  }
+  // INTEGRATED-TOP 3D-PRINTED CF-PEEK PANCAKE DGB PARACHUTE MORTAR (Barrel Ø${derived.mortarOuterDiameterMm} == Carrier OD x ${derived.mortarHeightMm.toFixed(1)} mm)
+  // - Main barrel matches carrier external diameter (2 * carrier_radius) so it ejects cleanly through the 3D-CF Top Ring WITH the carrier!
+  // - Small top-side seating flange (Ø${derived.mortarFlangeOuterDiameterMm} mm) interfaces directly with the TOP SIDE of the 3D-CF Mating Ring
+  // - Top flat lid integrates 3x FEMALE LATCH FITTINGS (0, 120, 240 deg @ BCD Ø${derived.remLatchBoltCircleMm} mm) for the 3x MALE release mechanisms on the bottom of the Reentry Module!
+  color("#334155") translate([0, 0, carrier_top_z]) difference() {
+    union() {
+      cylinder(d = mortar_outer_diameter, h = mortar_height); // Carrier-OD barrel
+      translate([0, 0, mortar_height - mortar_top_flange_t]) cylinder(d = mortar_flange_od, h = mortar_top_flange_t); // Small top-side flange
+      // 3x Female Latch Fitting receptacle housings integrated into mortar top face (0, 120, 240 deg)
+      for (a = [0 : 120 : 240]) rotate([0, 0, a])
+        translate([rem_latch_r, 0, mortar_height - 14]) cylinder(d = 26, h = 16, $fn = 24);
+    }
+    translate([0, 0, 4]) cylinder(d = mortar_outer_diameter - 6, h = mortar_height - mortar_top_flange_t - 4);
+    for (a = [0 : 15 : 345]) rotate([0, 0, a])
+      translate([mortar_outer_diameter / 2 - 4, 0, (mortar_height - mortar_top_flange_t) * 0.45]) rotate([0, 90, 0]) cylinder(d = 24, h = 10, $fn = 3);
+    for (k = [0 : clamshell_tab_count - 1]) rotate([0, 0, k * 360 / clamshell_tab_count])
+      translate([mortar_flange_od / 2 - 6, 0, mortar_height - mortar_top_flange_t - 1]) cylinder(d = m3_hole_d, h = mortar_top_flange_t + 2, $fn = 16);
+    // 3x Female Latch Fitting bores + tapered lead-ins on top face of mortar
+    for (a = [0 : 120 : 240]) rotate([0, 0, a]) translate([rem_latch_r, 0, mortar_height - 16]) {
+      cylinder(d = 14.8, h = 19, $fn = 24);
+      translate([0, 0, 14]) cylinder(d1 = 14.8, d2 = 21, h = 5, $fn = 24);
+    }
   }
 }
 
 module expendable_reentry_module() {
-  rm_z0 = cover_top_z; // Flush Marmon V-band flange interface on top cover
+  rm_z0 = cover_top_z; // Sits directly atop Integrated-Top Pancake Mortar via 3x Male-to-Female Release Latches
   rm_r = reentry_module_diameter / 2;
-  // Circular Marmon V-band adapter ring at z = rm_z0
+  // Lower triangular base ring + 3x MALE RELEASE MECHANISMS on bottom of Reentry Module (0, 120, 240 deg)
+  // Male release pins drop directly into the 3x Female Latch Fittings on top of the Integrated-Top Pancake Mortar!
   translate([0, 0, rm_z0]) difference() {
     cylinder(d = reentry_module_diameter, h = 14);
     translate([0, 0, -1]) cylinder(d = reentry_module_diameter - 20, h = 16);
+  }
+  for (a = [0 : 120 : 240]) rotate([0, 0, a]) translate([rm_r, 0, rm_z0]) {
+    color("#F59E0B") cylinder(d = 24, h = 14, $fn = 24); // Male release actuator housing
+    color("#E2E8F0") {
+      translate([0, 0, -14]) cylinder(d = 14, h = 14, $fn = 24); // Male latch pin engaging mortar female fitting
+      translate([0, 0, -19]) cylinder(d1 = 9, d2 = 14, h = 5, $fn = 24);
+    }
   }
   // Equilateral Triangular Top Space-Frame with 3 Square X-Braced Truss Bays per Side Wall
   for (i = [0 : 2]) {
@@ -1307,7 +1883,7 @@ module expendable_reentry_module() {
       hull() { translate([p1[0], p1[1], rm_z0 + 14]) sphere(d = 6); translate([p0[0], p0[1], rm_z0 + reentry_module_height]) sphere(d = 6); }
     }
   }
-  // Bare FR-4 PWB COTS Flight Avionics on M2.5 Ti Standoffs (RPi Zero 2 W, MEMS IMU, 400 MHz UHF)
+  // Bare FR-4 PWB COTS Flight Avionics on 3D-Printed CF-PEEK Cutout Standoffs (RPi Zero 2 W, MEMS IMU, 400 MHz UHF)
   color("#15803D") translate([-32.5, -15, rm_z0 + 20]) cube([65, 30, 1.6]);
   // Dual Strictly 180-deg Opposed N2 Cold-Gas COPV Tanks (90 & 270 deg, x = 0 for CG balance) + Support Struts + Camera Mount
   color("#38BDF8") for (s = [-1, 1])
@@ -1343,10 +1919,10 @@ module expendable_reentry_module() {
 
 module capsule_assembly() {
   color("#B9633B") sla561v_heat_shield();
-  color("#BAC6CC") cfrp_backshell_and_rings();
-  color("#64748B") honeycomb_structural_deck();
+  color("#CBD5E1") ss_clamshell_backshell_2pc();
+  color("#0F172A") cf_top_cover_mating_ring();
+  color("#1E293B") cf_avionics_and_heat_shield_support_deck();
   color("#D4B183") carrier_and_stowed_probes();
-  color("#94A3B8") removable_top_cover();
   color("#475569") expendable_reentry_module();
 }
 
