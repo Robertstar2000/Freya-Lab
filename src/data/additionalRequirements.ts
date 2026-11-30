@@ -259,7 +259,7 @@ export const ADDITIONAL_REQUIREMENTS: SpecRequirement[] = [
     architectureBlock: 'Science Payload / Radiological Safety',
     status: 'Added requirement; verification open',
     closure: ['TBD-35'],
-    assumedSolution: 'Limit radiotracer activity per tube to low-microcurie levels sealed inside metal/glass ampoules within the titanium-enclosed carousel, staying well below nuclear-launch presidential review thresholds.',
+    assumedSolution: 'Limit radiotracer activity per tube to low-microcurie levels sealed inside metal/glass ampoules within the shielded 7-tube carousel, staying well below nuclear-launch presidential review thresholds.',
   },
 ];
 

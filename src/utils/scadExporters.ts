@@ -12,7 +12,18 @@ import {
   renderScadBlueprintToCanvas,
   type BlueprintOverlayFlags,
 } from './scadBlueprintRenderer';
-import { COTS_PWB_LIST, ensureCotsImagesLoading, getCachedCotsImages } from './cotsPwbAssets';
+import {
+  COTS_PWB_CATALOG,
+  COTS_PWB_LIST,
+  HARDWARE_ARTIFACT_IMAGES,
+  ensureCotsImagesLoading,
+  getCachedCotsImages,
+  getCotsItemsForView,
+  type CotsPwbId,
+  type HardwareArtifactImage,
+} from './cotsPwbAssets';
+import { SPEC_DOCUMENT } from '../physics/requirementsSync';
+import { createDefaultLocInputs, evaluateLabOnChip, LOC_SPEC } from '../physics/labOnChipModel';
 
 export interface DownloadHandle {
   filename: string;
@@ -33,11 +44,16 @@ function pdfSafeText(input: string): string {
     .replace(/°/g, ' deg')
     .replace(/×/g, 'x')
     .replace(/₂/g, '2')
+    .replace(/₃/g, '3')
+    .replace(/₄/g, '4')
     .replace(/₀/g, '0')
     .replace(/₁/g, '1')
+    .replace(/¹/g, '1')
     .replace(/²/g, '^2')
     .replace(/³/g, '^3')
     .replace(/⁴/g, '^4')
+    .replace(/⁻/g, '-')
+    .replace(/⁺/g, '+')
     .replace(/→/g, '->')
     .replace(/←/g, '<-')
     .replace(/·/g, ' | ')
@@ -54,7 +70,7 @@ function pdfSafeText(input: string): string {
     .replace(/ε/g, 'eps')
     .replace(/α/g, 'alpha')
     .replace(/λ/g, 'lam')
-    .replace(/μ/g, 'mu')
+    .replace(/[μµ]/g, 'u')
     .replace(/ω/g, 'w')
     .replace(/Σ/g, 'Sum')
     .replace(/√/g, 'sqrt')
@@ -247,10 +263,10 @@ export async function buildAllScadPdfBlob(
     ['Probe Carrier Outer OD x Pocket Depth', `D${(scad.carrierRadiusMm * 2).toFixed(0)} x ${derived.carrierPocketDepthMm.toFixed(0)} mm`, `D${(scad.carrierRadiusMm * 2 * sf).toFixed(2)} x ${(derived.carrierPocketDepthMm * sf).toFixed(2)}`],
     ['Probe Pocket Pitch OD / Bore OD', `D${(scad.pocketPitchRadiusMm * 2).toFixed(0)} / D${scad.pocketDiameterMm.toFixed(0)} mm`, `D${(scad.pocketPitchRadiusMm * 2 * sf).toFixed(2)} / D${(scad.pocketDiameterMm * sf).toFixed(2)}`],
     ['Integrated-Top Mortar (== Carrier OD)', `D${derived.mortarOuterDiameterMm.toFixed(0)} x ${derived.mortarHeightMm.toFixed(0)} (Flange D${derived.mortarFlangeOuterDiameterMm}, 3x Fem Latch)`, `D${(derived.mortarOuterDiameterMm * sf).toFixed(2)} x ${(derived.mortarHeightMm * sf).toFixed(2)}`],
-    ['Central Bare-PWB Avionics Bay OD', `D${(scad.centerChamberRadiusMm * 2).toFixed(0)} mm (full H)`, `D${(scad.centerChamberRadiusMm * 2 * sf).toFixed(2)} mm`],
+    ['Central Circular 3D-CF Avionics Bay', `D${(scad.centerChamberRadiusMm * 2).toFixed(0)} mm (4-shelf stack)`, `D${(scad.centerChamberRadiusMm * 2 * sf).toFixed(2)} mm`],
     ['Science Probe Total L (Upper / Lower)', `${derived.probeTotalLengthMm.toFixed(0)} (${scad.probeUpperLengthMm}/${scad.probeLowerLengthMm}) mm`, `${(derived.probeTotalLengthMm * sf).toFixed(2)} mm`],
     ['Probe Stepped Outer OD (Up / Low)', `D${scad.probeUpperDiameterMm.toFixed(0)} / D${scad.probeLowerDiameterMm.toFixed(0)} mm`, `D${(scad.probeUpperDiameterMm * sf).toFixed(2)} / D${(scad.probeLowerDiameterMm * sf).toFixed(2)}`],
-    ['Ti-6Al-4V Nose Cone L / Tip OD', `${scad.probeNoseLengthMm.toFixed(0)} mm / D21.0 mm`, `${(scad.probeNoseLengthMm * sf).toFixed(2)} / D${(21 * sf).toFixed(2)}`],
+    ['Steel Harpoon Head / Tip OD', `${scad.probeNoseLengthMm.toFixed(0)} mm (R50 Fins) / D21.0`, `${(scad.probeNoseLengthMm * sf).toFixed(2)} / D${(21 * sf).toFixed(2)}`],
     ['Shortened Auger L / Stroke / OD', `${scad.augerLengthMm.toFixed(0)}/${scad.augerStrokeMm.toFixed(0)}/D${scad.augerDiameterMm.toFixed(0)} mm`, `${(scad.augerLengthMm * sf).toFixed(2)}/${(scad.augerStrokeMm * sf).toFixed(2)}`],
     ['Spline Hub Z / Drogue Bay Floor Z', `z=${scad.driveHubZMm.toFixed(0)} / z=${(derived.probeTotalLengthMm - 22).toFixed(0)} mm`, `z=${(scad.driveHubZMm * sf).toFixed(2)} / ${(derived.probeTotalLengthMm - 22) * sf < 100 ? ((derived.probeTotalLengthMm - 22) * sf).toFixed(1) : ''}`],
     ['7-Tube Carousel Pitch / Vial OD x H', `D${(scad.tubeCircleRadiusMm * 2).toFixed(0)} / D${scad.tubeDiameterMm.toFixed(0)}x${scad.tubeHeightMm.toFixed(0)} mm`, `D${(scad.tubeCircleRadiusMm * 2 * sf).toFixed(2)} / D${(scad.tubeDiameterMm * sf).toFixed(2)}`],
@@ -590,6 +606,901 @@ export async function exportAllScadToPdf(
 }
 
 // ============================================================================
+// 1A-2. SCAD DRAWINGS + VISUAL SUBASSEMBLY IMAGES PORTFOLIO PDF (A4 LANDSCAPE)
+// ============================================================================
+
+async function loadImageForPdf(url: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.referrerPolicy = 'no-referrer';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+function compositeTransparentVisualToJpeg(
+  img: HTMLImageElement,
+  tileW: number,
+  tileH: number
+): string | null {
+  const canvas = document.createElement('canvas');
+  canvas.width = tileW;
+  canvas.height = tileH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  // Radial dark studio backdrop matching the live CAD visual cards
+  const grad = ctx.createRadialGradient(
+    tileW * 0.5,
+    tileH * 0.5,
+    tileW * 0.05,
+    tileW * 0.5,
+    tileH * 0.5,
+    Math.max(tileW, tileH) * 0.65
+  );
+  grad.addColorStop(0, '#1e293b');
+  grad.addColorStop(0.62, '#0f172a');
+  grad.addColorStop(1, '#090f1d');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, tileW, tileH);
+
+  // Subtle corner technical framing ticks
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+  ctx.lineWidth = 1.5;
+  const tick = 10;
+  const m = 6;
+  ctx.beginPath();
+  ctx.moveTo(m, m + tick);
+  ctx.lineTo(m, m);
+  ctx.lineTo(m + tick, m);
+  ctx.moveTo(tileW - m - tick, m);
+  ctx.lineTo(tileW - m, m);
+  ctx.lineTo(tileW - m, m + tick);
+  ctx.moveTo(m, tileH - m - tick);
+  ctx.lineTo(m, tileH - m);
+  ctx.lineTo(m + tick, tileH - m);
+  ctx.moveTo(tileW - m - tick, tileH - m);
+  ctx.lineTo(tileW - m, tileH - m);
+  ctx.lineTo(tileW - m, tileH - m - tick);
+  ctx.stroke();
+
+  // Exact object-contain scaling with subtle drop shadow (zero stretching)
+  const padX = tileW * 0.06;
+  const padY = tileH * 0.06;
+  const maxW = tileW - padX * 2;
+  const maxH = tileH - padY * 2;
+  const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+  let dw = maxW;
+  let dh = dw / aspect;
+  if (dh > maxH) {
+    dh = maxH;
+    dw = dh * aspect;
+  }
+  const dx = (tileW - dw) / 2;
+  const dy = (tileH - dh) / 2;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+  ctx.shadowBlur = Math.round(tileH * 0.05);
+  ctx.shadowOffsetY = Math.round(tileH * 0.02);
+  ctx.drawImage(img, dx, dy, dw, dh);
+  ctx.restore();
+
+  return canvas.toDataURL('image/jpeg', 0.92);
+}
+
+function getArtifactSpecsForPlate(item: HardwareArtifactImage): {
+  shortTitle: string;
+  originPart: string;
+  pwbSpec: string;
+  mountingSpec: string;
+} {
+  const catalogEntry = COTS_PWB_CATALOG[item.id as CotsPwbId];
+  if (catalogEntry) {
+    return {
+      shortTitle: catalogEntry.shortTitle,
+      originPart: catalogEntry.originPart,
+      pwbSpec: catalogEntry.pwbSpec,
+      mountingSpec: catalogEntry.mountingSpec,
+    };
+  }
+  return {
+    shortTitle: 'Circular 3D-CF Stack (TX, Ctrl, Alt, Batt)',
+    originPart: '4 Circular 3D-Printed CF-PEEK Cutout Shelves w/ 4× Stacked Standoff Legs (Fits Carrier Ø124/140 Center Bay)',
+    pwbSpec: 'Rectangular bare FR-4 PWBs: Digital Altimeter, Probe Chute Release Controller, 400 MHz UHF TX & Battery+BMS',
+    mountingSpec: 'Stacked circular CF-PEEK shelves & vertical standoff legs tie all 4 rectangular boards cleanly inside Carrier cylinder',
+  };
+}
+
+export async function buildScadWithVisualsPdfBlob(
+  state: FreyaSimulationState,
+  sim: FlightSimulationResult,
+  overlays: BlueprintOverlayFlags
+): Promise<{ blob: Blob; filename: string; pageCount: number }> {
+  // Ensure all latest transparent PNGs are loaded before rendering blueprints & visual plates
+  if (Object.keys(getCachedCotsImages()).length < COTS_PWB_LIST.length) {
+    await Promise.race([
+      ensureCotsImagesLoading(),
+      new Promise<void>((resolve) => setTimeout(resolve, 3500)),
+    ]);
+  }
+
+  const cachedMap = getCachedCotsImages();
+  const urlImageMap = new Map<string, HTMLImageElement>();
+  COTS_PWB_LIST.forEach((item) => {
+    const el = cachedMap[item.id];
+    if (el && el.complete && el.naturalWidth > 0) {
+      urlImageMap.set(item.imageUrl, el);
+    }
+  });
+  await Promise.all(
+    HARDWARE_ARTIFACT_IMAGES.map(async (item) => {
+      if (urlImageMap.has(item.imageUrl)) return;
+      const loaded = await loadImageForPdf(item.imageUrl);
+      if (loaded && loaded.naturalWidth > 0) {
+        urlImageMap.set(item.imageUrl, loaded);
+      }
+    })
+  );
+
+  const { configKey, scad, mission: m, flight: f, entryDesign: ed } = state;
+  const derived = sim.scadDerived;
+  const live = computeLiveReentryMetrics(state, sim);
+  const stlSummary = getMultiPartStlSummary(state, sim);
+  const gates = buildReentryGates(state, sim);
+  const passCount = derived.assertions.filter((a) => a.passed).length;
+
+  const visualPlatePageCount = Math.ceil(HARDWARE_ARTIFACT_IMAGES.length / 4); // 13 items -> 4 pages
+  const totalPages = 1 + PDF_SHEETS.length + visualPlatePageCount + 1; // Cover + 11 Paired Sheets + 4 Visual Plates + Formulas
+
+  const pdf = new jsPDF({
+    orientation: 'landscape',
+    unit: 'mm',
+    format: 'a4',
+    compress: true,
+  });
+
+  const pageW = 297;
+  const pageH = 210;
+
+  // --------------------------------------------------------------------------
+  // PAGE 1: COVER SHEET, MASTER DIMENSIONS & 15-ASSERTION VERIFICATION
+  // --------------------------------------------------------------------------
+  pdf.setFillColor(8, 16, 28);
+  pdf.rect(0, 0, pageW, 24, 'F');
+  pdf.setFillColor(16, 185, 129);
+  pdf.rect(0, 24, pageW, 1.4, 'F');
+
+  pdf.setTextColor(248, 250, 252);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(13.0);
+  pdf.text(
+    pdfSafeText(
+      `FREYA MARS MISSION - SCAD DRAWINGS & VISUAL SUBASSEMBLY PORTFOLIO (CONFIG ${configKey})`
+    ),
+    8,
+    10.5
+  );
+
+  pdf.setFont('courier', 'normal');
+  pdf.setFontSize(7.5);
+  pdf.setTextColor(148, 163, 184);
+  pdf.text(
+    pdfSafeText(
+      `SRS DOC: FREYA-SRS-FDS001-R12  |  11 SCAD BLUEPRINTS + ${HARDWARE_ARTIFACT_IMAGES.length} TRANSPARENT VISUAL SUBASSEMBLY RENDERS  |  SCAD: ${passCount}/${derived.assertions.length} ${derived.allPassed ? 'PASS' : 'CHECK'}`
+    ),
+    8,
+    16.5
+  );
+  pdf.text(
+    pdfSafeText(
+      `WET MASS: ${m.wetKg.toFixed(3)} kg (${m.count}x ${m.probeKg.toFixed(3)} kg PROBES)  |  FULL AXIAL STACK: ${stlSummary.totalStackHeightMm.toFixed(1)} mm  |  200 mm STL SCALE: 1 : ${stlSummary.scaleRatioInv.toFixed(3)}`
+    ),
+    8,
+    21.2
+  );
+
+  // Left Column: Master Dimensional Schedule
+  const leftX = 8;
+  const leftW = 135;
+  let y = 29.5;
+
+  pdf.setFillColor(15, 23, 42);
+  pdf.rect(leftX, y, leftW, 5.8, 'F');
+  pdf.setTextColor(248, 250, 252);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(7.9);
+  pdf.text('MASTER DIMENSIONAL SCHEDULE (1:1 FLIGHT & 200 mm STL SCALE)', leftX + 2.5, y + 4.0);
+  y += 5.8;
+
+  const sf = stlSummary.scaleFactor;
+  const masterDims: [string, string, string][] = [
+    ['Total Axial Stack (Shield Apex -> Bell Exit)', `${stlSummary.totalStackHeightMm.toFixed(1)} mm`, '200.00 mm'],
+    ['70 deg Sphere-Cone Capsule Diameter (D)', `${derived.diameterMm.toFixed(1)} mm`, `${(derived.diameterMm * sf).toFixed(2)} mm`],
+    ['Capsule Height (H = 0.75 * D)', `${derived.capsuleHeightMm.toFixed(1)} mm`, `${(derived.capsuleHeightMm * sf).toFixed(2)} mm`],
+    ['SLA-561V Heat Shield Axial Thickness', `${derived.tpsAxialThicknessMm.toFixed(1)} mm`, `${(derived.tpsAxialThicknessMm * sf).toFixed(2)} mm`],
+    ['1-Pc 3D-CF Space-Frame Deck Shelf Z', `z=${derived.deckZMm.toFixed(1)} mm (-${derived.carrierDepressionDepthMm.toFixed(0)} recess)`, `${(derived.deckZMm * sf).toFixed(2)} mm`],
+    ['Recessed Carrier Base Z & TPS Gap', `z=${derived.carrierZMm.toFixed(1)} (${derived.carrierHeatShieldGapMm.toFixed(0)}mm<=35)`, `${(derived.carrierZMm * sf).toFixed(2)} mm`],
+    ['2x 180 deg SS Clamshell (Raw Bot Edge)', `${derived.clamshellWallMm.toFixed(2)} mm SS (90 deg inw. seam flanges, 12 U-ribs, no bot flange)`, `${(derived.clamshellWallMm * sf).toFixed(2)} mm`],
+    ['3D-CF Top Cover Mating Ring (Flush)', `ID D${(derived.matingRingInnerRadiusMm * 2).toFixed(0)} / Flush OD D${(derived.matingRingOuterRadiusMm * 2).toFixed(0)} x ${derived.matingRingHeightMm}mm`, `D${(derived.matingRingOuterRadiusMm * 2 * sf).toFixed(2)} mm`],
+    ['Reentry Module Tri-Truss OD x H', `D${scad.reentryModuleDiameterMm.toFixed(0)} x ${scad.reentryModuleHeightMm.toFixed(0)} mm`, `D${(scad.reentryModuleDiameterMm * sf).toFixed(2)} x ${(scad.reentryModuleHeightMm * sf).toFixed(2)}`],
+    ['2x Right-Sized N2 COPV Tank (Each)', `D${derived.n2TankOuterDiameterMm.toFixed(1)} x ${derived.n2TankLengthMm.toFixed(1)} mm`, `D${(derived.n2TankOuterDiameterMm * sf).toFixed(2)} x ${(derived.n2TankLengthMm * sf).toFixed(2)}`],
+    ['Probe Carrier Outer OD x Pocket Depth', `D${(scad.carrierRadiusMm * 2).toFixed(0)} x ${derived.carrierPocketDepthMm.toFixed(0)} mm`, `D${(scad.carrierRadiusMm * 2 * sf).toFixed(2)} x ${(derived.carrierPocketDepthMm * sf).toFixed(2)}`],
+    ['Probe Pocket Pitch OD / Bore OD', `D${(scad.pocketPitchRadiusMm * 2).toFixed(0)} / D${scad.pocketDiameterMm.toFixed(0)} mm`, `D${(scad.pocketPitchRadiusMm * 2 * sf).toFixed(2)} / D${(scad.pocketDiameterMm * sf).toFixed(2)}`],
+    ['Integrated-Top Mortar (== Carrier OD)', `D${derived.mortarOuterDiameterMm.toFixed(0)} x ${derived.mortarHeightMm.toFixed(0)} (Flange D${derived.mortarFlangeOuterDiameterMm}, 3x Fem Latch)`, `D${(derived.mortarOuterDiameterMm * sf).toFixed(2)} x ${(derived.mortarHeightMm * sf).toFixed(2)}`],
+    ['Central Circular 3D-CF Avionics Bay', `D${(scad.centerChamberRadiusMm * 2).toFixed(0)} mm (4-shelf stack)`, `D${(scad.centerChamberRadiusMm * 2 * sf).toFixed(2)} mm`],
+    ['Science Probe Total L (Upper / Lower)', `${derived.probeTotalLengthMm.toFixed(0)} (${scad.probeUpperLengthMm}/${scad.probeLowerLengthMm}) mm`, `${(derived.probeTotalLengthMm * sf).toFixed(2)} mm`],
+    ['Probe Stepped Outer OD (Up / Low)', `D${scad.probeUpperDiameterMm.toFixed(0)} / D${scad.probeLowerDiameterMm.toFixed(0)} mm`, `D${(scad.probeUpperDiameterMm * sf).toFixed(2)} / D${(scad.probeLowerDiameterMm * sf).toFixed(2)}`],
+    ['Steel Harpoon Head / Tip OD', `${scad.probeNoseLengthMm.toFixed(0)} mm (R50 Fins) / D21.0`, `${(scad.probeNoseLengthMm * sf).toFixed(2)} / D${(21 * sf).toFixed(2)}`],
+    ['Shortened Auger L / Stroke / OD', `${scad.augerLengthMm.toFixed(0)}/${scad.augerStrokeMm.toFixed(0)}/D${scad.augerDiameterMm.toFixed(0)} mm`, `${(scad.augerLengthMm * sf).toFixed(2)}/${(scad.augerStrokeMm * sf).toFixed(2)}`],
+    ['Spline Hub Z / Drogue Bay Floor Z', `z=${scad.driveHubZMm.toFixed(0)} / z=${(derived.probeTotalLengthMm - 22).toFixed(0)} mm`, `z=${(scad.driveHubZMm * sf).toFixed(2)} / ${((derived.probeTotalLengthMm - 22) * sf).toFixed(1)}`],
+    ['7-Tube Carousel Pitch / Vial OD x H', `D${(scad.tubeCircleRadiusMm * 2).toFixed(0)} / D${scad.tubeDiameterMm.toFixed(0)}x${scad.tubeHeightMm.toFixed(0)} mm`, `D${(scad.tubeCircleRadiusMm * 2 * sf).toFixed(2)} / D${(scad.tubeDiameterMm * sf).toFixed(2)}`],
+    ['Sample Scraper Z / Low-CG Ratio', `z=${scad.scraperZMm.toFixed(0)} mm / ${ed.cgD.toFixed(3)}D`, `z=${(scad.scraperZMm * sf).toFixed(2)} mm`],
+  ];
+
+  pdf.setFillColor(241, 245, 249);
+  pdf.rect(leftX, y, leftW, 4.8, 'F');
+  pdf.setTextColor(30, 41, 59);
+  pdf.setFont('courier', 'bold');
+  pdf.setFontSize(6.5);
+  pdf.text('PARAMETER', leftX + 2, y + 3.4);
+  pdf.text('1:1 FLIGHT', leftX + 78, y + 3.4);
+  pdf.text('200mm STL', leftX + 112, y + 3.4);
+  y += 4.8;
+
+  const dimRowH = 5.3;
+  masterDims.forEach(([label, fullVal, scaledVal], idx) => {
+    if (idx % 2 === 1) {
+      pdf.setFillColor(248, 250, 252);
+      pdf.rect(leftX, y, leftW, dimRowH, 'F');
+    }
+    pdf.setDrawColor(226, 232, 240);
+    pdf.line(leftX, y + dimRowH, leftX + leftW, y + dimRowH);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(6.6);
+    pdf.setTextColor(30, 41, 59);
+    pdf.text(pdfSafeText(label), leftX + 2, y + 3.6);
+    pdf.setFont('courier', 'bold');
+    pdf.setFontSize(6.3);
+    pdf.setTextColor(15, 23, 42);
+    pdf.text(pdfSafeText(fullVal), leftX + 78, y + 3.6);
+    pdf.setTextColor(194, 65, 12);
+    pdf.text(pdfSafeText(scaledVal), leftX + 112, y + 3.6);
+    y += dimRowH;
+  });
+
+  // Right Column: 15 Assertions + Portfolio Index
+  const rightX = 148;
+  const rightW = pageW - rightX - 8;
+  let ry = 29.5;
+
+  pdf.setFillColor(15, 23, 42);
+  pdf.rect(rightX, ry, rightW, 5.8, 'F');
+  pdf.setTextColor(248, 250, 252);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(7.9);
+  pdf.text(
+    `LIVE OPENSCAD GEOMETRIC ASSERTIONS (${derived.assertions.length} HARD CLEARANCE CHECKS)`,
+    rightX + 2.5,
+    ry + 4.0
+  );
+  ry += 5.8;
+
+  pdf.setFillColor(241, 245, 249);
+  pdf.rect(rightX, ry, rightW, 4.5, 'F');
+  pdf.setTextColor(30, 41, 59);
+  pdf.setFont('courier', 'bold');
+  pdf.setFontSize(6.2);
+  pdf.text('ID', rightX + 1.5, ry + 3.2);
+  pdf.text('CHECK', rightX + 16, ry + 3.2);
+  pdf.text('MEASURED', rightX + 83, ry + 3.2);
+  pdf.text('MARGIN', rightX + 112, ry + 3.2);
+  pdf.text('STAT', rightX + 129, ry + 3.2);
+  ry += 4.5;
+
+  const rowH = derived.assertions.length >= 15 ? 4.35 : 4.8;
+  derived.assertions.forEach((a, idx) => {
+    if (idx % 2 === 1) {
+      pdf.setFillColor(248, 250, 252);
+      pdf.rect(rightX, ry, rightW, rowH, 'F');
+    }
+    pdf.setDrawColor(226, 232, 240);
+    pdf.line(rightX, ry + rowH, rightX + rightW, ry + rowH);
+    pdf.setFont('courier', 'bold');
+    pdf.setFontSize(6.0);
+    pdf.setTextColor(15, 23, 42);
+    pdf.text(pdfSafeText(a.id), rightX + 1.5, ry + rowH * 0.72);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(6.0);
+    pdf.setTextColor(30, 41, 59);
+    const safeLabel = pdfSafeText(a.label);
+    pdf.text(safeLabel.length > 38 ? `${safeLabel.slice(0, 36)}...` : safeLabel, rightX + 16, ry + rowH * 0.72);
+    pdf.setFont('courier', 'normal');
+    pdf.setFontSize(5.8);
+    pdf.text(pdfSafeText(a.measuredText).slice(0, 17), rightX + 83, ry + rowH * 0.72);
+    const sign = a.marginMm >= 0 ? '+' : '';
+    pdf.text(`${sign}${a.marginMm.toFixed(1)}mm`, rightX + 112, ry + rowH * 0.72);
+    pdf.setFont('courier', 'bold');
+    if (a.passed) pdf.setTextColor(5, 150, 105);
+    else pdf.setTextColor(220, 38, 38);
+    pdf.text(a.passed ? 'PASS' : 'FAIL', rightX + 129, ry + rowH * 0.72);
+    ry += rowH;
+  });
+
+  ry += 2.4;
+  pdf.setFillColor(15, 23, 42);
+  pdf.rect(rightX, ry, rightW, 5.0, 'F');
+  pdf.setTextColor(248, 250, 252);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(7.1);
+  pdf.text(`PORTFOLIO SHEET INDEX (${totalPages} LANDSCAPE A4 PAGES)`, rightX + 2.5, ry + 3.5);
+  ry += 5.2;
+
+  const visualStartPage = 2 + PDF_SHEETS.length;
+  const visualEndPage = visualStartPage + visualPlatePageCount - 1;
+  const indexLines = [
+    `PAGE 01 : Cover, Master Dimensions (1:1 & 200mm STL) & ${derived.assertions.length} SCAD Assertions`,
+    ...PDF_SHEETS.map((s, i) => {
+      const subCount = getCotsItemsForView(s.mode, configKey).length;
+      const tag = subCount > 0 ? ` [+${subCount} Visuals]` : ' [Clean 2D]';
+      return `PAGE ${String(i + 2).padStart(2, '0')} : ${s.code} - ${pdfSafeText(s.title).slice(0, 44)}${tag}`;
+    }),
+    `PAGES ${visualStartPage}-${visualEndPage} : Large-Format Visual Subassembly Reference Plates (${HARDWARE_ARTIFACT_IMAGES.length} Renders + BOM)`,
+    `PAGE ${totalPages} : 8-Gate Orbital Reentry Physics Equations & Live-Substituted Sheet`,
+  ];
+  pdf.setFont('courier', 'normal');
+  pdf.setFontSize(5.75);
+  pdf.setTextColor(51, 65, 85);
+  indexLines.forEach((line) => {
+    pdf.text(pdfSafeText(line), rightX + 2, ry + 2.5);
+    ry += 3.5;
+  });
+
+  // Footer Summary Banner on Page 1
+  pdf.setFillColor(241, 245, 249);
+  pdf.setDrawColor(203, 213, 225);
+  pdf.rect(8, 178.5, pageW - 16, 23, 'FD');
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(7.5);
+  pdf.setTextColor(15, 23, 42);
+  pdf.text(
+    'SYNCHRONIZED SCAD BLUEPRINTS + TRANSPARENT SUBASSEMBLY VISUALS PORTFOLIO',
+    11,
+    183.8
+  );
+  pdf.setFont('courier', 'normal');
+  pdf.setFontSize(6.6);
+  pdf.setTextColor(51, 65, 85);
+  pdf.text(
+    pdfSafeText(
+      `ORBIT/ENTRY: ${m.orbitKm} km -> EI 125 km @ ${live.entryV.toFixed(0)} m/s, FPA ${live.fpaDeg.toFixed(2)} deg | Peak q = ${(live.peakQWm2 / 1e4).toFixed(2)} W/cm^2 | Peak Decel = ${live.peakDecelG.toFixed(2)} g0 | Bulk TPS = ${live.bulkTempC.toFixed(1)} C`
+    ),
+    11,
+    189.2
+  );
+  pdf.text(
+    pdfSafeText(
+      `PAIRED BLUEPRINTS: Sheets 01-10 pair each parametric OpenSCAD drawing directly with its installed hardware subassembly visuals; Sheets ${visualStartPage}-${visualEndPage} present all ${HARDWARE_ARTIFACT_IMAGES.length} transparent renders in large 2x2 plates.`
+    ),
+    11,
+    194.0
+  );
+  pdf.text(
+    pdfSafeText(
+      `AUTHORITY STANDARD: Primary OpenSCAD (scadModel.ts) & Secondary FREYA-SRS-FDS001-R12 | 200 mm STL Kit (${stlSummary.partCount} parts, scale x${stlSummary.scaleFactor.toFixed(5)}) | CG ${ed.cgD.toFixed(3)}D.`
+    ),
+    11,
+    198.8
+  );
+
+  // Pre-composite thumbnail cache (keyed by imageUrl + size) to keep generation fast
+  const thumbCache = new Map<string, string>();
+  const getVisualDataUrl = (imageUrl: string, w: number, h: number): string | null => {
+    const key = `${imageUrl}|${w}x${h}`;
+    if (thumbCache.has(key)) return thumbCache.get(key)!;
+    const imgEl = urlImageMap.get(imageUrl);
+    if (!imgEl) return null;
+    const dataUrl = compositeTransparentVisualToJpeg(imgEl, w, h);
+    if (dataUrl) thumbCache.set(key, dataUrl);
+    return dataUrl;
+  };
+
+  // --------------------------------------------------------------------------
+  // PAGES 2–12: ALL 11 SCAD BLUEPRINTS PAIRED WITH VIEW-RELEVANT VISUAL IMAGES
+  // --------------------------------------------------------------------------
+  const offCanvas = document.createElement('canvas');
+  const canvasW = 1680;
+  const canvasH = 1040;
+  offCanvas.width = canvasW;
+  offCanvas.height = canvasH;
+  const offCtx = offCanvas.getContext('2d');
+
+  if (offCtx) {
+    for (let i = 0; i < PDF_SHEETS.length; i++) {
+      const sheet = PDF_SHEETS[i];
+      const subItems = getCotsItemsForView(sheet.mode, configKey);
+      const hasVisualStrip = subItems.length > 0;
+
+      pdf.addPage('a4', 'landscape');
+      pdf.setFillColor(8, 16, 28);
+      pdf.rect(0, 0, pageW, pageH, 'F');
+
+      // Top engineering sheet strip
+      pdf.setFont('courier', 'bold');
+      pdf.setFontSize(7.1);
+      pdf.setTextColor(148, 163, 184);
+      pdf.text(
+        pdfSafeText(
+          `FREYA-SRS-FDS001-R12  |  CONFIG ${configKey}  |  ${sheet.code}  |  ${sheet.title.toUpperCase()}`
+        ),
+        6,
+        5.2
+      );
+      pdf.setTextColor(52, 211, 153);
+      pdf.text(
+        `PAGE ${i + 2} OF ${totalPages}  |  ${hasVisualStrip ? `SCAD + ${subItems.length} VISUAL SUBASSEMBLIES` : 'CLEAN 2D MISSION BLUEPRINT'}`,
+        pageW - 6,
+        5.2,
+        { align: 'right' }
+      );
+
+      // Render high-res SCAD blueprint onto offscreen canvas
+      offCtx.setTransform(1, 0, 0, 1, 0, 0);
+      renderScadBlueprintToCanvas(offCtx, canvasW, canvasH, sheet.mode, state, sim, overlays);
+      const blueprintUrl = offCanvas.toDataURL('image/png');
+
+      if (hasVisualStrip) {
+        // Top zone: SCAD engineering drawing (exact 1680:1040 aspect, zero stretching)
+        const availW = pageW - 12;
+        const availH = 135.5;
+        const imgAspect = canvasW / canvasH;
+        let drawW = availW;
+        let drawH = drawW / imgAspect;
+        if (drawH > availH) {
+          drawH = availH;
+          drawW = drawH * imgAspect;
+        }
+        const dx = (pageW - drawW) / 2;
+        const dy = 7.0 + (availH - drawH) / 2;
+        pdf.addImage(blueprintUrl, 'PNG', dx, dy, drawW, drawH, undefined, 'FAST');
+
+        // Divider bar for View-Relevant Visual Subassembly Strip
+        const stripTop = 144.2;
+        pdf.setFillColor(15, 23, 42);
+        pdf.setDrawColor(16, 185, 129);
+        pdf.setLineWidth(0.25);
+        pdf.line(6, stripTop, pageW - 6, stripTop);
+
+        pdf.setFont('courier', 'bold');
+        pdf.setFontSize(6.5);
+        pdf.setTextColor(52, 211, 153);
+        pdf.text(
+          pdfSafeText(
+            `VIEW-RELEVANT VISUAL SUBASSEMBLY IMAGES (${subItems.length} ASSEMBLIES INSTALLED IN THIS SCAD VIEW - CONFIG ${configKey})`
+          ),
+          6,
+          stripTop + 3.6
+        );
+        pdf.setFont('courier', 'normal');
+        pdf.setFontSize(6.0);
+        pdf.setTextColor(148, 163, 184);
+        pdf.text(
+          `SCAD-PROPORTIONED TRANSPARENT HARDWARE RENDERS  |  FULL 2x2 PLATES ON PAGES ${visualStartPage}-${visualEndPage}`,
+          pageW - 6,
+          stripTop + 3.6,
+          { align: 'right' }
+        );
+
+        // Render up to 4 side-by-side visual subassembly cards
+        const cardCount = subItems.length;
+        const gap = 3.0;
+        const stripW = pageW - 12;
+        const cardW = (stripW - gap * (cardCount - 1)) / cardCount;
+        const cardY = stripTop + 5.2;
+        const cardH = pageH - cardY - 4.0; // ~56.6 mm tall
+        const imgBoxH = 34.5;
+
+        subItems.forEach((item, idx) => {
+          const cx = 6 + idx * (cardW + gap);
+
+          // Card frame
+          pdf.setFillColor(12, 20, 35);
+          pdf.setDrawColor(30, 64, 80);
+          pdf.setLineWidth(0.28);
+          pdf.rect(cx, cardY, cardW, cardH, 'FD');
+
+          // High-DPI composited transparent visual image
+          const visualData = getVisualDataUrl(item.imageUrl, 600, 310);
+          if (visualData) {
+            pdf.addImage(visualData, 'JPEG', cx + 0.8, cardY + 0.8, cardW - 1.6, imgBoxH, undefined, 'FAST');
+          }
+
+          // Top-left category tag pill inside image box
+          pdf.setFillColor(8, 16, 28);
+          pdf.rect(cx + 1.6, cardY + 1.6, 23.5, 3.6, 'F');
+          pdf.setFont('courier', 'bold');
+          pdf.setFontSize(5.0);
+          if (item.category === '3D-CF INTERIOR') pdf.setTextColor(125, 211, 252);
+          else if (item.category === 'SEMI-COTS FAB') pdf.setTextColor(253, 186, 116);
+          else pdf.setTextColor(110, 231, 183);
+          pdf.text(pdfSafeText(item.category), cx + 2.4, cardY + 4.1);
+
+          // Top-right mass badge
+          const massLabel = item.massG >= 1000 ? `${(item.massG / 1000).toFixed(2)} kg` : `${item.massG} g`;
+          pdf.setFillColor(8, 16, 28);
+          pdf.rect(cx + cardW - 16.5, cardY + 1.6, 15.0, 3.6, 'F');
+          pdf.setTextColor(250, 204, 21);
+          pdf.text(pdfSafeText(massLabel), cx + cardW - 2.3, cardY + 4.1, { align: 'right' });
+
+          // Card text block below image
+          const ty = cardY + imgBoxH + 3.4;
+          pdf.setFont('helvetica', 'bold');
+          pdf.setFontSize(6.2);
+          pdf.setTextColor(241, 245, 249);
+          pdf.text(pdfSafeText(item.shortTitle).slice(0, 36), cx + 1.8, ty);
+
+          pdf.setFont('courier', 'normal');
+          pdf.setFontSize(5.3);
+          pdf.setTextColor(125, 211, 252);
+          pdf.text(pdfSafeText(item.dimsMm).slice(0, 38), cx + 1.8, ty + 3.6);
+
+          pdf.setFont('helvetica', 'normal');
+          pdf.setFontSize(5.2);
+          pdf.setTextColor(203, 213, 225);
+          const specLines = pdf.splitTextToSize(pdfSafeText(item.pwbSpec), cardW - 3.6);
+          pdf.text(specLines.slice(0, 2), cx + 1.8, ty + 7.2);
+
+          pdf.setTextColor(148, 163, 184);
+          const mntLines = pdf.splitTextToSize(`Mount: ${pdfSafeText(item.mountingSpec)}`, cardW - 3.6);
+          pdf.text(mntLines.slice(0, 1), cx + 1.8, ty + 13.8);
+        });
+      } else {
+        // Full-page clean 2D Orbital Reentry blueprint
+        const availW = pageW - 10;
+        const availH = pageH - 12;
+        const imgAspect = canvasW / canvasH;
+        let drawW = availW;
+        let drawH = drawW / imgAspect;
+        if (drawH > availH) {
+          drawH = availH;
+          drawW = drawH * imgAspect;
+        }
+        const dx = (pageW - drawW) / 2;
+        const dy = 7.5 + (availH - drawH) / 2;
+        pdf.addImage(blueprintUrl, 'PNG', dx, dy, drawW, drawH, undefined, 'FAST');
+      }
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // PAGES 13–16: LARGE-FORMAT VISUAL SUBASSEMBLY REFERENCE PLATES (ALL 13)
+  // --------------------------------------------------------------------------
+  for (let p = 0; p < visualPlatePageCount; p++) {
+    const sliceStart = p * 4;
+    const pageItems = HARDWARE_ARTIFACT_IMAGES.slice(sliceStart, sliceStart + 4);
+    const currentPageNum = visualStartPage + p;
+
+    pdf.addPage('a4', 'landscape');
+    pdf.setFillColor(8, 16, 28);
+    pdf.rect(0, 0, pageW, pageH, 'F');
+
+    // Header band
+    pdf.setFillColor(12, 22, 38);
+    pdf.rect(0, 0, pageW, 17, 'F');
+    pdf.setFillColor(16, 185, 129);
+    pdf.rect(0, 17, pageW, 1.0, 'F');
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(11.0);
+    pdf.setTextColor(248, 250, 252);
+    pdf.text(
+      pdfSafeText(
+        `FREYA CONFIG ${configKey} - VISUAL SUBASSEMBLY HARDWARE PLATES (PLATE ${p + 1} OF ${visualPlatePageCount})`
+      ),
+      7,
+      8.5
+    );
+    pdf.setFont('courier', 'normal');
+    pdf.setFontSize(7.0);
+    pdf.setTextColor(148, 163, 184);
+    pdf.text(
+      pdfSafeText(
+        `ITEMS ${sliceStart + 1}-${sliceStart + pageItems.length} OF ${HARDWARE_ARTIFACT_IMAGES.length}  |  SCAD-PROPORTIONED TRANSPARENT RGBA PNG HARDWARE ARTIFACTS  |  FREYA-SRS-FDS001-R12`
+      ),
+      7,
+      14.0
+    );
+    pdf.setTextColor(52, 211, 153);
+    pdf.text(`PAGE ${currentPageNum} OF ${totalPages}`, pageW - 7, 14.0, { align: 'right' });
+
+    const gridX = 7;
+    const gridY = 21;
+    const gapX = 5;
+    const gapY = 5;
+    const cardW = (pageW - 14 - gapX) / 2; // 139 mm
+    const cardH = (pageH - gridY - 6 - gapY) / 2; // 89 mm
+
+    pageItems.forEach((artifact, localIdx) => {
+      const globalIdx = sliceStart + localIdx + 1;
+      const col = localIdx % 2;
+      const row = Math.floor(localIdx / 2);
+      const cx = gridX + col * (cardW + gapX);
+      const cy = gridY + row * (cardH + gapY);
+      const details = getArtifactSpecsForPlate(artifact);
+
+      // Card container
+      pdf.setFillColor(15, 23, 42);
+      pdf.setDrawColor(51, 65, 85);
+      pdf.setLineWidth(0.3);
+      pdf.rect(cx, cy, cardW, cardH, 'FD');
+
+      // Card header strip
+      pdf.setFillColor(10, 17, 30);
+      pdf.rect(cx, cy, cardW, 7.5, 'F');
+      pdf.setFont('courier', 'bold');
+      pdf.setFontSize(7.1);
+      pdf.setTextColor(248, 250, 252);
+      pdf.text(
+        pdfSafeText(`${String(globalIdx).padStart(2, '0')} | ${details.shortTitle}`),
+        cx + 2.5,
+        cy + 5.0
+      );
+
+      const massStr = artifact.massG >= 1000 ? `${(artifact.massG / 1000).toFixed(2)} kg` : `${artifact.massG} g`;
+      pdf.setFontSize(6.6);
+      if (artifact.category === '3D-CF INTERIOR') pdf.setTextColor(56, 189, 248);
+      else if (artifact.category === 'SEMI-COTS FAB') pdf.setTextColor(251, 146, 60);
+      else pdf.setTextColor(52, 211, 153);
+      pdf.text(
+        pdfSafeText(`${artifact.category}  |  ${massStr} CBE`),
+        cx + cardW - 2.5,
+        cy + 5.0,
+        { align: 'right' }
+      );
+
+      // Large crisp visual render
+      const imgX = cx + 2;
+      const imgY = cy + 8.8;
+      const imgW = cardW - 4;
+      const imgH = 51.5;
+      const visualData = getVisualDataUrl(artifact.imageUrl, 960, 380);
+      if (visualData) {
+        pdf.addImage(visualData, 'JPEG', imgX, imgY, imgW, imgH, undefined, 'FAST');
+      }
+
+      // Technical spec block below image
+      const sy = imgY + imgH + 3.6;
+      pdf.setFont('courier', 'bold');
+      pdf.setFontSize(6.2);
+      pdf.setTextColor(125, 211, 252);
+      pdf.text(
+        pdfSafeText(`SCAD DIMS: ${artifact.dimsMm}   |   ARTIFACT: ${artifact.filename}`),
+        cx + 2.5,
+        sy
+      );
+
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6.1);
+      pdf.setTextColor(226, 232, 240);
+      const originLines = pdf.splitTextToSize(`Fab/Origin: ${pdfSafeText(details.originPart)}`, cardW - 5);
+      pdf.text(originLines.slice(0, 2), cx + 2.5, sy + 4.2);
+
+      pdf.setTextColor(167, 243, 208);
+      const specLines = pdf.splitTextToSize(`Spec: ${pdfSafeText(details.pwbSpec)}`, cardW - 5);
+      pdf.text(specLines.slice(0, 2), cx + 2.5, sy + 11.4);
+
+      pdf.setTextColor(253, 230, 138);
+      const mntLines = pdf.splitTextToSize(`Mount: ${pdfSafeText(details.mountingSpec)}`, cardW - 5);
+      pdf.text(mntLines.slice(0, 2), cx + 2.5, sy + 18.6);
+    });
+
+    // On the last visual plate page (which has item #13 at col=0, row=0), place Master Hardware Synchronization Table in the remaining space!
+    if (p === visualPlatePageCount - 1 && pageItems.length === 1) {
+      // Top-right card: Active Config Live SCAD & Mass Summary
+      const trX = gridX + cardW + gapX;
+      const trY = gridY;
+      pdf.setFillColor(15, 23, 42);
+      pdf.setDrawColor(16, 185, 129);
+      pdf.setLineWidth(0.35);
+      pdf.rect(trX, trY, cardW, cardH, 'FD');
+
+      pdf.setFillColor(10, 17, 30);
+      pdf.rect(trX, trY, cardW, 7.5, 'F');
+      pdf.setFont('courier', 'bold');
+      pdf.setFontSize(7.1);
+      pdf.setTextColor(52, 211, 153);
+      pdf.text(`SYNCHRONIZED HARDWARE SUMMARY (CONFIG ${configKey})`, trX + 2.5, trY + 5.0);
+
+      const summaryRows: [string, string][] = [
+        ['Primary Geometric Standard', 'OpenSCAD Parametric Model (scadModel.ts)'],
+        ['Secondary Requirement Standard', 'FREYA-SRS-FDS001-R12 (Rev 12)'],
+        ['Active Capsule OML', `D${derived.diameterMm.toFixed(0)} x ${derived.capsuleHeightMm.toFixed(0)} mm (70 deg sphere-cone)`],
+        ['2x 180 deg SS Clamshell', `${derived.clamshellWallMm.toFixed(2)} mm SS (${Math.round(derived.clamshellSsCbeKg * 1000)} g CBE · Raw Bot Edge)`],
+        ['3D-CF Top Cover Mating Ring', `ID D${Math.round(derived.matingRingInnerRadiusMm * 2)} / OD D${Math.round(derived.matingRingOuterRadiusMm * 2)} mm (${Math.round(derived.matingRingCbeKg * 1000)} g CBE)`],
+        ['Carrier-OD Integrated Mortar', `D${derived.mortarOuterDiameterMm} x ${derived.mortarHeightMm.toFixed(1)} mm (${m.pcmChuteM.toFixed(1)} m DGB Chute)`],
+        ['Science Probes Manifest', `${m.count}x probes (${Math.round(sim.massBudget.probeSumCbeKg * 1000)} g CBE / ${Math.round(sim.massBudget.probeSumAllocatedKg * 1000)} g +20% MGA)`],
+        ['Total Reallocated Mass (+20%)', `${sim.massBudget.reallocatedTotalWithMgaKg.toFixed(3)} kg vs ${m.wetKg.toFixed(1)} kg Target Cap`],
+        ['SCAD Clearances Verified', `${passCount} / ${derived.assertions.length} Assertions ${derived.allPassed ? 'PASS' : 'CHECK'}`],
+        ['Visual Artifacts Included', `${HARDWARE_ARTIFACT_IMAGES.length} Transparent RGBA PNG Renders`],
+      ];
+      let sy = trY + 12.2;
+      summaryRows.forEach(([k, v], idx) => {
+        if (idx % 2 === 1) {
+          pdf.setFillColor(20, 31, 52);
+          pdf.rect(trX + 1.5, sy - 3.6, cardW - 3, 6.8, 'F');
+        }
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(6.3);
+        pdf.setTextColor(148, 163, 184);
+        pdf.text(pdfSafeText(k), trX + 3, sy);
+        pdf.setFont('courier', 'bold');
+        pdf.setFontSize(6.3);
+        pdf.setTextColor(241, 245, 249);
+        pdf.text(pdfSafeText(v), trX + cardW - 3, sy, { align: 'right' });
+        sy += 7.4;
+      });
+
+      // Full-width bottom panel: Complete 13-Artifact Index Table (2 columns of 7 + 6)
+      const botY = gridY + cardH + gapY;
+      const botW = pageW - 14;
+      const botH = cardH;
+      pdf.setFillColor(15, 23, 42);
+      pdf.setDrawColor(51, 65, 85);
+      pdf.rect(gridX, botY, botW, botH, 'FD');
+
+      pdf.setFillColor(10, 17, 30);
+      pdf.rect(gridX, botY, botW, 7.2, 'F');
+      pdf.setFont('courier', 'bold');
+      pdf.setFontSize(7.0);
+      pdf.setTextColor(250, 204, 21);
+      pdf.text('MASTER VISUAL HARDWARE ARTIFACTS SCHEDULE (ALL 13 SYNCHRONIZED SUBASSEMBLIES)', gridX + 2.5, botY + 4.8);
+
+      const halfW = (botW - 8) / 2;
+      HARDWARE_ARTIFACT_IMAGES.forEach((art, idx) => {
+        const isRight = idx >= 7;
+        const rIdx = isRight ? idx - 7 : idx;
+        const rx = gridX + 2 + (isRight ? halfW + 4 : 0);
+        const ry2 = botY + 11.2 + rIdx * 10.6;
+
+        if (rIdx % 2 === 1) {
+          pdf.setFillColor(20, 31, 52);
+          pdf.rect(rx, ry2 - 3.5, halfW, 9.4, 'F');
+        }
+        pdf.setFont('courier', 'bold');
+        pdf.setFontSize(6.1);
+        pdf.setTextColor(52, 211, 153);
+        pdf.text(String(idx + 1).padStart(2, '0'), rx + 1.5, ry2);
+
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(6.1);
+        pdf.setTextColor(241, 245, 249);
+        pdf.text(pdfSafeText(getArtifactSpecsForPlate(art).shortTitle).slice(0, 40), rx + 7.5, ry2);
+
+        const mStr = art.massG >= 1000 ? `${(art.massG / 1000).toFixed(2)} kg` : `${art.massG} g`;
+        pdf.setFont('courier', 'bold');
+        pdf.setFontSize(6.0);
+        pdf.setTextColor(250, 204, 21);
+        pdf.text(pdfSafeText(mStr), rx + halfW - 1.5, ry2, { align: 'right' });
+
+        pdf.setFont('courier', 'normal');
+        pdf.setFontSize(5.4);
+        pdf.setTextColor(148, 163, 184);
+        pdf.text(pdfSafeText(`${art.dimsMm}  |  ${art.category}  |  ${art.filename}`).slice(0, 74), rx + 7.5, ry2 + 4.0);
+      });
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // FINAL PAGE: 8-GATE ORBITAL REENTRY ENGINEERING FORMULAS & NOTES SHEET
+  // --------------------------------------------------------------------------
+  pdf.addPage('a4', 'landscape');
+  pdf.setFillColor(8, 16, 28);
+  pdf.rect(0, 0, pageW, 18, 'F');
+  pdf.setFillColor(16, 185, 129);
+  pdf.rect(0, 18, pageW, 1.2, 'F');
+
+  pdf.setTextColor(248, 250, 252);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(12);
+  pdf.text(
+    `FREYA CONFIG ${configKey} - 8-GATE ORBITAL REENTRY FORMULAS & LIVE SUBSTITUTIONS`,
+    8,
+    9.5
+  );
+  pdf.setFont('courier', 'normal');
+  pdf.setFontSize(7.5);
+  pdf.setTextColor(148, 163, 184);
+  pdf.text(
+    `SYNCHRONIZED TO RK4 ENTRY, SUTTON-GRAVES + TAUBER-SUTTON TPS SOAK, PONCELET DURICRUST PENETRATION & ELECTRA UHF  |  PAGE ${totalPages} OF ${totalPages}`,
+    8,
+    14.8
+  );
+
+  const cardGapX = 6;
+  const cardGapY = 5.5;
+  const cardW = (pageW - 16 - cardGapX) / 2;
+  const cardH = 41;
+  const startY = 23.5;
+
+  gates.forEach((g, idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const cx = 8 + col * (cardW + cardGapX);
+    const cy = startY + row * (cardH + cardGapY);
+
+    pdf.setFillColor(255, 255, 255);
+    pdf.setDrawColor(203, 213, 225);
+    pdf.rect(cx, cy, cardW, cardH, 'FD');
+
+    pdf.setFillColor(241, 245, 249);
+    pdf.rect(cx, cy, cardW, 7, 'F');
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(8.0);
+    pdf.setTextColor(15, 23, 42);
+    pdf.text(pdfSafeText(`${g.gate} - ${g.title}`), cx + 2.5, cy + 4.8);
+    pdf.setFont('courier', 'bold');
+    pdf.setFontSize(7.0);
+    pdf.setTextColor(194, 65, 12);
+    pdf.text(pdfSafeText(g.req), cx + cardW - 2.5, cy + 4.8, { align: 'right' });
+
+    pdf.setFillColor(15, 23, 42);
+    pdf.rect(cx + 2.5, cy + 9, cardW - 5, 7.2, 'F');
+    pdf.setFont('courier', 'normal');
+    pdf.setFontSize(6.9);
+    pdf.setTextColor(252, 211, 77);
+    pdf.text(pdfSafeText(g.formula), cx + 4, cy + 13.7);
+
+    pdf.setFillColor(236, 253, 245);
+    pdf.setDrawColor(167, 243, 208);
+    pdf.rect(cx + 2.5, cy + 17.8, cardW - 5, 7.4, 'FD');
+    pdf.setFont('courier', 'bold');
+    pdf.setFontSize(6.6);
+    pdf.setTextColor(6, 95, 70);
+    const liveLines = pdf.splitTextToSize(`LIVE: ${pdfSafeText(g.live)}`, cardW - 8);
+    pdf.text(liveLines.slice(0, 2), cx + 4, cy + 21.4);
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(7.0);
+    pdf.setTextColor(51, 65, 85);
+    const cLines = pdf.splitTextToSize(pdfSafeText(g.comment), cardW - 5);
+    pdf.text(cLines.slice(0, 3), cx + 2.5, cy + 29.4);
+  });
+
+  pdf.setFont('courier', 'normal');
+  pdf.setFontSize(6.6);
+  pdf.setTextColor(100, 116, 139);
+  pdf.text(
+    pdfSafeText(
+      `FREYA MARS MISSION ENGINEERING LAB  |  ALL ${PDF_SHEETS.length} SCAD DRAWINGS + ${HARDWARE_ARTIFACT_IMAGES.length} VISUAL SUBASSEMBLY IMAGES  |  EXTRACTION ALT ${(f.extractionAltM / 1000).toFixed(1)} km`
+    ),
+    8,
+    206.5
+  );
+
+  const filename = `freya-config-${configKey.toLowerCase()}-scad-drawings-and-visuals.pdf`;
+  const blob = pdf.output('blob');
+  return {
+    blob,
+    filename,
+    pageCount: totalPages,
+  };
+}
+
+export async function exportScadWithVisualsToPdf(
+  state: FreyaSimulationState,
+  sim: FlightSimulationResult,
+  overlays: BlueprintOverlayFlags
+): Promise<PdfExportResult> {
+  const { blob, filename, pageCount } = await buildScadWithVisualsPdfBlob(state, sim, overlays);
+  const handle = triggerBlobDownload(blob, filename);
+  return {
+    ...handle,
+    pageCount,
+  };
+}
+
+// ============================================================================
 // 1B. SYNCHRONIZED SRS REQUIREMENTS SPECIFICATION PDF EXPORTER (A4 PORTRAIT)
 // ============================================================================
 
@@ -695,10 +1606,27 @@ export function buildSrsToPdfBlob(
     const liveLine = item.liveMeasuredValue
       ? pdfSafeText(`Live: ${item.liveMeasuredValue} (Limit: ${item.liveThresholdValue ?? 'N/A'})`)
       : '';
-    const wrappedReq = pdf.splitTextToSize(reqText, 118);
-    const wrappedLive = liveLine ? pdf.splitTextToSize(liveLine, 118) : [];
-    const blockLines = Math.min(3, wrappedReq.length) + Math.min(1, wrappedLive.length);
-    const rowHeight = Math.max(8.5, blockLines * 3.4 + 3.2);
+    const wrappedReq = pdf.splitTextToSize(reqText, 118).slice(0, 3);
+    const wrappedLive = liveLine ? pdf.splitTextToSize(liveLine, 118).slice(0, 1) : [];
+
+    const tagLines: { color: 'green' | 'blue' | 'red'; lines: string[] }[] = item.disposition.tags.map((tag) => ({
+      color: tag.color,
+      lines: pdf.splitTextToSize(pdfSafeText(`${tag.label}: ${tag.detail}`), 118).slice(0, 2),
+    }));
+    const tagLineCount = tagLines.reduce((acc, t) => acc + t.lines.length, 0);
+
+    const hasBox = item.disposition.solutionStatus !== 'none' && Boolean(item.disposition.solutionText);
+    const boxTitle =
+      item.disposition.solutionStatus === 'confirmed'
+        ? 'SOLUTION'
+        : 'PROVISIONAL SOLUTION (POTENTIAL - DECLARED PROVISIONAL)';
+    const wrappedSol = hasBox
+      ? pdf.splitTextToSize(pdfSafeText(item.disposition.solutionText ?? ''), 114).slice(0, 3)
+      : [];
+    const boxH = hasBox ? wrappedSol.length * 3.0 + 4.8 : 0;
+
+    const textH = wrappedReq.length * 3.2 + wrappedLive.length * 3.0 + tagLineCount * 2.9;
+    const rowHeight = Math.max(9.5, textH + (hasBox ? boxH + 1.5 : 0) + 4.0);
 
     if (y + rowHeight > pageH - 14) {
       pdf.addPage('a4', 'portrait');
@@ -711,6 +1639,7 @@ export function buildSrsToPdfBlob(
       pdf.rect(margin, y, contentW, rowHeight, 'F');
     }
     pdf.setDrawColor(226, 232, 240);
+    pdf.setLineWidth(0.25);
     pdf.line(margin, y + rowHeight, margin + contentW, y + rowHeight);
 
     pdf.setFont('courier', 'bold');
@@ -723,14 +1652,49 @@ export function buildSrsToPdfBlob(
     pdf.setTextColor(71, 85, 105);
     pdf.text(pdfSafeText(item.req.subsystem).slice(0, 18), margin + 27, y + 4.1);
 
+    let cy = y + 4.0;
     pdf.setTextColor(30, 41, 59);
-    pdf.setFontSize(6.5);
-    pdf.text(wrappedReq.slice(0, 3), margin + 52, y + 4.0);
+    pdf.setFontSize(6.4);
+    pdf.text(wrappedReq, margin + 52, cy);
+    cy += wrappedReq.length * 3.2;
+
     if (wrappedLive.length > 0) {
       pdf.setFont('courier', 'bold');
-      pdf.setFontSize(6.0);
+      pdf.setFontSize(5.9);
       pdf.setTextColor(6, 95, 70);
-      pdf.text(wrappedLive[0], margin + 52, y + 4.0 + Math.min(3, wrappedReq.length) * 3.3);
+      pdf.text(wrappedLive[0], margin + 52, cy);
+      cy += 3.0;
+    }
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(5.8);
+    for (const tl of tagLines) {
+      if (tl.color === 'green') pdf.setTextColor(4, 120, 87);
+      else if (tl.color === 'blue') pdf.setTextColor(29, 78, 216);
+      else pdf.setTextColor(185, 28, 28);
+      pdf.text(tl.lines, margin + 52, cy);
+      cy += tl.lines.length * 2.9;
+    }
+
+    if (hasBox) {
+      const isGreen = item.disposition.solutionStatus === 'confirmed';
+      if (isGreen) {
+        pdf.setFillColor(236, 253, 245);
+        pdf.setDrawColor(5, 150, 105);
+      } else {
+        pdf.setFillColor(239, 246, 255);
+        pdf.setDrawColor(37, 99, 235);
+      }
+      pdf.setLineWidth(0.5);
+      pdf.rect(margin + 52, cy - 1.5, 118, boxH, 'FD');
+      pdf.setFont('courier', 'bold');
+      pdf.setFontSize(5.6);
+      pdf.setTextColor(isGreen ? 6 : 30, isGreen ? 95 : 64, isGreen ? 70 : 175);
+      pdf.text(boxTitle, margin + 54, cy + 1.8);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(5.8);
+      pdf.setTextColor(30, 41, 59);
+      pdf.text(wrappedSol, margin + 54, cy + 4.8);
     }
 
     pdf.setFont('courier', 'bold');
@@ -746,6 +1710,195 @@ export function buildSrsToPdfBlob(
     );
 
     y += rowHeight;
+  });
+
+  // Section 7.0: Science Experiment Operational & Lab-on-Chip Allocation Report
+  const sciReport = SPEC_DOCUMENT.scienceExperimentReport;
+  const locEval = evaluateLabOnChip(createDefaultLocInputs(), state, sim);
+
+  const ensureReportSpace = (neededMm: number) => {
+    if (y + neededMm > pageH - 14) {
+      pdf.addPage('a4', 'portrait');
+      y = 12;
+    }
+  };
+
+  pdf.addPage('a4', 'portrait');
+  y = 12;
+
+  pdf.setFillColor(15, 23, 42);
+  pdf.rect(margin, y, contentW, 13, 'F');
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(10.2);
+  pdf.setTextColor(248, 250, 252);
+  pdf.text(pdfSafeText(`7.0 ${sciReport.title.toUpperCase()}`), margin + 3, y + 5.8);
+  pdf.setFont('courier', 'normal');
+  pdf.setFontSize(6.8);
+  pdf.setTextColor(148, 163, 184);
+  pdf.text(
+    pdfSafeText(
+      `${sciReport.revision} | LoC: ${LOC_SPEC.chipCount} chips (${LOC_SPEC.totalChannels} cells, ${locEval.totalChipMassG.toFixed(2)} g, ${locEval.averagePowerMw.toFixed(2)} mW avg @ 1%)`
+    ),
+    margin + 3,
+    y + 10.6
+  );
+  y += 16;
+
+  // 7.1 Executive Summary & LoC Boundary
+  const drawParagraphBlock = (heading: string, body: string) => {
+    const lines = pdf.splitTextToSize(pdfSafeText(body), contentW - 6);
+    const boxH = Math.max(12, lines.length * 3.4 + 8.5);
+    ensureReportSpace(boxH + 3);
+    pdf.setFillColor(248, 250, 252);
+    pdf.setDrawColor(203, 213, 225);
+    pdf.rect(margin, y, contentW, boxH, 'FD');
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(7.6);
+    pdf.setTextColor(15, 23, 42);
+    pdf.text(pdfSafeText(heading), margin + 3, y + 4.8);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(6.8);
+    pdf.setTextColor(51, 65, 85);
+    pdf.text(lines, margin + 3, y + 9.0);
+    y += boxH + 3;
+  };
+
+  drawParagraphBlock('7.1A WHAT THE EXPERIMENT REQUIRES (BENNER NITLS 2-PAGE OUTLINE)', sciReport.executiveSummary);
+  drawParagraphBlock('7.1B LAB-ON-CHIP VS. EXTERNAL PROBE BOUNDARY', sciReport.locBoundarySummary);
+
+  // Protocol Trade Table
+  ensureReportSpace(14);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(8.0);
+  pdf.setTextColor(15, 23, 42);
+  pdf.text('7.1C PROTOCOL ENVELOPE COMPARISON (SLIDE 3 WET EXTRACTION VS. SLIDE 4 DRY GAS-TRAP)', margin, y + 4);
+  y += 6;
+
+  sciReport.protocolEnvelopeComparison.forEach((row, idx) => {
+    const lineText = pdfSafeText(
+      `Slide 3: ${row.slide3WetExtraction} | Slide 4: ${row.slide4DryGasTrap} | Disposition: ${row.governingDisposition}`
+    );
+    const wrapped = pdf.splitTextToSize(lineText, contentW - 44);
+    const rowH = Math.max(8, wrapped.length * 3.3 + 3.2);
+    ensureReportSpace(rowH);
+    if (idx % 2 === 1) {
+      pdf.setFillColor(248, 250, 252);
+      pdf.rect(margin, y, contentW, rowH, 'F');
+    }
+    pdf.setDrawColor(226, 232, 240);
+    pdf.line(margin, y + rowH, margin + contentW, y + rowH);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(6.6);
+    pdf.setTextColor(15, 23, 42);
+    pdf.text(pdf.splitTextToSize(pdfSafeText(row.parameter), 38), margin + 2, y + 3.8);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(6.4);
+    pdf.setTextColor(51, 65, 85);
+    pdf.text(wrapped, margin + 42, y + 3.8);
+    y += rowH;
+  });
+  y += 5;
+
+  // 7.2 Experimental Steps (1-9)
+  ensureReportSpace(14);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(8.2);
+  pdf.setTextColor(15, 23, 42);
+  pdf.text('7.2 END-TO-END EXPERIMENTAL STEPS & REQUIREMENTS (STEPS 1-9)', margin, y + 4);
+  y += 6.5;
+
+  sciReport.experimentalSteps.forEach((st, idx) => {
+    const bodyText = pdfSafeText(
+      `Action: ${st.operationalAction} Requirements: ${st.hardwareAndChemistryRequirements} Gate: ${st.controlAndSafetyGate} [${st.srsIds.join(', ')}]`
+    );
+    const wrapped = pdf.splitTextToSize(bodyText, contentW - 42);
+    const rowH = Math.max(10, wrapped.length * 3.3 + 3.5);
+    ensureReportSpace(rowH);
+    if (idx % 2 === 1) {
+      pdf.setFillColor(248, 250, 252);
+      pdf.rect(margin, y, contentW, rowH, 'F');
+    }
+    pdf.setDrawColor(226, 232, 240);
+    pdf.line(margin, y + rowH, margin + contentW, y + rowH);
+    pdf.setFont('courier', 'bold');
+    pdf.setFontSize(6.6);
+    pdf.setTextColor(15, 23, 42);
+    pdf.text(`STEP 0${st.stepNumber}`, margin + 2, y + 3.8);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(6.3);
+    pdf.text(pdf.splitTextToSize(pdfSafeText(`${st.phaseName} (${st.timeWindow})`), 36), margin + 2, y + 7.2);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(6.4);
+    pdf.setTextColor(51, 65, 85);
+    pdf.text(wrapped, margin + 40, y + 3.8);
+    y += rowH;
+  });
+  y += 5;
+
+  // 7.3 Subsystem Allocation (LoC vs External)
+  ensureReportSpace(14);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(8.2);
+  pdf.setTextColor(15, 23, 42);
+  pdf.text('7.3 HARDWARE PARTITION: LAB-ON-CHIP VS. EXTERNAL PROBE SUBSYSTEMS', margin, y + 4);
+  y += 6.5;
+
+  sciReport.subsystemAllocation.forEach((al, idx) => {
+    const detail = pdfSafeText(
+      `Host: ${al.hostSubsystem} (${al.locShare}) | Hardware: ${al.allocatedHardware} | Rationale: ${al.rationaleAndInterface}`
+    );
+    const wrapped = pdf.splitTextToSize(detail, contentW - 44);
+    const rowH = Math.max(9, wrapped.length * 3.3 + 3.5);
+    ensureReportSpace(rowH);
+    if (idx % 2 === 1) {
+      pdf.setFillColor(248, 250, 252);
+      pdf.rect(margin, y, contentW, rowH, 'F');
+    }
+    pdf.setDrawColor(226, 232, 240);
+    pdf.line(margin, y + rowH, margin + contentW, y + rowH);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(6.5);
+    pdf.setTextColor(15, 23, 42);
+    pdf.text(pdf.splitTextToSize(pdfSafeText(al.functionArea), 38), margin + 2, y + 3.8);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(6.4);
+    pdf.setTextColor(51, 65, 85);
+    pdf.text(wrapped, margin + 42, y + 3.8);
+    y += rowH;
+  });
+  y += 5;
+
+  // 7.4 Mandatory Controls
+  ensureReportSpace(14);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(8.2);
+  pdf.setTextColor(15, 23, 42);
+  pdf.text('7.4 MANDATORY CONTROLS & VERIFICATION GATES', margin, y + 4);
+  y += 6.5;
+
+  sciReport.mandatoryControlsAndGates.forEach((ctl, idx) => {
+    const titleLines = pdf.splitTextToSize(pdfSafeText(`${ctl.id} · ${ctl.title}`), 38);
+    const detail = pdfSafeText(
+      `${ctl.requirement} Confounder prevented: ${ctl.confounderPrevented} [${ctl.srsIds.join(', ')}]`
+    );
+    const wrapped = pdf.splitTextToSize(detail, contentW - 44);
+    const rowH = Math.max(9, Math.max(titleLines.length, wrapped.length) * 3.4 + 3.5);
+    ensureReportSpace(rowH);
+    if (idx % 2 === 1) {
+      pdf.setFillColor(248, 250, 252);
+      pdf.rect(margin, y, contentW, rowH, 'F');
+    }
+    pdf.setDrawColor(226, 232, 240);
+    pdf.line(margin, y + rowH, margin + contentW, y + rowH);
+    pdf.setFont('courier', 'bold');
+    pdf.setFontSize(6.3);
+    pdf.setTextColor(15, 23, 42);
+    pdf.text(titleLines, margin + 2, y + 3.8);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(6.4);
+    pdf.setTextColor(51, 65, 85);
+    pdf.text(wrapped, margin + 42, y + 3.8);
+    y += rowH;
   });
 
   // Page numbers across all pages
@@ -1043,7 +2196,7 @@ function formatSolidAscii(name: string, tris: Triangle[]): string {
 }
 
 // ============================================================================
-// 3. FREYA 18-PART UNIQUE KIT BUILDER (UNIFORMLY SCALED TO 200 mm FULL STACK)
+// 3. FREYA 17-PART UNIQUE KIT BUILDER (UNIFORMLY SCALED TO 200 mm FULL STACK)
 // ============================================================================
 
 interface RawPartBuild {
@@ -1589,11 +2742,12 @@ function buildAllUniqueFreyaParts(
     });
   }
 
-  // --- PART 11: Science Probe Ti-6Al-4V Conical Nose Cone ---
+  // --- PART 11: Science Probe Monolithic Steel Harpoon Penetrating Head (w/ 3x R=50 mm Fins) ---
   {
     const tris: Triangle[] = [];
     const rTip = 10.5;
     const rBase = scad.probeLowerDiameterMm / 2;
+    const rFinMax = scad.probeUpperDiameterMm / 2; // 50.0 mm radius matching upper top hat
     const hNose = scad.probeNoseLengthMm;
     const rBore = scad.augerDiameterMm / 2 + 1.2;
     const profile: RZPoint[] = [
@@ -1606,9 +2760,49 @@ function buildAllUniqueFreyaParts(
       { r: rBore, z: 12 },
     ];
     addRevolvedSolid(tris, profile, 36);
+    // Add 3x 120-deg integral machined harpoon-like stabilizing fins extending radially to R = 50 mm
+    const halfT = 1.4;
+    for (let k = 0; k < 3; k++) {
+      const a = (k * Math.PI * 2) / 3;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const nx = -sa;
+      const ny = ca;
+      const pt = (r: number, yOff: number, z: number): Vec3 => ({
+        x: r * ca + yOff * nx,
+        y: r * sa + yOff * ny,
+        z,
+      });
+      // Swept harpoon quad core (cone root -> barb tip -> undercut rear -> cone base)
+      const p0L = pt(13.5, -halfT, 10);
+      const p1L = pt(rFinMax, -halfT, hNose + 6);
+      const p2L = pt(41.5, -halfT, hNose);
+      const p3L = pt(rBase - 1, -halfT, hNose - 5);
+      const p0R = pt(13.5, halfT, 10);
+      const p1R = pt(rFinMax, halfT, hNose + 6);
+      const p2R = pt(41.5, halfT, hNose);
+      const p3R = pt(rBase - 1, halfT, hNose - 5);
+      // Left & Right side faces
+      tris.push(
+        { a: p0L, b: p1L, c: p2L },
+        { a: p0L, b: p2L, c: p3L },
+        { a: p0R, b: p2R, c: p1R },
+        { a: p0R, b: p3R, c: p2R }
+      );
+      // Edge bevel walls
+      const edgeQuads: [Vec3, Vec3, Vec3, Vec3][] = [
+        [p0L, p0R, p1R, p1L],
+        [p1L, p1R, p2R, p2L],
+        [p2L, p2R, p3R, p3L],
+        [p3L, p3R, p0R, p0L],
+      ];
+      for (const [q0, q1, q2, q3] of edgeQuads) {
+        tris.push({ a: q0, b: q1, c: q2 }, { a: q0, b: q2, c: q3 });
+      }
+    }
     parts.push({
-      solidName: 'freya_12_probe_nose_cone_ti',
-      label: 'Probe Ti-6Al-4V Nose Cone (1×)',
+      solidName: 'freya_12_probe_steel_harpoon_head',
+      label: 'Probe Steel Harpoon Head (R50 Fins, 1×)',
       category: 'Science Probe',
       quantityInVehicle: m.count,
       triangles: tris,
@@ -1737,29 +2931,7 @@ function buildAllUniqueFreyaParts(
     });
   }
 
-  // --- PART 16: Single Radial Barbed Anchor Pin & Guide Bushing ---
-  {
-    const tris: Triangle[] = [];
-    const profile: RZPoint[] = [
-      { r: 0, z: 0 },
-      { r: 5.5, z: 0 },
-      { r: 5.5, z: 6 },
-      { r: 2.5, z: 6 },
-      { r: 2.5, z: 17 },
-      { r: 4.5, z: 17 },
-      { r: 0, z: 25 },
-    ];
-    addRevolvedSolid(tris, profile, 20);
-    parts.push({
-      solidName: 'freya_17_probe_radial_anchor_pin_single',
-      label: 'Probe Radial Anchor Pin (1×)',
-      category: 'Science Probe',
-      quantityInVehicle: m.count * 3,
-      triangles: tris,
-    });
-  }
-
-  // --- PART 17: Probe Aft Cap, Stowed Drogue Chute Pack & UHF SMA Boss ---
+  // --- PART 16: Probe Aft Cap, Stowed Drogue Chute Pack & UHF SMA Boss ---
   {
     const tris: Triangle[] = [];
     const capR = scad.probeUpperDiameterMm / 2;
@@ -1776,7 +2948,7 @@ function buildAllUniqueFreyaParts(
     ];
     addRevolvedSolid(tris, profile, 36);
     parts.push({
-      solidName: 'freya_18_probe_drogue_pack_and_cap',
+      solidName: 'freya_17_probe_drogue_pack_and_cap',
       label: `Probe Aft Cap & ${m.probeChuteM.toFixed(2)} m Drogue Pack (1×)`,
       category: 'Science Probe',
       quantityInVehicle: m.count,
@@ -1835,13 +3007,12 @@ export function getMultiPartStlSummary(
     mk(9, 'freya_09_n2_copv_tank_single', 'Right-Sized N₂ COPV Tank (1×)', 'Reentry Module', d.n2TankCount, d.n2TankOuterDiameterMm, d.n2TankOuterDiameterMm, d.n2TankLengthMm + 14),
     mk(10, 'freya_10_deorbit_motor_and_nozzle', state.configKey === 'A' ? 'Solid De-Orbit Motor & Bell' : 'Hybrid De-Orbit Engine & Bell', 'Reentry Module', 1, rCase * 2, rCase * 2, hCase + 56),
     mk(11, 'freya_11_rcs_thruster_pod_single', 'N₂ Cold-Gas RCS Nozzle (6× ±30°@120° + 2× CW/CCW)', 'Reentry Module', 8, 32, 28, 62),
-    mk(12, 'freya_12_probe_nose_cone_ti', 'Probe Ti-6Al-4V Nose Cone (1×)', 'Science Probe', m.count, scad.probeLowerDiameterMm, scad.probeLowerDiameterMm, scad.probeNoseLengthMm + 8),
+    mk(12, 'freya_12_probe_steel_harpoon_head', 'Probe Steel Harpoon Head (R50 Fins, 1×)', 'Science Probe', m.count, scad.probeUpperDiameterMm, scad.probeUpperDiameterMm, scad.probeNoseLengthMm + 8),
     mk(13, 'freya_13_probe_stepped_body_cfrp', 'Probe Stepped CFRP Body (1×)', 'Science Probe', m.count, scad.probeUpperDiameterMm, scad.probeUpperDiameterMm, d.probeTotalLengthMm - scad.probeNoseLengthMm),
     mk(14, 'freya_14_probe_helical_auger', `Probe Shortened Auger (${scad.augerLengthMm} mm, 1×)`, 'Science Probe', m.count, scad.augerDiameterMm, scad.augerDiameterMm, scad.augerLengthMm),
     mk(15, 'freya_15_probe_sliding_spline_hub', 'Probe Spline Hub & Stepper (1×)', 'Science Probe', m.count, 53, 28, 34),
     mk(16, 'freya_16_probe_7tube_carousel_ring', 'Probe 7-Tube Carousel Ring (1×)', 'Science Probe', m.count, (scad.tubeCircleRadiusMm + scad.tubeDiameterMm / 2 + 3) * 2, (scad.tubeCircleRadiusMm + scad.tubeDiameterMm / 2 + 3) * 2, scad.tubeHeightMm + 6),
-    mk(17, 'freya_17_probe_radial_anchor_pin_single', 'Probe Radial Anchor Pin (1×)', 'Science Probe', m.count * 3, 11, 11, 25),
-    mk(18, 'freya_18_probe_drogue_pack_and_cap', `Probe Aft Cap & ${m.probeChuteM.toFixed(2)} m Drogue Pack (1×)`, 'Science Probe', m.count, scad.probeUpperDiameterMm, scad.probeUpperDiameterMm, 32),
+    mk(17, 'freya_17_probe_drogue_pack_and_cap', `Probe Aft Cap & ${m.probeChuteM.toFixed(2)} m Drogue Pack (1×)`, 'Science Probe', m.count, scad.probeUpperDiameterMm, scad.probeUpperDiameterMm, 32),
   ];
 
   return {
@@ -1865,7 +3036,7 @@ export function generateMultiPartStl(
 
   const rawParts = buildAllUniqueFreyaParts(state, sim);
 
-  // Arrange all 18 scaled solids neatly on the Z = 0 build plate in clean shelf rows
+  // Arrange all 17 scaled solids neatly on the Z = 0 build plate in clean shelf rows
   // with 6 mm clearance between bounding boxes (largest aeroshell parts first).
   const gapMm = 6.0;
   const maxRowWidthMm = 460.0;

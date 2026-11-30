@@ -19,6 +19,7 @@ import { REQUIREMENT_MINI_ABSTRACTS, SRS_SECTION_ABSTRACTS } from '../data/srsMi
 import { ADDITIONAL_TECHNICAL_SOURCES } from '../data/additionalRequirements';
 import { HERITAGE_MISSIONS } from '../physics/heritageMissions';
 import { buildLiveFormulas, PHYSICAL_CONSTANTS } from '../physics/formulasCatalog';
+import { createDefaultLocInputs, evaluateLabOnChip, LOC_SPEC } from '../physics/labOnChipModel';
 import {
   RequirementInlineDiagram,
   SrsEntryThermalAndChuteChart,
@@ -85,6 +86,7 @@ export const RequirementsSpecView: React.FC = () => {
   const { state, sim, syncedRequirements } = useFreya();
   const [groupFilter, setGroupFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [dispositionFilter, setDispositionFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [lastExport, setLastExport] = useState<{ filename: string; url: string; detail: string } | null>(null);
@@ -92,6 +94,8 @@ export const RequirementsSpecView: React.FC = () => {
   const [exportingZip, setExportingZip] = useState(false);
   const prevUrlRef = useRef<string | null>(null);
   const liveFormulas = useMemo(() => buildLiveFormulas(state, sim), [state, sim]);
+  const locEval = useMemo(() => evaluateLabOnChip(createDefaultLocInputs(), state, sim), [state, sim]);
+  const sciReport = SPEC_DOCUMENT.scienceExperimentReport;
   const mb = sim.massBudget;
 
   const registerExportUrl = (filename: string, url: string, detail: string) => {
@@ -119,6 +123,15 @@ export const RequirementsSpecView: React.FC = () => {
       shortfall: syncedRequirements.filter((r) => r.liveStatus === 'SHORTFALL').length,
       marginal: syncedRequirements.filter((r) => r.liveStatus === 'MARGINAL').length,
       open: syncedRequirements.filter((r) => r.liveStatus === 'OPEN_VERIFICATION').length,
+      solConfirmed: syncedRequirements.filter((r) => r.disposition.solutionStatus === 'confirmed').length,
+      solProvisional: syncedRequirements.filter((r) => r.disposition.solutionStatus === 'provisional').length,
+      solNone: syncedRequirements.filter((r) => r.disposition.solutionStatus === 'none').length,
+      tagScad: syncedRequirements.filter((r) => r.disposition.tags.some((t) => t.kind === 'scad')).length,
+      tagHeritage: syncedRequirements.filter((r) => r.disposition.tags.some((t) => t.kind === 'heritage')).length,
+      tagAnalysis: syncedRequirements.filter((r) => r.disposition.tags.some((t) => t.kind === 'analysis')).length,
+      tagTesting: syncedRequirements.filter((r) => r.disposition.tags.some((t) => t.kind === 'testing')).length,
+      tagCertification: syncedRequirements.filter((r) => r.disposition.tags.some((t) => t.kind === 'certification')).length,
+      tagOther: syncedRequirements.filter((r) => r.disposition.tags.some((t) => t.kind === 'other')).length,
     };
   }, [syncedRequirements]);
 
@@ -127,14 +140,24 @@ export const RequirementsSpecView: React.FC = () => {
     return syncedRequirements.filter((item) => {
       if (groupFilter !== 'ALL' && item.req.group !== groupFilter) return false;
       if (statusFilter !== 'ALL' && item.liveStatus !== statusFilter) return false;
+      if (dispositionFilter !== 'ALL') {
+        if (dispositionFilter === 'SOL_CONFIRMED' && item.disposition.solutionStatus !== 'confirmed') return false;
+        if (dispositionFilter === 'SOL_PROVISIONAL' && item.disposition.solutionStatus !== 'provisional') return false;
+        if (dispositionFilter === 'SOL_NONE' && item.disposition.solutionStatus !== 'none') return false;
+        if (dispositionFilter.startsWith('TAG_')) {
+          const kind = dispositionFilter.slice(4).toLowerCase();
+          if (!item.disposition.tags.some((t) => t.kind === kind)) return false;
+        }
+      }
       if (q) {
         const rationale = REQUIREMENT_MINI_ABSTRACTS[item.req.id] ?? '';
-        const hay = `${item.req.id} ${item.req.subsystem} ${item.req.text} ${rationale} ${item.req.acceptance} ${item.req.closure.join(' ')}`.toLowerCase();
+        const dispText = `${item.disposition.tags.map((t) => `${t.label} ${t.detail}`).join(' ')} ${item.disposition.solutionText ?? ''}`;
+        const hay = `${item.req.id} ${item.req.subsystem} ${item.req.text} ${rationale} ${dispText} ${item.req.acceptance} ${item.req.closure.join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [syncedRequirements, groupFilter, statusFilter, searchQuery]);
+  }, [syncedRequirements, groupFilter, statusFilter, dispositionFilter, searchQuery]);
 
   const groupedSections = useMemo(() => {
     const map = new Map<string, typeof filtered>();
@@ -158,6 +181,9 @@ export const RequirementsSpecView: React.FC = () => {
       'Subsystem',
       'Applies',
       'Live Status',
+      'Disposition Markers',
+      'Solution Status',
+      'Solution / Provisional Statement',
       'Measured Value',
       'Threshold',
       'Verification',
@@ -171,6 +197,13 @@ export const RequirementsSpecView: React.FC = () => {
         r.req.subsystem,
         r.req.applies,
         r.liveStatus,
+        r.disposition.tags.map((t) => `${t.label}: ${t.detail}`).join(' | '),
+        r.disposition.solutionStatus === 'confirmed'
+          ? 'SOLUTION'
+          : r.disposition.solutionStatus === 'provisional'
+            ? 'PROVISIONAL SOLUTION'
+            : 'NO CURRENT SOLUTION',
+        r.disposition.solutionText ?? '',
         r.liveMeasuredValue ?? '',
         r.liveThresholdValue ?? '',
         r.req.verification,
@@ -330,18 +363,32 @@ export const RequirementsSpecView: React.FC = () => {
           </div>
         </div>
 
-        {/* Live Synchronized Compliance Summary */}
-        <div className="bg-slate-50 px-6 py-3 flex flex-wrap items-center justify-between gap-4 text-xs font-mono tabular-nums">
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="font-semibold text-slate-900">Total Requirements: {counts.total}</span>
-            <span className="text-emerald-700 font-semibold">● Live Pass: {counts.pass}</span>
-            <span className="text-rose-700 font-semibold">▲ Live Shortfall: {counts.shortfall}</span>
-            <span className="text-amber-700 font-semibold">◆ Marginal: {counts.marginal}</span>
-            <span className="text-slate-600">○ Verification Open: {counts.open}</span>
+        {/* Live Synchronized Compliance & Disposition Summary */}
+        <div className="bg-slate-50 px-6 py-3 space-y-1.5 text-xs font-mono tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="font-semibold text-slate-900">Total Requirements: {counts.total}</span>
+              <span className="text-emerald-700 font-semibold">● Live Pass: {counts.pass}</span>
+              <span className="text-rose-700 font-semibold">▲ Live Shortfall: {counts.shortfall}</span>
+              <span className="text-amber-700 font-semibold">◆ Marginal: {counts.marginal}</span>
+              <span className="text-slate-600">○ Verification Open: {counts.open}</span>
+            </div>
+            <span className="text-slate-500">
+              Active Orbit {state.mission.orbitKm} km · Wet {state.mission.wetKg} kg · TPS {(state.flight.tpsThicknessM * 1000).toFixed(0)} mm
+            </span>
           </div>
-          <span className="text-slate-500">
-            Active Orbit {state.mission.orbitKm} km · Wet {state.mission.wetKg} kg · TPS {(state.flight.tpsThicknessM * 1000).toFixed(0)} mm
-          </span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 border-t border-slate-200/80 text-[11px]">
+            <span className="text-emerald-700 font-semibold">□ Solution (Green Box): {counts.solConfirmed}</span>
+            <span className="text-blue-700 font-semibold">□ Provisional Solution (Blue Box): {counts.solProvisional}</span>
+            <span className="text-slate-600">No Current Solution: {counts.solNone}</span>
+            <span className="text-slate-300">|</span>
+            <span className="text-emerald-700">SCAD Resolved: {counts.tagScad}</span>
+            <span className="text-emerald-700">Mission Proven: {counts.tagHeritage}</span>
+            <span className="text-blue-700">Optimal Analysis: {counts.tagAnalysis}</span>
+            <span className="text-red-700">Test Needed: {counts.tagTesting}</span>
+            <span className="text-red-700">Cert Needed: {counts.tagCertification}</span>
+            <span className="text-red-700">Other Needed: {counts.tagOther}</span>
+          </div>
         </div>
         <div className="px-6 py-3 border-t border-slate-200 bg-white">
           <MiniAbstract label="Document Control Abstract" text={SRS_SECTION_ABSTRACTS.docControl} />
@@ -625,24 +672,24 @@ export const RequirementsSpecView: React.FC = () => {
 
         {/* Search & Filter Controls */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 no-print">
-          <div className="md:col-span-5 relative">
+          <div className="md:col-span-3 relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="search"
-              placeholder="Filter by Req ID (FR-MIS-008), subsystem, TBD, or text..."
+              placeholder="Filter ID, subsystem, TBD, tag..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-300 rounded bg-white focus:outline-none focus:ring-1 focus:ring-sky-500"
             />
           </div>
-          <div className="md:col-span-4">
+          <div className="md:col-span-3">
             <select
               value={groupFilter}
               onChange={(e) => setGroupFilter(e.target.value)}
               className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded bg-white"
               aria-label="Filter by specification section"
             >
-              <option value="ALL">All Specification Sections ({counts.total})</option>
+              <option value="ALL">All Sections ({counts.total})</option>
               {GROUP_ORDER.map((g) => (
                 <option key={g} value={g}>
                   {g}
@@ -662,6 +709,25 @@ export const RequirementsSpecView: React.FC = () => {
               <option value="SHORTFALL">▲ Live Shortfall ({counts.shortfall})</option>
               <option value="MARGINAL">◆ Marginal ({counts.marginal})</option>
               <option value="OPEN_VERIFICATION">○ Verification Open ({counts.open})</option>
+            </select>
+          </div>
+          <div className="md:col-span-3">
+            <select
+              value={dispositionFilter}
+              onChange={(e) => setDispositionFilter(e.target.value)}
+              className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded bg-white"
+              aria-label="Filter by solution and disposition marker"
+            >
+              <option value="ALL">All Solutions &amp; Markers</option>
+              <option value="SOL_CONFIRMED">Green Box: Solution ({counts.solConfirmed})</option>
+              <option value="SOL_PROVISIONAL">Blue Box: Provisional ({counts.solProvisional})</option>
+              <option value="SOL_NONE">No Current Solution ({counts.solNone})</option>
+              <option value="TAG_SCAD">Resolved by SCAD ({counts.tagScad})</option>
+              <option value="TAG_HERITAGE">Proven by Mission ({counts.tagHeritage})</option>
+              <option value="TAG_ANALYSIS">Optimal Analysis ({counts.tagAnalysis})</option>
+              <option value="TAG_TESTING">Future Testing Needed ({counts.tagTesting})</option>
+              <option value="TAG_CERTIFICATION">Certification Needed ({counts.tagCertification})</option>
+              <option value="TAG_OTHER">Something Else Needed ({counts.tagOther})</option>
             </select>
           </div>
         </div>
@@ -715,6 +781,43 @@ export const RequirementsSpecView: React.FC = () => {
                             <td className="px-3 py-2.5 text-slate-800 leading-relaxed">
                               <div className="text-[11px] font-mono text-slate-500 mb-0.5">{item.req.subsystem}</div>
                               <div>{item.req.text}</div>
+
+                              {/* Per-ID Disposition Markers (Green / Blue / Red colored text) */}
+                              <div className="mt-2 space-y-0.5 text-[11px] leading-snug">
+                                {item.disposition.tags.map((tag, tIdx) => {
+                                  const colorCls =
+                                    tag.color === 'green'
+                                      ? 'text-emerald-700'
+                                      : tag.color === 'blue'
+                                        ? 'text-blue-700'
+                                        : 'text-red-700';
+                                  return (
+                                    <div key={`${item.req.id}-${tag.kind}-${tIdx}`} className={colorCls}>
+                                      <span className="font-mono font-bold">{tag.label}:</span>{' '}
+                                      <span className="font-medium">{tag.detail}</span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+
+                              {/* Solution Box: Green border if confirmed solution, Blue border (provisional) if potential solution, nothing if none */}
+                              {item.disposition.solutionStatus === 'confirmed' && item.disposition.solutionText && (
+                                <div className="mt-2 border-2 border-emerald-600 bg-emerald-50/40 rounded px-3 py-2 text-[11px] leading-snug">
+                                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                                    Solution
+                                  </div>
+                                  <div className="text-slate-800 mt-0.5">{item.disposition.solutionText}</div>
+                                </div>
+                              )}
+                              {item.disposition.solutionStatus === 'provisional' && item.disposition.solutionText && (
+                                <div className="mt-2 border-2 border-blue-600 bg-blue-50/40 rounded px-3 py-2 text-[11px] leading-snug">
+                                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-blue-800">
+                                    Provisional Solution (Potential — Declared Provisional)
+                                  </div>
+                                  <div className="text-slate-800 mt-0.5">{item.disposition.solutionText}</div>
+                                </div>
+                              )}
+
                               {rationale && (
                                 <MiniAbstract label={`Why ${item.req.id}`} text={rationale} compact />
                               )}
@@ -870,6 +973,185 @@ export const RequirementsSpecView: React.FC = () => {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      {/* Section 7.0: Science Experiment Operational & Lab-on-Chip Allocation Report */}
+      <section id="science-experiment-report" className="bg-white border border-slate-200 rounded-lg p-6 space-y-5 print-break-before">
+        <div className="border-b border-slate-200 pb-2 flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 uppercase tracking-wide font-mono">
+              7.0 {sciReport.title}
+            </h2>
+            <p className="text-xs text-slate-600 mt-0.5">{sciReport.subtitle}</p>
+          </div>
+          <span className="text-[11px] font-mono text-slate-500">{sciReport.revision}</span>
+        </div>
+        <MiniAbstract label="Section 7.0 Abstract" text={SRS_SECTION_ABSTRACTS.sec7} />
+
+        {/* Live Synchronized Payload & Lab-on-Chip Metrics Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 border border-slate-200 rounded p-3 text-xs font-mono tabular-nums">
+          <div>
+            <div className="text-[10px] text-slate-500 uppercase">Lab-on-Chip Array</div>
+            <div className="font-semibold text-slate-900 mt-0.5">
+              {LOC_SPEC.chipCount} chips · {LOC_SPEC.totalChannels} optical cells ({locEval.nominalCellVolumeUl.toFixed(2)} µL)
+            </div>
+          </div>
+          <div>
+            <div className="text-[10px] text-slate-500 uppercase">LoC Mass + 3D-CF Clamps</div>
+            <div className="font-semibold text-slate-900 mt-0.5">
+              {locEval.totalChipMassG.toFixed(2)} g ({locEval.probeMassPct.toFixed(2)}% of {state.mission.probeKg.toFixed(1)} kg)
+            </div>
+          </div>
+          <div>
+            <div className="text-[10px] text-slate-500 uppercase">LoC Duty Power (72 h)</div>
+            <div className="font-semibold text-slate-900 mt-0.5">
+              {locEval.activePowerMw} mW peak · {locEval.averagePowerMw.toFixed(2)} mW avg
+            </div>
+          </div>
+          <div>
+            <div className="text-[10px] text-slate-500 uppercase">Surface Budget &amp; Residual</div>
+            <div className="font-semibold text-emerald-700 mt-0.5">
+              {state.mission.energyWh} Wh bus · {sim.scienceEval.residualEnergyWh.toFixed(2)} Wh spare
+            </div>
+          </div>
+        </div>
+
+        {/* 7.1 Executive Synthesis & Architectural Boundary */}
+        <div className="space-y-3">
+          <h3 className="text-xs font-mono font-bold uppercase text-slate-900">
+            7.1 What the Experiment Requires &amp; Lab-on-Chip Boundary
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-700 leading-relaxed">
+            <div className="border border-slate-200 rounded p-3.5 bg-slate-50/40 space-y-1.5">
+              <div className="font-mono text-[11px] font-semibold uppercase text-slate-900">
+                Analytical Objective (Benner 2-Page Outline)
+              </div>
+              <p>{sciReport.executiveSummary}</p>
+            </div>
+            <div className="border border-slate-200 rounded p-3.5 bg-slate-50/40 space-y-1.5">
+              <div className="font-mono text-[11px] font-semibold uppercase text-slate-900">
+                Lab-on-Chip vs. Probe Allocation (How Much Fits On-Chip)
+              </div>
+              <p>{sciReport.locBoundarySummary}</p>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto border border-slate-200 rounded">
+            <table className="w-full text-[11px] text-left">
+              <thead className="bg-slate-50 border-b border-slate-200 font-mono text-slate-600">
+                <tr>
+                  <th className="px-2.5 py-1.5 w-36">Parameter</th>
+                  <th className="px-2.5 py-1.5">Slide 3 · Wet Extraction (Benner)</th>
+                  <th className="px-2.5 py-1.5">Slide 4 · Sealed Dry Gas-Trap</th>
+                  <th className="px-2.5 py-1.5">Governing SRS Disposition</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {sciReport.protocolEnvelopeComparison.map((row) => (
+                  <tr key={row.parameter} className="align-top">
+                    <td className="px-2.5 py-1.5 font-semibold text-slate-900">{row.parameter}</td>
+                    <td className="px-2.5 py-1.5 text-slate-700">{row.slide3WetExtraction}</td>
+                    <td className="px-2.5 py-1.5 text-slate-700">{row.slide4DryGasTrap}</td>
+                    <td className="px-2.5 py-1.5 text-slate-700">{row.governingDisposition}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* 7.2 End-to-End 9-Step Experimental Sequence */}
+        <div className="pt-3 border-t border-slate-100 space-y-2.5">
+          <h3 className="text-xs font-mono font-bold uppercase text-slate-900">
+            7.2 End-to-End Experimental Steps &amp; Analytical Requirements (Steps 1–9)
+          </h3>
+          <div className="overflow-x-auto border border-slate-200 rounded">
+            <table className="w-full text-[11px] text-left">
+              <thead className="bg-slate-50 border-b border-slate-200 font-mono text-slate-600">
+                <tr>
+                  <th className="px-2.5 py-1.5 w-16">Step</th>
+                  <th className="px-2.5 py-1.5 w-44">Phase &amp; Window</th>
+                  <th className="px-2.5 py-1.5">Operational Action &amp; Chemistry</th>
+                  <th className="px-2.5 py-1.5">Hardware, Interlock &amp; SRS Trace</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {sciReport.experimentalSteps.map((st) => (
+                  <tr key={st.stepNumber} className="align-top">
+                    <td className="px-2.5 py-2 font-mono font-bold text-slate-900">
+                      0{st.stepNumber}
+                    </td>
+                    <td className="px-2.5 py-2">
+                      <div className="font-semibold text-slate-900">{st.phaseName}</div>
+                      <div className="font-mono text-[10px] text-slate-500 mt-0.5">{st.timeWindow}</div>
+                    </td>
+                    <td className="px-2.5 py-2 text-slate-700 space-y-1">
+                      <p>{st.operationalAction}</p>
+                      <p className="text-slate-600"><span className="font-semibold text-slate-800">Requirements:</span> {st.hardwareAndChemistryRequirements}</p>
+                    </td>
+                    <td className="px-2.5 py-2 text-slate-700 space-y-1">
+                      <p><span className="font-semibold text-slate-800">Gate:</span> {st.controlAndSafetyGate}</p>
+                      <div className="font-mono text-[10px] text-sky-800">{st.srsIds.join(', ')}</div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* 7.3 Hardware Partition: Lab-on-Chip vs. External Carousel/Auger/Avionics */}
+        <div className="pt-3 border-t border-slate-100 space-y-2.5">
+          <h3 className="text-xs font-mono font-bold uppercase text-slate-900">
+            7.3 Subsystem Hardware Allocation: Lab-on-Chip vs. External Probe Hardware
+          </h3>
+          <div className="overflow-x-auto border border-slate-200 rounded">
+            <table className="w-full text-[11px] text-left">
+              <thead className="bg-slate-50 border-b border-slate-200 font-mono text-slate-600">
+                <tr>
+                  <th className="px-2.5 py-1.5 w-48">Experiment Function</th>
+                  <th className="px-2.5 py-1.5 w-44">Host Subsystem</th>
+                  <th className="px-2.5 py-1.5 w-28">LoC Coverage</th>
+                  <th className="px-2.5 py-1.5">Allocated Hardware &amp; Physical Interface</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {sciReport.subsystemAllocation.map((al) => (
+                  <tr key={al.functionArea} className="align-top">
+                    <td className="px-2.5 py-2 font-semibold text-slate-900">{al.functionArea}</td>
+                    <td className="px-2.5 py-2 font-mono text-slate-700">{al.hostSubsystem}</td>
+                    <td className="px-2.5 py-2 font-mono font-semibold text-sky-800">{al.locShare}</td>
+                    <td className="px-2.5 py-2 text-slate-700 space-y-0.5">
+                      <div>{al.allocatedHardware}</div>
+                      <div className="text-slate-500">{al.rationaleAndInterface}</div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* 7.4 Mandatory Controls & Verification Gates */}
+        <div className="pt-3 border-t border-slate-100 space-y-2.5">
+          <h3 className="text-xs font-mono font-bold uppercase text-slate-900">
+            7.4 Mandatory Scientific Controls, Confounder Guards &amp; Closure Gates
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {sciReport.mandatoryControlsAndGates.map((ctl) => (
+              <div key={ctl.id} className="border border-slate-200 rounded p-3 text-xs space-y-1 print-break-inside-avoid">
+                <div className="flex items-baseline justify-between gap-2 font-mono">
+                  <span className="font-semibold text-slate-900">{ctl.id} · {ctl.title}</span>
+                  <span className="text-[10px] text-sky-800">{ctl.srsIds.join(', ')}</span>
+                </div>
+                <p className="text-slate-700">{ctl.requirement}</p>
+                <p className="text-[11px] text-slate-500">
+                  <span className="font-semibold text-slate-700">Confounder Prevented:</span> {ctl.confounderPrevented}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 

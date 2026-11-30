@@ -1527,10 +1527,22 @@ export function sampleTimelineFrame(
   } else if (phase.id === 'release') {
     const firstRel = sim.descent?.releases[0]?.t ?? 15;
     const lastRel = sim.descent?.releases[sim.descent.releases.length - 1]?.t ?? firstRel + 6;
-    physicalTimeSec = t.descentStart + firstRel + phaseProgress * Math.max(2, lastRel - firstRel + 2);
+    const startRel = Math.max(0, firstRel - 0.8);
+    const maxDesc = sim.descent?.duration ?? lastRel + state.flight.probeDelaySec + state.flight.inflateSec + 1;
+    const endRel = Math.min(
+      maxDesc,
+      lastRel + state.flight.probeDelaySec + state.flight.inflateSec + 0.8
+    );
+    physicalTimeSec = t.descentStart + startRel + phaseProgress * Math.max(2, endRel - startRel);
   } else if (phase.id === 'delivery') {
-    const lastRel = sim.descent?.releases[sim.descent.releases.length - 1]?.t ?? 20;
-    const startT = t.descentStart + lastRel + 2;
+    const firstRel = sim.descent?.releases[0]?.t ?? 15;
+    const lastRel = sim.descent?.releases[sim.descent.releases.length - 1]?.t ?? firstRel + 6;
+    const maxDesc = sim.descent?.duration ?? lastRel + state.flight.probeDelaySec + state.flight.inflateSec + 1;
+    const startRelAfter = Math.min(
+      maxDesc,
+      lastRel + state.flight.probeDelaySec + state.flight.inflateSec + 0.8
+    );
+    const startT = t.descentStart + startRelAfter;
     physicalTimeSec = startT + phaseProgress * Math.max(5, t.missionFlightEnd - startT);
   } else if (phase.id === 'science') {
     physicalTimeSec = t.missionFlightEnd + phaseProgress * 600;
@@ -1640,9 +1652,11 @@ export function sampleTimelineFrame(
         speedMps: carrierSpeedMps,
         xOffsetM: 0,
         chuteOpen: 0,
+        dtSinceReleaseSec: 0,
         impactSpeedMps: null,
       };
     }
+    const dtSinceReleaseSec = Math.max(0, dtDescent - track.releaseT);
     if (dtDescent >= track.impactT - 1e-4) {
       return {
         id,
@@ -1651,17 +1665,20 @@ export function sampleTimelineFrame(
         speedMps: 0,
         xOffsetM: track.rows[track.rows.length - 1].x,
         chuteOpen: 1,
+        dtSinceReleaseSec,
         impactSpeedMps: track.impactSpeedMps,
       };
     }
     const pRow = interpolateRows(track.rows, dtDescent);
+    const chuteOpen = dtSinceReleaseSec <= state.flight.probeDelaySec ? 0 : (pRow?.chute ?? 0);
     return {
       id,
       status: 'descending' as const,
       altM: pRow?.alt ?? 0,
       speedMps: pRow?.v ?? 0,
       xOffsetM: pRow?.x ?? 0,
-      chuteOpen: pRow?.chute ?? 0,
+      chuteOpen,
+      dtSinceReleaseSec,
       impactSpeedMps: null,
     };
   });

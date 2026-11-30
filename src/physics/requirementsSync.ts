@@ -11,11 +11,13 @@ import type {
   FreyaSimulationState,
   LiveComplianceStatus,
   RequirementEvidenceEntry,
+  ScienceExperimentReport,
   SpecRequirement,
   SyncedRequirementResult,
 } from '../types/freya';
 import { DGB_CHUTE_ENVELOPE } from './heritageMissions';
 import { createDefaultLocInputs, evaluateLabOnChip } from './labOnChipModel';
+import { evaluateRequirementDisposition } from './requirementDisposition';
 
 const RAW_SPEC_DOCUMENT = currentSpecData as unknown as {
   revision: string;
@@ -31,6 +33,7 @@ const RAW_SPEC_DOCUMENT = currentSpecData as unknown as {
   sourceCrosswalk: Record<string, unknown>[];
   edition: string | Record<string, unknown>;
   probeTubeAllocationNote?: string;
+  scienceExperimentReport: ScienceExperimentReport;
 };
 
 export const SPEC_DOCUMENT = {
@@ -62,7 +65,7 @@ export const SPEC_DOCUMENT = {
       return {
         ...el,
         description:
-          `${el.description} An unobstructed open Ti-6Al-4V nose bore (no base scraper) allows the helical auger to freely gather dust, sand, and potential microbial material and lift it to an upper scraper blade positioned strictly between the top of the 7-tube carousel and the carousel sealing cover; the scraper deflects soil down into the open active tube before the carousel rotates 51.4° to fill the next tube while filled tubes seal under the cover to route headspace gas via small flexible transfer tubes into barbed gas input fittings on the 5× Lab-on-Chip microfluidic gas-channel assay modules. All internal probe brackets, bulkheads, 8-cell 3D-CF battery carriage, bare-PWB standoffs, and 3D-CF cutout SiPM clamps (30.25 g total) are 3D-printed CF-PEEK with weight-saving cutouts and PEEK lock pins (zero interior metal).`,
+          `${el.description} A monolithic hardened steel penetrating head machines 3× integral swept-back harpoon-like stabilizing fins extending radially out to R = 50 mm (matching the Ø100 mm upper top-hat radius, eliminating all moving anchor pins, springs, and keeper solenoid) for passive post-penetration pullout and drilling-torque stability. An unobstructed open steel nose bore (no base scraper) allows the helical auger to freely gather dust, sand, and potential microbial material and lift it to an upper scraper blade positioned strictly between the top of the 7-tube carousel and the carousel sealing cover; the scraper deflects soil down into the open active tube before the carousel rotates 51.4° to fill the next tube while filled tubes seal under the cover to route headspace gas via small flexible transfer tubes into barbed gas input fittings on the 5× Lab-on-Chip microfluidic gas-channel assay modules. All internal probe brackets, bulkheads, 8-cell 3D-CF battery carriage, bare-PWB standoffs, and 3D-CF cutout SiPM clamps (30.25 g total) are 3D-printed CF-PEEK with weight-saving cutouts and PEEK lock pins (zero interior metal).`,
       };
     }
     return el;
@@ -209,13 +212,13 @@ export function evaluateRequirementsSync(
       }
       case 'FR-MIS-026':
       case 'FR-PRB-SEQ-006': {
-        coupledSection = 'Anchor Interlock & Stability';
-        const burial = locEval.mechanicalIntegration.anchorBurialMarginMm;
+        coupledSection = 'Steel Harpoon Fins & Stability Gate';
+        const burial = locEval.mechanicalIntegration.harpoonBurialMarginMm;
         const ok = burial >= 0;
         liveStatus = ok ? 'PASS' : 'SHORTFALL';
-        liveMetricLabel = '3× 120° Radial Anchor Pin Burial & Feed Inhibit';
-        liveMeasuredValue = `Buried +${burial.toFixed(1)} mm below surface (z=49 mm)`;
-        liveThresholdValue = 'Pins submerged >= 0 mm & 3/3 interlock';
+        liveMetricLabel = '3× Integral R=50 mm Steel Harpoon Fin Burial & Tilt Gate';
+        liveMeasuredValue = `Buried +${burial.toFixed(1)} mm below surface (fin tip z=48 mm, R=50 mm)`;
+        liveThresholdValue = 'Harpoon fins submerged >= 0 mm & IMU stable';
         liveMarginText = `Auger spline ${locEval.mechanicalIntegration.augerSplineEngageMm.toFixed(1)} mm`;
         break;
       }
@@ -375,7 +378,7 @@ export function evaluateRequirementsSync(
         liveMetricLabel = '2–5 cm Zone Access & 50 mm Axial Auger';
         liveMeasuredValue = `${(soilCase.ponceletDepthM * 100).toFixed(1)} cm depth · ${state.scad.augerStrokeMm} mm stroke`;
         liveThresholdValue = '2–5 cm zone · 0.25 cc/vial or ~1 g';
-        liveMarginText = `Anchors submerged +${locEval.mechanicalIntegration.anchorBurialMarginMm.toFixed(0)} mm`;
+        liveMarginText = `R50 harpoon fins submerged +${locEval.mechanicalIntegration.harpoonBurialMarginMm.toFixed(0)} mm`;
         break;
       }
       case 'FR-PRB-HW-003':
@@ -543,6 +546,26 @@ export function evaluateRequirementsSync(
         liveMarginText = `Twin ${sim.gas.effectiveTankLitres.toFixed(3)} L micro-COPVs @ 180°`;
         break;
       }
+      case 'FR-SYS-014': {
+        coupledSection = 'Simulation Provenance';
+        const ok = sim.valid && sim.scadDerived.allPassed;
+        liveStatus = ok ? 'PASS' : 'SHORTFALL';
+        liveMetricLabel = 'Physical-Time Simulation & SCAD Reproducibility';
+        liveMeasuredValue = `Config ${configKey} · ${sim.scadDerived.assertions.filter((a) => a.passed).length}/${sim.scadDerived.assertions.length} SCAD PASS`;
+        liveThresholdValue = 'Valid physical timeline & zero SCAD fail';
+        liveMarginText = `Entry ${sim.times.entryStart.toFixed(0)} s -> Landing ${sim.times.missionFlightEnd.toFixed(0)} s`;
+        break;
+      }
+      case 'FR-SYS-023': {
+        coupledSection = 'Passivation & Debris Mitigation';
+        const ok = sim.burn.periapsisKm <= 60 && sim.gas.reserveKg >= 0 && sim.scienceEval.residualEnergyWh >= 0;
+        liveStatus = ok ? 'PASS' : 'MARGINAL';
+        liveMetricLabel = 'REM Atmospheric Disposal & Vent Passivation';
+        liveMeasuredValue = `REM rp = ${sim.burn.periapsisKm.toFixed(1)} km (< 60 km) · N₂ vent ready`;
+        liveThresholdValue = 'rp <= 60 km Mars atmospheric burn-up + latch vent';
+        liveMarginText = `${(60 - sim.burn.periapsisKm).toFixed(1)} km disposal margin`;
+        break;
+      }
       default: {
         if (evidence?.simulation.status === 'shortfall') {
           liveStatus = sim.dvMarginMps >= 0 ? 'PASS' : 'SHORTFALL';
@@ -555,6 +578,8 @@ export function evaluateRequirementsSync(
       }
     }
 
+    const disposition = evaluateRequirementDisposition(req, evidence, liveStatus, state, sim);
+
     return {
       req,
       evidence,
@@ -564,6 +589,7 @@ export function evaluateRequirementsSync(
       liveThresholdValue,
       liveMarginText,
       coupledSection,
+      disposition,
     };
   });
 }

@@ -152,7 +152,7 @@ export const SrsSystemArchitectureDiagram: React.FC<DiagramProps> = ({ state, si
           2.4 SCIENCE PROBES ({state.mission.count}×)
         </text>
         <text x={756} y={58} fontSize={9.2} fill="#0f172a" fontFamily="IBM Plex Mono">• {sim.massBudget.probeSumAllocatedKg.toFixed(2)}kg realloc / 2.0kg cap</text>
-        <text x={756} y={74} fontSize={9.2} fill="#0f172a" fontFamily="IBM Plex Mono">• 3× Anchor Pins + 50mm Auger</text>
+        <text x={756} y={74} fontSize={9.2} fill="#0f172a" fontFamily="IBM Plex Mono">• 3× R50 Harpoon Fins + Auger</text>
         <text x={756} y={90} fontSize={9.2} fill="#0f172a" fontFamily="IBM Plex Mono">• 7-Tube Ultrasonic Carousel</text>
         <text x={756} y={106} fontSize={9.2} fill="#0f172a" fontFamily="IBM Plex Mono">• 5× LoC + Scint + 3D-CF Clamp</text>
         <text x={756} y={122} fontSize={9.2} fill="#0f172a" fontFamily="IBM Plex Mono">• Rabbit-Ear UHF ({state.mission.rfW} W)</text>
@@ -240,7 +240,7 @@ export const SrsProbeSubsurfaceDiagram: React.FC<DiagramProps> = ({ state, sim }
         {/* Left Panel: Embedded Stepped Probe Cutaway */}
         <rect x={14} y={14} width={305} height={190} rx={5} fill="#f8fafc" stroke="#cbd5e1" />
         <text x={24} y={30} fontSize={9.5} fontWeight="bold" fill="#0f172a" fontFamily="IBM Plex Mono">
-          A. SUBSURFACE EMPLACEMENT &amp; ANCHOR INTERLOCK
+          A. SUBSURFACE EMPLACEMENT &amp; HARPOON FINS
         </text>
         {/* Martian ground plane */}
         <rect x={15} y={118} width={303} height={85} fill="#fed7aa" fillOpacity={0.35} />
@@ -264,14 +264,10 @@ export const SrsProbeSubsurfaceDiagram: React.FC<DiagramProps> = ({ state, sim }
         <text x={153} y={129} textAnchor="middle" fontSize={7.5} fill="#0f172a" fontFamily="IBM Plex Mono">7-Tube</text>
         <text x={153} y={140} textAnchor="middle" fontSize={7.2} fill="#0369a1" fontFamily="IBM Plex Mono">US Mass</text>
 
-        {/* 3x 120 deg radial anchor pins */}
-        <line x1={115} y1={147} x2={136} y2={147} stroke="#059669" strokeWidth={3} />
-        <line x1={170} y1={147} x2={191} y2={147} stroke="#059669" strokeWidth={3} />
-        <text x={196} y={150} fontSize={8} fontWeight="bold" fill="#047857" fontFamily="IBM Plex Mono">3× 120° Anchors</text>
-        <text x={196} y={160} fontSize={7.5} fill="#475569" fontFamily="IBM Plex Mono">(FR-MIS-026 Interlock)</text>
-
-        {/* Metal nose + 50 mm coaxial auger */}
-        <polygon points="136,158 170,158 153,176" fill="#475569" />
+        {/* Steel penetrating head w/ integral machined harpoon fins reaching R=50mm top-hat radius (x=127..179) */}
+        <polygon points="153,178 144,170 127,154 136,158 170,158 179,154 162,170" fill="#475569" stroke="#334155" strokeWidth={1} />
+        <text x={184} y={156} fontSize={8} fontWeight="bold" fill="#047857" fontFamily="IBM Plex Mono">3× Harpoon Fins (R=50mm)</text>
+        <text x={184} y={166} fontSize={7.5} fill="#475569" fontFamily="IBM Plex Mono">(Steel Head · FR-MIS-026)</text>
         <rect x={149} y={158} width={8} height={36} fill="#0f172a" />
         <line x1={149} y1={178} x2={157} y2={182} stroke="#fbbf24" strokeWidth={1.3} />
         <line x1={149} y1={184} x2={157} y2={188} stroke="#fbbf24" strokeWidth={1.3} />

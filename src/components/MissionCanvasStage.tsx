@@ -520,18 +520,25 @@ export const MissionCanvasStage: React.FC = () => {
       ctx.restore();
     };
 
-    // Helper: draw DGB Parachute Canopy
-    const drawCanopy = (x: number, y: number, r: number, open: number, color = '#e2e8f0') => {
+    // Helper: draw DGB Parachute Canopy (skirt centered at (x, y), shroud lines converge to (x, y + shroudLenPx))
+    const drawCanopy = (
+      x: number,
+      y: number,
+      r: number,
+      open: number,
+      color = '#e2e8f0',
+      shroudLenPx = r * 1.25
+    ) => {
       if (open <= 0.02) return;
       ctx.save();
       ctx.translate(x, y);
       const w = r * open;
       const h = r * 0.65 * open;
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.75)';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.78)';
+      ctx.lineWidth = r > 60 ? 1.4 : 1.1;
       for (const frac of [-0.9, -0.45, 0, 0.45, 0.9]) {
         ctx.beginPath();
-        ctx.moveTo(0, r * 1.25);
+        ctx.moveTo(0, shroudLenPx);
         ctx.lineTo(w * frac, 0);
         ctx.stroke();
       }
@@ -543,7 +550,7 @@ export const MissionCanvasStage: React.FC = () => {
       ctx.fill();
       // Disk-Gap-Band accent stripe
       ctx.strokeStyle = '#ea580c';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = r > 60 ? 3.5 : 2.2;
       ctx.beginPath();
       ctx.moveTo(-w * 0.78, -h * 0.35);
       ctx.quadraticCurveTo(0, -h * 1.05, w * 0.78, -h * 0.35);
@@ -1193,9 +1200,40 @@ export const MissionCanvasStage: React.FC = () => {
       ctx.lineTo(width, 445);
       ctx.stroke();
 
-      const maxAlt = state.flight.extractionAltM || 10000;
-      const carrierY = clamp(445 - (frame.carrierAltM / maxAlt) * 300, 95, 435);
-      const carrierX = 460 + (state.flight.windMps * 0.4);
+      // True physical dimensions for unified scale across capsule, carrier, main chute, probes & drogues
+      const capsuleDiamM = state.mission.diameterM; // 0.80 m (A) / 1.20 m (B)
+      const carrierDiamM = (state.scad.carrierRadiusMm * 2) / 1000; // ~0.45 m (A) / 0.412 m (B)
+      const carrierHeightM = sim.scadDerived.carrierHeightMm / 1000;
+      const mortarHeightM = sim.scadDerived.mortarHeightMm / 1000;
+      const mortarFlangeDiamM = sim.scadDerived.mortarFlangeOuterDiameterMm / 1000;
+      const mainChuteDiamM = state.mission.pcmChuteM; // ~1.80-2.00 m (A) / 2.80 m (B)
+      const probeLenM = (state.scad.probeLowerLengthMm + state.scad.probeUpperLengthMm) / 1000; // 0.30 m
+      const probeDiamM = state.scad.probeUpperDiameterMm / 1000; // 0.10 m
+      const probeChuteDiamM = state.mission.probeChuteM; // 0.85 m
+
+      // Keep full canopy + shrouds + carrier inside 520px viewport while preserving exact physical ratios
+      const pxPerM = clamp(185 / Math.max(1.5, mainChuteDiamM), 64, 108);
+      const capsuleScale = (capsuleDiamM * pxPerM) / 160;
+      const carrierW = carrierDiamM * pxPerM;
+      const carrierH = carrierHeightM * pxPerM;
+      const mortarW = carrierW;
+      const mortarH = mortarHeightM * pxPerM;
+      const mortarFlangeW = mortarFlangeDiamM * pxPerM;
+      const mainCanopyR = (mainChuteDiamM * pxPerM) / 2;
+      const mainShroudLen = mainCanopyR * 1.25;
+      const probeLenPx = Math.max(18, probeLenM * pxPerM);
+      const probeW = Math.max(6, probeDiamM * pxPerM * 0.82);
+      const probeDrogueR = (probeChuteDiamM * pxPerM) / 2;
+      const probeDrogueShroudLen = probeDrogueR * 1.2;
+
+      const maxAlt = state.flight.extractionAltM || 13500;
+      const altFrac = clamp(frame.carrierAltM / maxAlt, 0, 1);
+      // Carrier sits around y = 210..248 so the huge ~200cm canopy fits cleanly overhead AND probes drop clear below
+      const carrierY = clamp(210 + (1 - altFrac) * 44, 206, 260);
+      const carrierX = 460 + state.flight.windMps * 0.4;
+      const carrierTopY = carrierY - carrierH / 2;
+      const carrierBottomY = carrierY + carrierH / 2;
+      const mortarTopY = carrierTopY - mortarH;
 
       const MORTAR_FIRE_P = 0.14;
       const isPreMortar = phaseId === 'extraction' && p < MORTAR_FIRE_P;
@@ -1203,7 +1241,7 @@ export const MissionCanvasStage: React.FC = () => {
 
       if (isPreMortar) {
         // Top cover remains firmly seated until exact instant chute mortar fires (p = 0.14)
-        drawCapsule(carrierX, carrierY, 0.72, 0, {
+        drawCapsule(carrierX, carrierY, capsuleScale, 0, {
           withModule: false,
           coverPresent: true,
           heatIntensity: 0,
@@ -1223,15 +1261,15 @@ export const MissionCanvasStage: React.FC = () => {
             : frame.carrierChuteOpen;
 
         if (phaseId === 'extraction') {
-          // Falling aeroshell below (starts seated around carrier at p = 0.14, drops away smoothly as DGB canopy extracts carrier)
+          // Falling aeroshell below (true-to-scale with capsuleScale; starts centered around carrier at p = 0.14 and drops away)
           ctx.save();
-          ctx.translate(carrierX - sep * 48, carrierY + 6 + sep * 210);
+          ctx.translate(carrierX - sep * 52, carrierY + sep * 175);
           ctx.rotate(sep * 0.35);
-          ctx.scale(0.72, 0.72);
-          // Open backshell frustum (800 mm = 160 px wide, cover seam at y = -53 -> shoulder y = +31)
+          ctx.scale(capsuleScale, capsuleScale);
+          // Open backshell frustum (local shoulder ±80, +31 to cover seam ±53, -53)
           ctx.fillStyle = '#64748b';
           ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = 1.6 / capsuleScale;
           ctx.beginPath();
           ctx.moveTo(-80, 31);
           ctx.lineTo(-53, -53);
@@ -1240,7 +1278,7 @@ export const MissionCanvasStage: React.FC = () => {
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
-          // 70-degree forebody heat shield (shoulder y = +31 -> nose apex y = +60)
+          // 70-degree forebody heat shield
           ctx.fillStyle = '#92400e';
           ctx.strokeStyle = '#d97706';
           ctx.beginPath();
@@ -1261,62 +1299,68 @@ export const MissionCanvasStage: React.FC = () => {
           // Exposed dark 3D-CF isogrid avionics & heat-shield support deck backing TPS inside discarded aeroshell
           ctx.fillStyle = '#0f172a';
           ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 1.3;
+          ctx.lineWidth = 1.3 / capsuleScale;
           ctx.beginPath();
           ctx.ellipse(0, 26, 68, 9, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          if (sep > 0.25) {
-            ctx.fillStyle = '#cbd5e1';
-            ctx.font = '12px "IBM Plex Mono", monospace';
-            ctx.fillText('AEROSHELL + 3D-CF AVIONICS/TPS DECK', -126, 82);
-          }
           ctx.restore();
 
-          // Simultaneous pyrotechnic/gas chute mortar fire flash & gas plume right at top cover seam (p = 0.14..0.30)
+          if (sep > 0.25) {
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '11px "IBM Plex Mono", monospace';
+            ctx.fillText(
+              `AEROSHELL (Ø${(capsuleDiamM * 100).toFixed(0)} cm) + 3D-CF DECK`,
+              carrierX - sep * 52 - 96,
+              carrierY + sep * 175 + 68 * capsuleScale + 14
+            );
+          }
+
+          // Simultaneous pyrotechnic/gas chute mortar fire flash & gas plume right at top cover seam
+          const seamY = carrierY - 53 * capsuleScale;
           if (p >= MORTAR_FIRE_P && p <= 0.32) {
             const burstT = clamp((p - MORTAR_FIRE_P) / 0.18, 0, 1);
             const burstAlpha = Math.sin(burstT * Math.PI);
-            const flashY = carrierY - 38;
             ctx.save();
-            const bloom = ctx.createRadialGradient(carrierX, flashY, 4, carrierX, flashY - 12, 48 + burstT * 42);
+            const bloom = ctx.createRadialGradient(carrierX, seamY, 4, carrierX, seamY - 12, 42 + burstT * 38);
             bloom.addColorStop(0, `rgba(255, 251, 235, ${0.95 * burstAlpha})`);
             bloom.addColorStop(0.32, `rgba(251, 191, 36, ${0.82 * burstAlpha})`);
             bloom.addColorStop(0.68, `rgba(249, 115, 22, ${0.42 * burstAlpha})`);
             bloom.addColorStop(1, 'rgba(249, 115, 22, 0)');
             ctx.fillStyle = bloom;
             ctx.beginPath();
-            ctx.arc(carrierX, flashY - 10, 48 + burstT * 42, 0, Math.PI * 2);
+            ctx.arc(carrierX, seamY - 10, 42 + burstT * 38, 0, Math.PI * 2);
             ctx.fill();
 
             // Expanding mortar gas jets pushing canopy & top cover simultaneously upward
             ctx.strokeStyle = `rgba(254, 240, 138, ${0.85 * burstAlpha})`;
             ctx.lineWidth = 2.2;
             for (const ang of [-1.85, -1.57, -1.25, -0.95]) {
-              const r0 = 8;
-              const r1 = 26 + burstT * 48;
+              const r0 = 6;
+              const r1 = 22 + burstT * 42;
               ctx.beginPath();
-              ctx.moveTo(carrierX + Math.cos(ang) * r0, flashY + Math.sin(ang) * r0);
-              ctx.lineTo(carrierX + Math.cos(ang) * r1, flashY + Math.sin(ang) * r1);
+              ctx.moveTo(carrierX + Math.cos(ang) * r0, seamY + Math.sin(ang) * r0);
+              ctx.lineTo(carrierX + Math.cos(ang) * r1, seamY + Math.sin(ang) * r1);
               ctx.stroke();
             }
             ctx.restore();
           }
 
-          // Top cover ejecting SIMULTANEOUSLY with mortar fire starting directly from capsule top seam (carrierX, carrierY - 40)
+          // Top cover ejecting SIMULTANEOUSLY with mortar fire from capsule top seam
           ctx.save();
           const coverX = carrierX + fireT * 78 + sep * 95;
-          const coverY = carrierY - 40 - fireT * 52 - sep * 42;
+          const coverY = seamY - fireT * 52 - sep * 42;
           ctx.translate(coverX, coverY);
           ctx.rotate(-(fireT * 0.45 + sep * 0.65));
+          ctx.scale(capsuleScale, capsuleScale);
           ctx.fillStyle = '#cbd5e1';
           ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = 1.4 / capsuleScale;
           ctx.beginPath();
-          ctx.moveTo(-38, 2.5);
-          ctx.lineTo(-36.5, -2.5);
-          ctx.lineTo(36.5, -2.5);
-          ctx.lineTo(38, 2.5);
+          ctx.moveTo(-53, 3.5);
+          ctx.lineTo(-51, -3.5);
+          ctx.lineTo(51, -3.5);
+          ctx.lineTo(53, 3.5);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
@@ -1340,81 +1384,188 @@ export const MissionCanvasStage: React.FC = () => {
                 };
         }
 
-        // Carrier DGB Parachute + Carrier Body + Carrier-OD Integrated-Top Pancake Mortar (ejects through top ring WITH carrier)
-        const canopyY = phaseId === 'extraction' ? carrierY - 38 - chuteOpen * 44 : carrierY - 82;
-        drawCanopy(carrierX, canopyY, 54, chuteOpen, '#f1f5f9');
+        // True-Scale Carrier DGB Parachute (swivel anchors right at mortar top flange)
+        const lineDeploy =
+          phaseId === 'extraction' ? clamp((p - MORTAR_FIRE_P) / 0.14, 0.2, 1) : 1;
+        const activeShroudLen = mainShroudLen * lineDeploy;
+        const swivelY = mortarTopY - 2.5;
+        const canopyY = swivelY - activeShroudLen;
+        drawCanopy(carrierX, canopyY, mainCanopyR, chuteOpen, '#f1f5f9', activeShroudLen);
 
+        // Carrier Body + Carrier-OD Integrated-Top Pancake Mortar at exact true physical scale
         ctx.save();
         ctx.translate(carrierX, carrierY);
-        // Carrier-OD Integrated-Top Pancake Mortar barrel (exact same width 96 as carrier) + small top-side ring flange + 3× Female REM Latch Fittings
+
+        // Mortar barrel & integrated seating flange
         ctx.fillStyle = '#0f172a';
         ctx.strokeStyle = '#fb923c';
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.roundRect(-48, -30, 96, 11, 2);
-        ctx.fill();
-        ctx.stroke();
-        // Small top-side seating flange that interfaced with the top face of the 3D-CF Mating Ring
-        ctx.fillStyle = '#334155';
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 1.1;
-        ctx.fillRect(-54, -31, 108, 3.5);
-        ctx.strokeRect(-54, -31, 108, 3.5);
-        // 3× Female REM Latch Fittings on top of mortar lid
-        for (const lx of [-34, 0, 34]) {
-          ctx.fillStyle = '#0f172a';
-          ctx.strokeStyle = '#facc15';
-          ctx.lineWidth = 1.0;
-          ctx.fillRect(lx - 3.5, -35, 7, 4);
-          ctx.strokeRect(lx - 3.5, -35, 7, 4);
-        }
-        ctx.fillStyle = '#1e293b';
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(-48, -20, 96, 42, 6);
+        ctx.roundRect(-mortarW / 2, -carrierH / 2 - mortarH, mortarW, mortarH + 1, 2);
         ctx.fill();
         ctx.stroke();
 
-        // Draw probe bays inside carrier
+        // Top-side seating flange interfacing with 3D-CF Mating Ring
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.0;
+        ctx.fillRect(-mortarFlangeW / 2, -carrierH / 2 - mortarH - 1.5, mortarFlangeW, 3);
+        ctx.strokeRect(-mortarFlangeW / 2, -carrierH / 2 - mortarH - 1.5, mortarFlangeW, 3);
+
+        // 3× Female REM Latch Fittings on top of mortar lid
+        for (const lx of [-mortarW * 0.34, 0, mortarW * 0.34]) {
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 0.9;
+          ctx.fillRect(lx - 2.5, -carrierH / 2 - mortarH - 4.5, 5, 3);
+          ctx.strokeRect(lx - 2.5, -carrierH / 2 - mortarH - 4.5, 5, 3);
+        }
+
+        // Main Probe Carrier cylinder
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(-carrierW / 2, -carrierH / 2, carrierW, carrierH, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Draw probe bays inside carrier (proportional bay pitch)
         const count = state.mission.count;
+        const bayW = Math.max(3.2, Math.min(7, (carrierW * 0.72) / Math.max(2, count * 1.15)));
+        const bayH = Math.max(12, carrierH * 0.68);
+        const bayLocalX = (idx: number) =>
+          count <= 1 ? 0 : -carrierW * 0.32 + (idx * carrierW * 0.64) / (count - 1);
+
         for (let i = 0; i < count; i++) {
-          const bx = -34 + (i * 68) / Math.max(1, count - 1);
+          const bx = bayLocalX(i);
           const pr = frame.probes[i];
           if (!pr || pr.status === 'stowed') {
             ctx.fillStyle = '#38bdf8';
-            ctx.fillRect(bx - 4, -12, 8, 28);
+            ctx.fillRect(bx - bayW / 2, -bayH / 2 + 2, bayW, bayH);
           } else {
             ctx.strokeStyle = '#475569';
-            ctx.strokeRect(bx - 4, -12, 8, 28);
+            ctx.lineWidth = 0.9;
+            ctx.strokeRect(bx - bayW / 2, -bayH / 2 + 2, bayW, bayH);
           }
         }
         ctx.restore();
 
-        // Draw released probes
+        // Draw released probes in Phase 06+:
+        // Probes drop ONE AT A TIME in series straight out of their carrier bays,
+        // accelerate nose-down into clear sky BELOW the carrier, and ONLY THEN deploy their drogue chutes!
+        const delaySec = Math.max(0.4, state.flight.probeDelaySec);
+        const inflateSec = Math.max(0.5, state.flight.inflateSec);
+        const smooth = (u: number) => u * u * (3 - 2 * u);
+        const clearDropPx = Math.max(60, probeLenPx * 0.55 + probeDrogueR * 1.05 + 14);
+        const spreadStep = count <= 3 ? 118 : Math.min(92, 620 / Math.max(1, count - 1));
+
         frame.probes.forEach((pr, idx) => {
           if (pr.status === 'stowed') return;
-          const spreadX = (idx - (count - 1) / 2) * 82 + clamp(pr.xOffsetM * 0.2, -120, 120);
-          const px = carrierX + spreadX;
-          const py = pr.status === 'landed' ? 445 : clamp(445 - (pr.altM / maxAlt) * 300, 100, 440);
-          drawCanopy(px, py - 44, 24, pr.chuteOpen, '#bae6fd');
+          const dtRel = pr.dtSinceReleaseSec ?? 0;
+          const bxLocal = bayLocalX(idx);
+          const bayWorldX = carrierX + bxLocal;
+          const targetSpreadX = (idx - (count - 1) / 2) * spreadStep + clamp(pr.xOffsetM * 0.15, -50, 50);
+
+          // Stay vertically aligned under carrier bay during freefall drop; fan laterally after drogue deploys below carrier
+          const lateralBlend = smooth(clamp((dtRel - delaySec * 0.85) / inflateSec, 0, 1));
+          const px = bayWorldX + (targetSpreadX - bxLocal) * lateralBlend;
+
+          let py: number;
+          if (pr.status === 'landed') {
+            py = 445;
+          } else if (dtRel <= delaySec) {
+            const dropFrac = clamp(dtRel / delaySec, 0, 1);
+            const dropOffset = probeLenPx * 0.4 + Math.pow(dropFrac, 1.35) * (clearDropPx - probeLenPx * 0.4);
+            py = carrierBottomY + dropOffset;
+          } else {
+            const altDropPx = Math.max(0, (frame.carrierAltM - pr.altM) * 0.18);
+            const timeDropPx = (dtRel - delaySec) * 8.5;
+            py = clamp(
+              carrierBottomY + clearDropPx + Math.max(altDropPx, timeDropPx),
+              carrierBottomY + clearDropPx,
+              432
+            );
+          }
+
+          // Vertical freefall release trail while chuteOpen === 0 (strictly before drogue opens)
+          if (pr.chuteOpen <= 0.02) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(px, carrierBottomY + 2);
+            ctx.lineTo(px, py - probeLenPx * 0.5);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          } else {
+            // Drogue canopy deploys ONLY AFTER probe has dropped clear below carrier
+            const lineStretch = clamp(pr.chuteOpen * 1.4, 0.42, 1);
+            const activeDrogueShroud = probeDrogueShroudLen * lineStretch;
+            const probeTopY = py - probeLenPx * 0.5;
+            drawCanopy(
+              px,
+              probeTopY - activeDrogueShroud,
+              probeDrogueR,
+              pr.chuteOpen,
+              '#bae6fd',
+              activeDrogueShroud
+            );
+          }
+
+          // True-scale Penetrator Probe body (30 cm tall)
+          const bodyH = probeLenPx * 0.72;
           ctx.save();
           ctx.translate(px, py);
           ctx.fillStyle = pr.id === selectedProbeId ? '#38bdf8' : '#e2e8f0';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 0.8;
           ctx.beginPath();
-          ctx.roundRect(-5, -14, 10, 24, 2);
+          ctx.roundRect(-probeW / 2, -probeLenPx / 2, probeW, bodyH, 1.5);
           ctx.fill();
+          ctx.stroke();
           ctx.beginPath();
-          ctx.moveTo(-5, 10);
-          ctx.lineTo(0, 20);
-          ctx.lineTo(5, 10);
+          ctx.moveTo(-probeW / 2, -probeLenPx / 2 + bodyH);
+          ctx.lineTo(0, probeLenPx / 2);
+          ctx.lineTo(probeW / 2, -probeLenPx / 2 + bodyH);
           ctx.closePath();
           ctx.fill();
-          ctx.fillStyle = '#f8fafc';
-          ctx.font = '11px "IBM Plex Mono", monospace';
-          ctx.fillText(`P${pr.id}`, -7, 34);
+          ctx.fillStyle = pr.chuteOpen <= 0.02 ? '#fde68a' : '#f8fafc';
+          ctx.font = '600 10.5px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`P${pr.id}`, 0, probeLenPx / 2 + 12);
           ctx.restore();
         });
+
+        if (phaseId === 'release') {
+          const freefalling = frame.probes.filter((pr) => pr.status === 'descending' && pr.chuteOpen <= 0.02);
+          const deployed = frame.probes.filter((pr) => pr.status !== 'stowed' && pr.chuteOpen > 0.02);
+          const releasedCount = frame.probes.filter((pr) => pr.status !== 'stowed').length;
+          if (freefalling.length > 0) {
+            const activeFree = freefalling[freefalling.length - 1];
+            extractionBanner = {
+              text: `● SERIAL DROP ${releasedCount}/${count}: P${activeFree.id} DROPPING BELOW CARRIER (DROGUE HOLDS UNTIL CLEAR)`,
+              color: '#fbbf24',
+            };
+          } else if (releasedCount === 0) {
+            extractionBanner = {
+              text: `● RELEASE GATE (${(state.flight.releaseAltM / 1000).toFixed(1)} km) · PREPARING SERIAL PROBE RELEASE (${state.flight.releaseCadenceSec} s CADENCE)`,
+              color: '#38bdf8',
+            };
+          } else if (deployed.length < count) {
+            extractionBanner = {
+              text: `● SERIAL DROP ${deployed.length}/${count} DROGUE OPEN BELOW CARRIER · NEXT BAY ARMED`,
+              color: '#38bdf8',
+            };
+          } else {
+            extractionBanner = {
+              text: `● ALL ${count}/${count} PROBES DROPPED IN SERIES · DROGUES DEPLOYED BELOW CARRIER`,
+              color: '#34d399',
+            };
+          }
+        }
       }
 
       ctx.fillStyle = '#e2e8f0';
@@ -1428,7 +1579,7 @@ export const MissionCanvasStage: React.FC = () => {
       ctx.fillStyle = '#38bdf8';
       ctx.font = '10.5px "IBM Plex Mono", monospace';
       ctx.fillText(
-        `INTERIOR: 100% 3D-PRINTED CF-PEEK CUTOUTS (ZERO METAL) · AVIONICS DECK = HEAT-SHIELD SUPPORT`,
+        `SCALE: CAPSULE Ø${(capsuleDiamM * 100).toFixed(0)} cm · CARRIER Ø${(carrierDiamM * 100).toFixed(0)} cm · MAIN CHUTE Ø${(mainChuteDiamM * 100).toFixed(0)} cm · PROBE DROGUE Ø${(probeChuteDiamM * 100).toFixed(0)} cm`,
         24,
         72
       );
@@ -1461,13 +1612,17 @@ export const MissionCanvasStage: React.FC = () => {
       ctx.lineTo(520, 415);
       ctx.stroke();
 
-      // Probes landing across left field
+      // Probes landing across left field (proportional 0.85 m drogue vs 0.30 m probe)
       const count = state.mission.count;
+      const p7Scale = 52;
+      const p7DrogueR = (state.mission.probeChuteM * p7Scale) / 2;
+      const p7DrogueShroud = p7DrogueR * 1.2;
+      const p7ProbeH = 0.3 * p7Scale;
       frame.probes.forEach((pr, idx) => {
         const px = 70 + (idx * 380) / Math.max(1, count - 1);
         const py = pr.status === 'landed' ? 415 : clamp(415 - (pr.altM / state.flight.releaseAltM) * 310, 75, 415);
         if (pr.status !== 'landed') {
-          drawCanopy(px, py - 42, 22, pr.chuteOpen, '#bae6fd');
+          drawCanopy(px, py - p7ProbeH * 0.5 - p7DrogueShroud, p7DrogueR, pr.chuteOpen, '#bae6fd', p7DrogueShroud);
         } else {
           // 2× Coiled-to-Straight Rabbit-Ear Piano-Wire V-Dipole UHF Antenna standing on surface
           ctx.strokeStyle = '#c084fc';
@@ -1487,7 +1642,7 @@ export const MissionCanvasStage: React.FC = () => {
         }
         ctx.fillStyle = pr.id === selectedProbeId ? '#38bdf8' : '#e2e8f0';
         ctx.beginPath();
-        ctx.roundRect(px - 5, py - 14, 10, 22, 2);
+        ctx.roundRect(px - 4, py - p7ProbeH * 0.5, 8, p7ProbeH, 2);
         ctx.fill();
         ctx.fillStyle = '#f8fafc';
         ctx.font = '11px "IBM Plex Mono", monospace';

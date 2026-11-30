@@ -812,12 +812,12 @@ export const LabOnChipSection: React.FC = () => {
               <div className="text-[11px] text-slate-500">z_top 238 &lt;= 278 mm</div>
             </div>
             <div className="border border-slate-200 bg-slate-50 p-2.5">
-              <div className="text-[10px] uppercase text-slate-500">3× Anchor Pin Burial</div>
+              <div className="text-[10px] uppercase text-slate-500">R50 Harpoon Burial</div>
               <div className="mt-0.5 font-semibold text-slate-900">
-                {evalResult.mechanicalIntegration.anchorBurialMarginMm >= 0 ? '+' : ''}
-                {evalResult.mechanicalIntegration.anchorBurialMarginMm.toFixed(1)} mm
+                {evalResult.mechanicalIntegration.harpoonBurialMarginMm >= 0 ? '+' : ''}
+                {evalResult.mechanicalIntegration.harpoonBurialMarginMm.toFixed(1)} mm
               </div>
-              <div className="text-[11px] text-slate-500">z=49 mm below duricrust</div>
+              <div className="text-[11px] text-slate-500">z=48 mm below duricrust</div>
             </div>
             <div className="border border-slate-200 bg-slate-50 p-2.5">
               <div className="text-[10px] uppercase text-slate-500">Auger Spline / Scraper</div>
@@ -885,14 +885,14 @@ export const LabOnChipSection: React.FC = () => {
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
               <button
                 type="button"
-                onClick={() => setInputs((p) => ({ ...p, injectAnchorPinFault: !p.injectAnchorPinFault }))}
+                onClick={() => setInputs((p) => ({ ...p, injectHarpoonStabilityFault: !p.injectHarpoonStabilityFault }))}
                 className={`px-2 py-1 border ${
-                  inputs.injectAnchorPinFault
+                  inputs.injectHarpoonStabilityFault
                     ? 'bg-rose-700 text-white border-rose-700'
                     : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                 }`}
               >
-                {inputs.injectAnchorPinFault ? 'Clear Anchor Fault' : 'Test Anchor Inhibit'}
+                {inputs.injectHarpoonStabilityFault ? 'Clear Burial Fault' : 'Test Burial/Tilt Inhibit'}
               </button>
               <button
                 type="button"

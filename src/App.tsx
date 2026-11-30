@@ -206,7 +206,7 @@ const FreyaWorkspaceShell: React.FC = () => {
               onClick={handleDownloadFullLabZip}
               disabled={exportingLabZip}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-700 hover:bg-emerald-800 text-white rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
-              title="Download the entire FREYA Engineering Lab (8 raw .scad files, 18-part .stl kit, CAD blueprints PDF, 13 transparent hardware PNG artifacts, live simulation telemetry) + complete Requirements Specification (SRS PDF, CSV, JSON) as one .zip archive"
+              title="Download the entire FREYA Engineering Lab (8 raw .scad files, 17-part .stl kit, CAD blueprints PDF, 13 transparent hardware PNG artifacts, live simulation telemetry) + complete Requirements Specification (SRS PDF, CSV, JSON) as one .zip archive"
             >
               {exportingLabZip ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

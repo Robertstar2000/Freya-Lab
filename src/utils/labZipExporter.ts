@@ -11,6 +11,7 @@ import { buildLiveFormulas, PHYSICAL_CONSTANTS } from '../physics/formulasCatalo
 import { createDefaultLocInputs, evaluateLabOnChip } from '../physics/labOnChipModel';
 import {
   buildAllScadPdfBlob,
+  buildScadWithVisualsPdfBlob,
   buildSrsToPdfBlob,
   generateMultiPartStl,
   triggerBlobDownload,
@@ -68,6 +69,9 @@ function buildRequirementsCsv(syncedRequirements: SyncedRequirementResult[]): st
     'Subsystem',
     'Applies',
     'Live Status',
+    'Disposition Markers',
+    'Solution Status',
+    'Solution / Provisional Statement',
     'Measured Value',
     'Threshold',
     'Verification',
@@ -81,6 +85,13 @@ function buildRequirementsCsv(syncedRequirements: SyncedRequirementResult[]): st
       r.req.subsystem,
       r.req.applies,
       r.liveStatus,
+      r.disposition.tags.map((t) => `${t.label}: ${t.detail}`).join(' | '),
+      r.disposition.solutionStatus === 'confirmed'
+        ? 'SOLUTION'
+        : r.disposition.solutionStatus === 'provisional'
+          ? 'PROVISIONAL SOLUTION'
+          : 'NO CURRENT SOLUTION',
+      r.disposition.solutionText ?? '',
       r.liveMeasuredValue ?? '',
       r.liveThresholdValue ?? '',
       r.req.verification,
@@ -98,6 +109,7 @@ function buildReadmeText(
   sim: FlightSimulationResult,
   syncedRequirements: SyncedRequirementResult[],
   cadPageCount: number,
+  cadVisualPageCount: number,
   srsPageCount: number,
   stlFilename: string,
   stlPartCount: number
@@ -132,12 +144,14 @@ function buildReadmeText(
     '',
     'ARCHIVE CONTENTS:',
     '1. requirements/',
-    `   - freya-config-${configKey.toLowerCase()}-srs-rev12.pdf (${srsPageCount}-page full synchronized SRS PDF)`,
+    `   - freya-config-${configKey.toLowerCase()}-srs-rev12.pdf (${srsPageCount}-page full synchronized SRS PDF incl. Section 7 Science Report)`,
     `   - FREYA-SRS-Config-${configKey}-Compliance.csv (${syncedRequirements.length} requirements register)`,
-    `   - FREYA-SRS-Config-${configKey}-Specification.json (structured spec, live compliance & constants)`,
+    `   - FREYA-SRS-Config-${configKey}-Specification.json (structured spec, Science Experiment Report, live compliance & constants)`,
+    '   - FREYA-Science-Experiment-Requirements-Report.md (unified Benner outline + Lab-on-Chip allocation report)',
     '',
     '2. cad/',
     `   - freya-config-${configKey.toLowerCase()}-all-scad-blueprints.pdf (${cadPageCount}-page landscape CAD blueprint package incl. Mortar Cutaway)`,
+    `   - freya-config-${configKey.toLowerCase()}-scad-drawings-and-visuals.pdf (${cadVisualPageCount}-page SCAD drawings paired w/ visual subassembly images & 13 large hardware plates)`,
     `   - scad/ (${ALL_SCAD_TARGETS.length} raw parametric OpenSCAD .scad source files, ready for OpenSCAD 2021.01+)`,
     ...ALL_SCAD_TARGETS.map((t) => `       * ${getScadFilenameForTarget(t, configKey)}`),
     `   - stl/${stlFilename} (${stlPartCount}-part uniform 200 mm scale 3D-printable kit)`,
@@ -156,7 +170,7 @@ function buildReadmeText(
 }
 
 /**
- * Packages the entire live FREYA Engineering Lab (all 8 raw .scad files, 18-part .stl kit,
+ * Packages the entire live FREYA Engineering Lab (all 8 raw .scad files, 17-part .stl kit,
  * 13-page CAD Blueprints PDF, full live simulation telemetry JSON) AND the complete synchronized
  * Requirements Specification (SRS PDF, Compliance CSV, structured SRS JSON) into a single .zip archive.
  */
@@ -189,6 +203,9 @@ export async function exportEntireFreyaLabZip(
       shortfall: syncedRequirements.filter((r) => r.liveStatus === 'SHORTFALL').length,
       marginal: syncedRequirements.filter((r) => r.liveStatus === 'MARGINAL').length,
       openVerification: syncedRequirements.filter((r) => r.liveStatus === 'OPEN_VERIFICATION').length,
+      solutionConfirmed: syncedRequirements.filter((r) => r.disposition.solutionStatus === 'confirmed').length,
+      solutionProvisional: syncedRequirements.filter((r) => r.disposition.solutionStatus === 'provisional').length,
+      solutionNone: syncedRequirements.filter((r) => r.disposition.solutionStatus === 'none').length,
     },
     physicalConstants: PHYSICAL_CONSTANTS,
     liveFormulas,
@@ -197,6 +214,7 @@ export async function exportEntireFreyaLabZip(
       liveStatus: item.liveStatus,
       liveMeasuredValue: item.liveMeasuredValue ?? null,
       liveThresholdValue: item.liveThresholdValue ?? null,
+      disposition: item.disposition,
       rationale: REQUIREMENT_MINI_ABSTRACTS[item.req.id] ?? '',
     })),
   };
@@ -205,10 +223,60 @@ export async function exportEntireFreyaLabZip(
     JSON.stringify(srsJsonPayload, null, 2)
   );
 
-  // 2. CAD Blueprints PDF + All 8 Raw OpenSCAD (.scad) Files + 18-Part 200mm STL Kit
+  const sciReport = SPEC_DOCUMENT.scienceExperimentReport;
+  const locEvalSnapshot = evaluateLabOnChip(createDefaultLocInputs(), state, sim);
+  const sciReportMd = [
+    `# ${sciReport.title}`,
+    `**Document ID:** ${sciReport.revision} · **Config:** ${state.configKey} (${state.mission.name})`,
+    `**Authority:** ${sciReport.authority}`,
+    '',
+    '## 1. Executive Summary',
+    sciReport.executiveSummary,
+    '',
+    '## 2. Lab-on-Chip Allocation Boundary',
+    sciReport.locBoundarySummary,
+    '',
+    `- **Active LoC Array:** 5 chips x 3 optical cells = 15 channels (${locEvalSnapshot.nominalCellVolumeUl.toFixed(2)} uL/cell), ${locEvalSnapshot.totalChipMassG.toFixed(2)} g total (${locEvalSnapshot.probeMassPct.toFixed(2)}% of ${state.mission.probeKg.toFixed(2)} kg probe)`,
+    `- **LoC Power Draw:** ${locEvalSnapshot.activePowerMw} mW active / ${locEvalSnapshot.averagePowerMw.toFixed(2)} mW average at 1% duty cycle (${locEvalSnapshot.energyOverMissionWh.toFixed(3)} Wh over ${state.mission.operationHours} h)`,
+    '',
+    '## 3. Protocol Trade Comparison (Slide 3 Wet Extraction vs. Slide 4 Dry Gas-Trap)',
+    '| Parameter | Slide 3 (Wet Extraction / Benner) | Slide 4 (Sealed Dry Gas-Trap) | Governing SRS Disposition |',
+    '| --- | --- | --- | --- |',
+    ...sciReport.protocolEnvelopeComparison.map(
+      (r) => `| ${r.parameter} | ${r.slide3WetExtraction} | ${r.slide4DryGasTrap} | ${r.governingDisposition} |`
+    ),
+    '',
+    '## 4. End-to-End Experimental Sequence (Steps 1–9)',
+    ...sciReport.experimentalSteps.flatMap((st) => [
+      `### Step ${st.stepNumber}: ${st.phaseName} (${st.timeWindow})`,
+      `- **Operational Action:** ${st.operationalAction}`,
+      `- **Hardware & Chemistry Requirements:** ${st.hardwareAndChemistryRequirements}`,
+      `- **Control & Safety Gate:** ${st.controlAndSafetyGate}`,
+      `- **SRS Trace:** ${st.srsIds.join(', ')}`,
+      '',
+    ]),
+    '## 5. Subsystem Hardware Allocation (Lab-on-Chip vs. External Probe)',
+    '| Experiment Function | Host Subsystem | LoC Coverage | Allocated Hardware & Rationale |',
+    '| --- | --- | --- | --- |',
+    ...sciReport.subsystemAllocation.map(
+      (al) => `| ${al.functionArea} | ${al.hostSubsystem} | ${al.locShare} | ${al.allocatedHardware} — ${al.rationaleAndInterface} |`
+    ),
+    '',
+    '## 6. Mandatory Scientific Controls & Closure Gates',
+    ...sciReport.mandatoryControlsAndGates.map(
+      (ctl) =>
+        `- **${ctl.id} (${ctl.title}) [${ctl.srsIds.join(', ')}]:** ${ctl.requirement} *Confounder prevented:* ${ctl.confounderPrevented}`
+    ),
+    '',
+  ].join('\n');
+  reqFolder.file('FREYA-Science-Experiment-Requirements-Report.md', sciReportMd);
+
+  // 2. CAD Blueprints PDF + SCAD & Visual Subassemblies PDF + All 8 Raw OpenSCAD (.scad) Files + 17-Part 200mm STL Kit
   const cadFolder = zip.folder('cad')!;
   const cadPdf = await buildAllScadPdfBlob(state, sim, overlays);
   cadFolder.file(cadPdf.filename, cadPdf.blob);
+  const cadVisualPdf = await buildScadWithVisualsPdfBlob(state, sim, overlays);
+  cadFolder.file(cadVisualPdf.filename, cadVisualPdf.blob);
 
   const scadFolder = cadFolder.folder('scad')!;
   for (const target of ALL_SCAD_TARGETS) {
@@ -347,6 +415,7 @@ export async function exportEntireFreyaLabZip(
       sim,
       syncedRequirements,
       cadPdf.pageCount,
+      cadVisualPdf.pageCount,
       srsPdf.pageCount,
       stlResult.filename,
       stlResult.partCount
@@ -362,8 +431,8 @@ export async function exportEntireFreyaLabZip(
   const filename = `FREYA-Mission-Lab-and-SRS-Config-${cfgLower.toUpperCase()}.zip`;
   const handle = triggerBlobDownload(zipBlob, filename);
 
-  // Count total files packaged in the archive (3 req + 1 cadPdf + 8 scad + 2 stl + 1 sim + N pngs + 1 imgManifest + 1 README)
-  const fileCount = 3 + 1 + ALL_SCAD_TARGETS.length + 2 + 1 + packagedImageCount + 1 + 1;
+  // Count total files packaged in the archive (4 req + 2 cadPdf + 8 scad + 2 stl + 1 sim + N pngs + 1 imgManifest + 1 README)
+  const fileCount = 4 + 2 + ALL_SCAD_TARGETS.length + 2 + 1 + packagedImageCount + 1 + 1;
 
   return {
     ...handle,

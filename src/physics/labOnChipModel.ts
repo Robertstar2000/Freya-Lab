@@ -74,8 +74,8 @@ export interface LocOpticalInputs {
   syntheticPulseCps: number;
   /** Periodic science telemetry cadence in minutes (FR-MIS-024 / FR-PRB-SEQ-014) */
   telemetryCadenceMin: number;
-  /** Fault injection: simulate 1 failed anchor pin to verify FR-MIS-026 auger feed inhibit */
-  injectAnchorPinFault: boolean;
+  /** Fault injection: simulate shallow harpoon burial / post-impact tilt fault to verify FR-MIS-026 auger inhibit */
+  injectHarpoonStabilityFault: boolean;
   /** Fault injection: simulate missing tube seal or blocked gas path to verify FR-MIS-029 start inhibit */
   injectSealOrGasFault: boolean;
 }
@@ -126,7 +126,7 @@ export interface LocMechanicalIntegration {
   wallRadialClearanceMm: number;
   adjacentChipChordGapMm: number;
   drogueAxialClearanceMm: number;
-  anchorBurialMarginMm: number;
+  harpoonBurialMarginMm: number;
   augerSplineEngageMm: number;
   scraperClearanceMm: number;
   allClearancesPass: boolean;
@@ -217,7 +217,7 @@ export function createDefaultLocInputs(): LocOpticalInputs {
     viewMode: 'exploded',
     syntheticPulseCps: 14.5,
     telemetryCadenceMin: 5,
-    injectAnchorPinFault: false,
+    injectHarpoonStabilityFault: false,
     injectSealOrGasFault: false,
   };
 }
@@ -447,7 +447,7 @@ export function evaluateLabOnChip(
   const drogueBayFloorZMm = sim.scadDerived.probeTotalLengthMm - 22;
   const drogueAxialClearanceMm = drogueBayFloorZMm - locZTopMm;
   const duricrustDepthMm = (sim.penetration[1]?.ponceletDepthM ?? 0.16) * 1000;
-  const anchorBurialMarginMm = duricrustDepthMm - 49;
+  const harpoonBurialMarginMm = duricrustDepthMm - 48;
   const augerSplineEngageMm =
     Math.min(
       state.scad.driveHubZMm + state.scad.driveHubHeightMm,
@@ -464,7 +464,7 @@ export function evaluateLabOnChip(
     wallRadialClearanceMm,
     adjacentChipChordGapMm,
     drogueAxialClearanceMm,
-    anchorBurialMarginMm,
+    harpoonBurialMarginMm,
     augerSplineEngageMm,
     scraperClearanceMm,
     allClearancesPass:
@@ -544,7 +544,7 @@ export function evaluateLabOnChip(
   ];
 
   // FR-PRB-SEQ-001..014 Telemetry & Hardware Interlock Verification
-  const augerAllowed = !inputs.injectAnchorPinFault && anchorBurialMarginMm >= 0;
+  const augerAllowed = !inputs.injectHarpoonStabilityFault && harpoonBurialMarginMm >= 0;
   const sealAndGasVerified = augerAllowed && !inputs.injectSealOrGasFault && pressureNominal;
   const opticalHealthy = stations.every((s) => s.valid);
   const sequenceGates: LocSequenceGate[] = [
@@ -567,12 +567,14 @@ export function evaluateLabOnChip(
     {
       seqId: 'SEQ-06',
       reqId: 'FR-MIS-026',
-      stepName: '3× 120° Anchor Pin Interlock & Auger Extraction',
-      telemetryReport: inputs.injectAnchorPinFault ? 'INHIBITED: Anchor pin #3 unconfirmed' : '3/3 pins locked @ z=49 mm; auger stroke 50 mm',
+      stepName: 'Integral Steel Harpoon Fin Burial (R=50 mm) & Stability Gate',
+      telemetryReport: inputs.injectHarpoonStabilityFault
+        ? 'INHIBITED: Post-impact IMU tilt / harpoon burial unverified'
+        : '3× R=50 mm steel harpoon fins embedded (z=48 mm); auger stroke 50 mm',
       status: augerAllowed ? 'COMPLETE' : 'INHIBITED',
-      detail: inputs.injectAnchorPinFault
-        ? 'FR-MIS-026 interlock active: axial auger feed blocked to prevent probe push-out/tip.'
-        : `Anchors submerged +${anchorBurialMarginMm.toFixed(1)} mm below surface; spline engage ${augerSplineEngageMm.toFixed(1)} mm.`,
+      detail: inputs.injectHarpoonStabilityFault
+        ? 'FR-MIS-026 interlock active: axial auger feed blocked on unverified burial/tilt stability.'
+        : `Steel harpoon fins submerged +${harpoonBurialMarginMm.toFixed(1)} mm below surface; spline engage ${augerSplineEngageMm.toFixed(1)} mm.`,
     },
     {
       seqId: 'SEQ-07..09',

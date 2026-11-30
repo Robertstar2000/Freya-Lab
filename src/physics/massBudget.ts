@@ -209,18 +209,18 @@ export function computeCoupledMassBudget(params: {
   }[] = [
     {
       id: 'PRB-STR',
-      name: 'Penetrator Tip & 3D-Printed CF Cutout Body/Bulkheads',
-      baseCbe: 0.295,
+      name: 'Steel Harpoon Head (R50 Fins) & 3D-CF Cutout Body/Bulkheads',
+      baseCbe: 0.335,
       targetAlloc: 0.456,
-      formula: 'Hollow penetrator tip (42 mm) + 3D-printed continuous CF-PEEK stepped barrel & cutout interior ribs',
+      formula: 'Monolithic hardened steel penetrating head w/ 3× integral R=50 mm harpoon fins + 3D-CF stepped barrel & cutout ribs',
       req: 'FR-MIS-031',
     },
     {
       id: 'PRB-AUG',
-      name: 'Axial Auger, Hollow-Shaft Stepper & 3× CF-Housed Anchors',
-      baseCbe: 0.185,
+      name: 'Axial Auger, Hollow-Shaft Stepper & 3D-CF Spline Hub',
+      baseCbe: 0.145,
       targetAlloc: 0.288,
-      formula: '10 mm auger (252 mm) + pancake stepper + 3D-printed CF cutout anchor guides & spline hub',
+      formula: '10 mm helical auger (252 mm) + pancake stepper + 3D-printed CF cutout drive spline hub (zero moving anchors)',
       req: 'FR-MIS-025',
     },
     {

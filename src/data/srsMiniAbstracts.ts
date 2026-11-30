@@ -31,7 +31,7 @@ export const SRS_SECTION_ABSTRACTS = {
     Carrier:
       'Paragraph 2.3 defines the parachuted dispenser bus extracted from the aeroshell at 10 km altitude to sequence and release the individual science probes. Its Carrier-OD Integrated-Top 3D-CF Pancake DGB Parachute Mortar (matching exact carrier OD Ø450 mm A / Ø412 mm B so it ejects cleanly through the 3D-CF top ring WITH the carrier simultaneously when the mortar fires, topped by a small top-side ring seating flange and 3 female REM latch fittings), integral shroud loops, battery cradle, bare-PWB electronics racks, and simplified single-bar 3D-CF probe release latches driven by a compact micro linear actuator are all 3D-printed continuous carbon-fiber (CF-PEEK) with weight-saving cutouts and zero interior metal.',
     Probe:
-      'Paragraph 2.4 defines the self-contained ~2 kg target (1.15 kg CBE / 1.38 kg +20% MGA) surface science penetrator responsible for drogue-stabilized impact, anchored subsurface regolith extraction via an unobstructed open Ti-6Al-4V nose bore (no base scraper) and helical auger lifting soil to an upper scraper blade positioned between the 7-tube carousel and sealing cover, sealed Lab-on-Chip microfluidic gas-channel assay execution via flexible transfer tubes, and UHF Earth relay. All internal probe racks, 8-cell 3D-CF battery carriage, bulkheads, and per-LoC SiPM clamps are 3D-printed CF-PEEK with lightening cutouts (zero interior metal), maximizing science margin inside the distributed surface network.',
+      'Paragraph 2.4 defines the self-contained ~2 kg target (1.15 kg CBE / 1.38 kg +20% MGA) surface science penetrator responsible for drogue-stabilized impact, post-penetration stability via 3× integral swept harpoon-like fins machined monolithically from the hardened steel penetrating head (extending out to the R = 50 mm upper top-hat radius with zero moving anchor pins, springs, or keeper solenoid), subsurface regolith extraction via an unobstructed open steel nose bore (no base scraper) and helical auger lifting soil to an upper scraper blade positioned between the 7-tube carousel and sealing cover, sealed Lab-on-Chip microfluidic gas-channel assay execution via flexible transfer tubes, and UHF Earth relay. All internal probe racks, 8-cell 3D-CF battery carriage, bulkheads, and per-LoC SiPM clamps are 3D-printed CF-PEEK with lightening cutouts (zero interior metal), maximizing science margin inside the distributed surface network.',
   } as Record<string, string>,
 
   sec2_5:
@@ -76,6 +76,9 @@ export const SRS_SECTION_ABSTRACTS = {
 
   sec6_2:
     'Paragraph 6.2 compiles the primary aerospace, planetary science, and instrumentation literature citations that substantiate FREYA’s physical models, heritage envelopes, and analytical methods. Grounding engineering choices in peer-reviewed primary sources supports independent technical audit.',
+
+  sec7:
+    'Section 7.0 synthesizes the Benner (2026-11-12 NITLS) two-page experimental outline and the Slide 3/4 assay trades into one unified engineering report inside the Requirements Specification—defining the exact 9-step operational sequence, chemistry and control rules, and the physical allocation boundary between the 5-module Lab-on-Chip array and external carousel, auger, filtration, and avionics hardware.',
 
   appA:
     'Appendix A publishes the exact planetary constants and live mathematical equations executing inside the FREYA physics engine. Exposing the governing equations alongside live substituted values makes the entire simulation transparent, reproducible, and auditable against hand calculations.',
@@ -140,7 +143,7 @@ export const REQUIREMENT_MINI_ABSTRACTS: Record<string, string> = {
   'FR-MIS-025':
     'Specifies a compact single-axis coaxial auger passing through the metal nose and payload stack to reach 50 mm below the nose tip while keeping the high-torque stepper rigidly mounted above the assay ring, maximizing sampling depth within tight mass and diameter bounds.',
   'FR-MIS-026':
-    'Prevents the auger from jacking the lightweight probe out of Martian regolith or tipping it over by requiring three 120° spring-driven radial anchor pins and a strict software/mechanical interlock verifying full pin extension before auger descent.',
+    'Eliminates moving radial anchor pin/spring/solenoid failure modes by machining three 120° harpoon-like stabilizing fins directly into the hardened steel penetrating head—extending out to the exact R = 50 mm top-hat radius to passively resist auger pullout and torque once burial/IMU stability is confirmed.',
   'FR-MIS-027':
     'Establishes the 7-position through-bore sample carousel (5 experiment tubes + 2 protected control/calibration positions) and stationary groove scraper so regolith is metered cleanly into active vessels without contaminating blanks or calibration standards.',
   'FR-MIS-028':
@@ -148,9 +151,9 @@ export const REQUIREMENT_MINI_ABSTRACTS: Record<string, string> = {
   'FR-MIS-029':
     'Guarantees gas-tight containment and zero cross-talk during incubation by requiring an actuated sealing lid with dedicated gas lines from each tube to its Lab-on-Chip channel, verified seal integrity, and individual radiation sensing per tube stream.',
   'FR-MIS-030':
-    'Consolidates all probe mechanical actuators and flight avionics into a coherent electromechanical architecture—pairing slow high-torque steppers, dual solenoids, IMU, thermal sensors, battery, and RF transmitter under one deterministic controller.',
+    'Consolidates all probe mechanical actuators and flight avionics into a coherent electromechanical architecture—pairing slow high-torque steppers, a single cover-closing solenoid (passive harpoon head needs no anchor solenoid), IMU, thermal sensors, battery, and RF transmitter under one deterministic controller.',
   'FR-MIS-031':
-    'Defines the stepped probe structural envelope—combining an impact-hardened metal nose with a 3D-printed CFRP honeycomb body and 65%-diameter lower shaft—to maximize soil penetration depth while housing the wider assay/avionics bay within a 2 kg cap.',
+    'Defines the stepped probe structural envelope—combining a monolithic hardened steel penetrating head with R = 50 mm integral harpoon fins and a 3D-printed CFRP honeycomb body (lower Ø65 mm shaft, upper Ø100 mm top hat)—to maximize penetration and passive stability within a 2 kg cap.',
   'FR-MIS-032':
     'Binds the entire probe subsystem to strict sequential execution of FR-PRB-SEQ-001 through FR-PRB-SEQ-014 within the 72-hour test objective, preventing out-of-order actuation that could spoil samples or waste battery capacity.',
 

@@ -276,17 +276,17 @@ export const TRADE_STUDIES: TradeStudyDefinition[] = [
       const sim = runFreyaSimulation(s);
       const duricrust = sim.penetration[1];
       const depthCm = duricrust.ponceletDepthM * 100;
-      const targetCm = 12.0; // Ideal nose burial: deep enough for 2-5 cm sample + 3 radial anchor pins (49 mm), safely < 20 cm barrel
+      const targetCm = 12.0; // Ideal nose burial: deep enough for 2-5 cm sample + 3 integral R=50 mm steel harpoon fins (z=48 mm), safely < 20 cm barrel
       const shockPenalty = duricrust.peakDecelG > 2500 ? (duricrust.peakDecelG - 2500) * 0.02 : 0;
       const overLenPenalty = duricrust.exceedsProbeLength ? 120 : 0;
       const underSamplePenalty = !duricrust.reachesSampleZone2to5Cm ? 120 : 0;
-      const anchorPinDepthOk = depthCm >= 5.5; // Ensures radial anchor pins at z=49 mm sit below surface
-      const anchorPenalty = anchorPinDepthOk ? 0 : (5.5 - depthCm) * 15;
+      const harpoonFinBurialOk = depthCm >= 5.5; // Ensures machined steel harpoon fins (tip z=48 mm) sit cleanly below surface
+      const harpoonPenalty = harpoonFinBurialOk ? 0 : (5.5 - depthCm) * 15;
       return {
-        objective: Math.abs(depthCm - targetCm) + shockPenalty + overLenPenalty + underSamplePenalty + anchorPenalty,
+        objective: Math.abs(depthCm - targetCm) + shockPenalty + overLenPenalty + underSamplePenalty + harpoonPenalty,
         feasible:
           duricrust.reachesSampleZone2to5Cm &&
-          anchorPinDepthOk &&
+          harpoonFinBurialOk &&
           !duricrust.exceedsProbeLength &&
           duricrust.peakDecelG <= 2500,
         metrics: [
@@ -299,8 +299,8 @@ export const TRADE_STUDIES: TradeStudyDefinition[] = [
           {
             label: 'Duricrust depth (SCAD 65 mm)',
             value: `${depthCm.toFixed(2)} cm`,
-            margin: 'Target 5.5–20.0 cm (anchors @ 4.9 cm)',
-            ok: duricrust.reachesSampleZone2to5Cm && anchorPinDepthOk && !duricrust.exceedsProbeLength,
+            margin: 'Target 5.5–20.0 cm (R50 harpoon fins @ 4.8 cm)',
+            ok: duricrust.reachesSampleZone2to5Cm && harpoonFinBurialOk && !duricrust.exceedsProbeLength,
           },
           {
             label: 'Peak deceleration shock',
@@ -587,7 +587,7 @@ export function runFullTradeSuite(
     `Total FREYA wet mass held strictly at ${mb.targetTotalWetKg.toFixed(3)} kg (${configKey === 'A' ? 'FR-MIS-004 Config A' : 'FR-MIS-004 Config B'}) with individual probe mass locked at ${mb.targetProbeKg.toFixed(3)} kg (${mb.probeCount} × 2.000 kg = ${mb.totalProbeAllocatedKg.toFixed(3)} kg) and 20% margin on every vehicle & internal probe subsystem, leaving +${mb.unallocatedReserveKg.toFixed(3)} kg unallocated growth reserve.`,
     `Cold-gas N₂ supply right-sized to ${(mb.n2NeededManeuverKg * 1000).toFixed(1)} g raw maneuver demand + 20% usable margin (${(mb.n2UsableWith20PctKg * 1000).toFixed(1)} g) + ${(mb.n2ResidualHeelKg * 1000).toFixed(1)} g minimum-pressure heel = ${(mb.n2TotalRequiredKg * 1000).toFixed(1)} g (${mb.n2TankRequiredLitres.toFixed(4)} L @ 200 bar) — a ${mb.n2SavingsVsLegacyPct.toFixed(0)}% reduction from the legacy 100 g tank.`,
     `SLA-561V forebody TPS optimized to ${(recommendedState.flight.tpsThicknessM * 1000).toFixed(0)} mm (${recommendedSim.thermalSoak?.peakBulkC.toFixed(1)} °C bulk <= 120 °C, ${recommendedSim.thermalSoak?.minRemainingMm.toFixed(1)} mm residual >= 5 mm) while maintaining ${recommendedSim.scadDerived.assertions.filter((a) => a.passed).length}/${recommendedSim.scadDerived.assertions.length} OpenSCAD geometric assertions PASS.`,
-    `Probe drogue sized to ${recommendedState.mission.probeChuteM.toFixed(2)} m for the SCAD 65 mm lower barrel: duricrust burial reaches ${(duricrust.ponceletDepthM * 100).toFixed(1)} cm (submerging the 4.9 cm radial anchor pins & 2–5 cm Benner sample zone without exceeding the 20 cm barrel) at ${duricrust.peakDecelG.toFixed(0)} g₀ peak shock (<< 5,000 g₀).`,
+    `Probe drogue sized to ${recommendedState.mission.probeChuteM.toFixed(2)} m for the SCAD 65 mm lower barrel: duricrust burial reaches ${(duricrust.ponceletDepthM * 100).toFixed(1)} cm (submerging the 4.8 cm R=50 mm steel harpoon fins & 2–5 cm Benner sample zone without exceeding the 20 cm barrel) at ${duricrust.peakDecelG.toFixed(0)} g₀ peak shock (<< 5,000 g₀).`,
     `Arrival node phasing (${recommendedState.flight.initialLongitudeDeg}° RAAN) and ${(recommendedState.flight.extractionAltM / 1000).toFixed(1)} km extraction close target miss to ${recommendedSim.target?.best.missKm.toFixed(1)} km (<= 100 km) inside the Pathfinder/MSL supersonic DGB parachute corridor (M = ${recommendedSim.entry?.extractionMach.toFixed(2)}, q = ${recommendedSim.entry?.extractionQPa.toFixed(0)} Pa).`,
   ];
 

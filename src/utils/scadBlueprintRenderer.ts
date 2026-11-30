@@ -160,7 +160,7 @@ export function buildReentryGates(
       formula: 'z_P = (m / 2B)·ln(1 + B·v_n² / A_b) ;  a_peak = (A_b + B·v_n²) / (m·g₀)',
       live: `${m.count}× ${m.probeKg.toFixed(1)} kg (${m.probeChuteM.toFixed(2)} m drogue) @ ${liveMetrics.impactSpeed.toFixed(1)} m/s -> z_P=${liveMetrics.duricrustCm.toFixed(2)} cm, ${liveMetrics.impactShockG.toFixed(0)} g₀`,
       comment:
-        'Stepped Ø65/Ø100 mm CFRP probes embed in Martian duricrust (2–20 cm window), submerging 3× radial anchors at 49 mm so the 10 mm auger drills cleanly into Benner’s 2–5 cm biosignature zone.',
+        'Stepped Ø65/Ø100 mm CFRP probes embed in Martian duricrust (2–20 cm window), seating 3× integral R=50 mm steel harpoon fins below the surface for passive torque/pullout stability while the 10 mm auger samples Benner’s 2–5 cm zone.',
     },
     {
       gate: 'GATE 08',
@@ -1936,24 +1936,30 @@ export function renderScadBlueprintToCanvas(
     ctx.textAlign = 'left';
     ctx.fillText('2× RABBIT-EAR', acx + foamW - 8, mortarTopY - 29);
 
-    // 4-Tier Bare FR-4 PWB Carrier Avionics Stack Filling Full Freed Central Bay (No Deep Mortar Intrusion!)
-    const pcbW = ctrR * 1.62;
+    // 4-Tier Circular 3D-Printed CF-PEEK Shelf Rack w/ Stacked Legs & Rectangular Bare PWBs inside Freed Central Bay
+    const shelfW = ctrR * 1.80;
+    const pcbW = ctrR * 1.44;
     const pcbSpecs = [
       { z: 204, label: 'DIGITAL ALTIMETER PWB', color: '#38bdf8' },
-      { z: 152, label: 'ARDUINO CTRL BARE PWB', color: '#22d3ee' },
-      { z: 102, label: '400 MHz RADIO TX PWB', color: '#fb923c' },
+      { z: 152, label: 'CHUTE RELEASE CTRL PWB', color: '#22d3ee' },
+      { z: 102, label: '400 MHz UHF TX PWB', color: '#fb923c' },
       { z: 42, label: 'BATTERY + BMS PWB', color: '#facc15' },
     ];
     for (const s of [-1, 1]) {
-      const rodX = acx + s * (pcbW * 0.42);
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(rodX, azY(226));
-      ctx.lineTo(rodX, azY(16));
-      ctx.stroke();
+      const legX = acx + s * (shelfW * 0.43);
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.0;
+      ctx.fillRect(legX - 2.0, azY(210), 4.0, azY(34) - azY(210));
+      ctx.strokeRect(legX - 2.0, azY(210), 4.0, azY(34) - azY(210));
     }
     pcbSpecs.forEach((p) => {
+      // Circular 3D-printed CF-PEEK shelf plate under each rectangular bare PWB
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 0.9;
+      ctx.fillRect(acx - shelfW / 2, azY(p.z - 2), shelfW, 4.2);
+      ctx.strokeRect(acx - shelfW / 2, azY(p.z - 2), shelfW, 4.2);
       drawBarePwbEdge(acx - pcbW / 2, azY(p.z + 9), pcbW, Math.max(8, 10.5 * aScale), p.label, p.color, true);
     });
 
@@ -2226,7 +2232,7 @@ export function renderScadBlueprintToCanvas(
     ctx.fill();
     ctx.stroke();
     ctx.setLineDash([]);
-    // Central pyro gas-generator breech + freed bare-PWB bay outline
+    // Central Circular 3D-CF Avionics Tower Shelf (4× standoff bosses + rectangular PWB) inside freed bay
     ctx.fillStyle = '#08101c';
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 1.0;
@@ -2234,6 +2240,24 @@ export function renderScadBlueprintToCanvas(
     ctx.arc(rcx, rcy, rCtr, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.arc(rcx, rcy, rCtr * 0.86, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    for (let l = 0; l < 4; l++) {
+      const la = (l * Math.PI) / 2 + Math.PI / 4;
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.arc(rcx + Math.cos(la) * rCtr * 0.72, rcy + Math.sin(la) * rCtr * 0.72, 2.0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(34, 197, 94, 0.35)';
+    ctx.strokeStyle = '#4ade80';
+    ctx.fillRect(rcx - rCtr * 0.42, rcy - rCtr * 0.30, rCtr * 0.84, rCtr * 0.60);
+    ctx.strokeRect(rcx - rCtr * 0.42, rcy - rCtr * 0.30, rCtr * 0.84, rCtr * 0.60);
     for (let k = 0; k < 3; k++) {
       const a = (k * 2 * Math.PI) / 3 - Math.PI / 2;
       const lx = rcx + Math.cos(a) * rCar * 0.90;
@@ -2387,7 +2411,7 @@ export function renderScadBlueprintToCanvas(
     const xB = xA + panelW + gapP;
     const xC = xB + panelW + gapP;
 
-    drawSubPanelFrame(xA, pTop, panelW, pH, 'DETAIL A: OPEN INTAKE (NO BASE SCRAPER) & 3× ANCHORS', '#fbbf24');
+    drawSubPanelFrame(xA, pTop, panelW, pH, 'DETAIL A: STEEL HARPOON HEAD (R=50mm) & OPEN INTAKE', '#fbbf24');
     drawSubPanelFrame(xB, pTop, panelW, pH, 'DETAIL B: UPPER SCRAPER (CAROUSEL<->COVER) & ROTATING FILL', '#34d399');
     drawSubPanelFrame(xC, pTop, panelW, pH, 'DETAIL C: SPLINE HUB, 8-CELL BATT & DROGUE BAY', '#38bdf8');
 
@@ -2400,7 +2424,7 @@ export function renderScadBlueprintToCanvas(
     const wallLowPx = 2.0 * sharedProbeMechSc;
     const wallUpPx = 2.5 * sharedProbeMechSc;
 
-    // PANEL A: OPEN REGOLITH INTAKE (NO BASE SCRAPER/WIPER!) + 3× RADIAL ANCHORS (z = -50 .. +86 mm)
+    // PANEL A: OPEN REGOLITH INTAKE (NO BASE SCRAPER/WIPER!) + MONOLITHIC STEEL HARPOON HEAD (R = 50 mm fins)
     {
       ctx.save();
       ctx.beginPath();
@@ -2412,17 +2436,33 @@ export function renderScadBlueprintToCanvas(
       const z0Y = pTop + pH - 52 - scad.augerStrokeMm * sc;
       const zy = (z: number) => z0Y - z * sc;
       const rL = (scad.probeLowerDiameterMm / 2) * sc;
+      const rUp = (scad.probeUpperDiameterMm / 2) * sc; // 50 mm top-hat radius
       const augR = (scad.augerDiameterMm / 2) * sc;
-      const pinsOut = scad.probeKinematicState !== 'stowed';
       drawCalibratedMmGrid(acx, z0Y, sc, 10, 20, xA + 1, pTop + 19, panelW - 2, pH - 20);
 
       // Subsurface regolith dust/sand/microbial zone below nose tip
       ctx.fillStyle = 'rgba(185, 99, 59, 0.22)';
-      ctx.fillRect(acx - rL - 10, zy(4), (rL + 10) * 2, (scad.augerStrokeMm + 8) * sc);
+      ctx.fillRect(acx - rUp - 6, zy(4), (rUp + 6) * 2, (scad.augerStrokeMm + 8) * sc);
+
+      // Dashed R=50 mm top-hat alignment guides
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 0.9;
+      ctx.setLineDash([3, 3]);
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(acx + s * rUp, zy(84));
+        ctx.lineTo(acx + s * rUp, zy(42));
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
 
       for (const s of [-1, 1]) {
         const nPath = () => {
           ctx.moveTo(acx + s * 10.5 * sc, zy(0));
+          // Monolithic swept-back harpoon fin extending radially to R = 50 mm (= upper top-hat radius)
+          ctx.lineTo(acx + s * 13.5 * sc, zy(10));
+          ctx.lineTo(acx + s * rUp, zy(48));
+          ctx.lineTo(acx + s * 41.5 * sc, zy(scad.probeNoseLengthMm));
           ctx.lineTo(acx + s * rL, zy(scad.probeNoseLengthMm));
           ctx.lineTo(acx + s * (rL - wallLowPx * 1.8), zy(scad.probeNoseLengthMm));
           ctx.lineTo(acx + s * (rL - wallLowPx * 1.8), zy(scad.probeNoseLengthMm + 7));
@@ -2430,18 +2470,18 @@ export function renderScadBlueprintToCanvas(
           ctx.lineTo(acx + s * (augR + 2.0 * sc), zy(0));
           ctx.closePath();
         };
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.36)';
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.42)';
         ctx.beginPath();
         nPath();
         ctx.fill();
-        fillHatch(nPath, s * 45, 5, 'rgba(226, 232, 240, 0.32)');
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 1.2;
+        fillHatch(nPath, s * 45, 5, 'rgba(226, 232, 240, 0.36)');
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.25;
         ctx.beginPath();
         nPath();
         ctx.stroke();
 
-        // Exact 2.0 mm CFRP lower barrel wall above Ti nose cone
+        // Exact 2.0 mm CFRP lower barrel wall above hardened steel head
         ctx.fillStyle = 'rgba(59, 130, 246, 0.32)';
         ctx.strokeStyle = '#60a5fa';
         ctx.fillRect(s === -1 ? acx - rL : acx + rL - wallLowPx, zy(84), wallLowPx, (84 - scad.probeNoseLengthMm) * sc);
@@ -2495,44 +2535,12 @@ export function renderScadBlueprintToCanvas(
         ctx.fill();
       }
 
-      // 3× Radial barbed anchor pins (Ø5 × 20 mm) at z = 49 mm
-      for (const s of [-1, 1]) {
-        const pinStart = (pinsOut ? 22 : 12) * sc;
-        const pinLen = 20 * sc;
-        const p0 = s === -1 ? acx - pinStart - pinLen : acx + pinStart;
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(s === -1 ? acx - rL + wallLowPx : acx + rL - wallLowPx - 9 * sc, zy(54), 9 * sc, 10 * sc);
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        const sp0 = acx + s * (augR + 3 * sc);
-        const sp1 = s === -1 ? p0 + pinLen : p0;
-        for (let k = 0; k <= 6; k++) {
-          const sx = sp0 + ((sp1 - sp0) * k) / 6;
-          const sy = zy(49) + (k % 2 === 0 ? -2.8 : 2.8);
-          if (k === 0) ctx.moveTo(sx, sy);
-          else ctx.lineTo(sx, sy);
-        }
-        ctx.stroke();
-        ctx.fillStyle = '#d97706';
-        ctx.strokeStyle = '#fde68a';
-        ctx.fillRect(p0, zy(51.5), pinLen, 5 * sc);
-        ctx.strokeRect(p0, zy(51.5), pinLen, 5 * sc);
-        const tip = s === -1 ? p0 : p0 + pinLen;
-        ctx.beginPath();
-        ctx.moveTo(tip, zy(52));
-        ctx.lineTo(tip + s * 5 * sc, zy(49));
-        ctx.lineTo(tip, zy(46));
-        ctx.closePath();
-        ctx.fill();
-      }
-
       // Panel A detailed dimensions
       const dimBotY = pTop + pH - 32;
-      drawDimArrow(acx - rL, dimBotY, acx + rL, dimBotY, `Lower Ø${scad.probeLowerDiameterMm} mm`, '#60a5fa', 7);
-      drawDimArrow(acx - 10.5 * sc, dimBotY + 16, acx + 10.5 * sc, dimBotY + 16, `Tip Ø21`, '#cbd5e1', 5);
-      drawDimArrow(acx - rL - 18, zy(0), acx - rL - 18, zy(scad.probeNoseLengthMm), `${scad.probeNoseLengthMm}`, '#cbd5e1', 5);
-      drawDimArrow(acx - rL - 36, zy(0), acx - rL - 36, zy(49), `z=49`, '#fbbf24', 5);
+      drawDimArrow(acx - rUp, dimBotY - 12, acx + rUp, dimBotY - 12, `Harpoon Fins Ø${scad.probeUpperDiameterMm} (R50)`, '#fbbf24', 7);
+      drawDimArrow(acx - rL, dimBotY + 3, acx + rL, dimBotY + 3, `Lower Ø${scad.probeLowerDiameterMm} mm`, '#60a5fa', 7);
+      drawDimArrow(acx - 10.5 * sc, dimBotY + 17, acx + 10.5 * sc, dimBotY + 17, `Tip Ø21`, '#cbd5e1', 5);
+      drawDimArrow(acx - rUp - 10, zy(0), acx - rUp - 10, zy(48), `z=48`, '#fbbf24', 5);
       if (scad.probeKinematicState === 'full_depth') {
         drawDimArrow(acx - rL - 18, zy(-scad.augerStrokeMm), acx - rL - 18, zy(0), `-${scad.augerStrokeMm}`, '#fbbf24', 5);
       }
@@ -2541,8 +2549,8 @@ export function renderScadBlueprintToCanvas(
       drawLeaderColumn(
         [
           { tx: acx + rL, ty: zy(72), lines: ['CFRP BARREL', 'Ø65 · Wall 2.0mm'], accent: '#60a5fa' },
-          { tx: acx + (pinsOut ? 42 : 30) * sc, ty: zy(49), lines: ['3× ANCHOR PINS', 'Ø5×20 · z=49mm', pinsOut ? 'DEPLOYED' : 'STOWED'], accent: '#fbbf24' },
-          { tx: acx + rL - wallLowPx * 1.5, ty: zy(44), lines: ['M58×1.5 THREAD', '+ Viton O-ring'], accent: '#f97316' },
+          { tx: acx + rUp, ty: zy(47), lines: ['3× STEEL HARPOON FINS', 'Machined w/ head · R=50mm', 'Matches top-hat radius!'], accent: '#fbbf24' },
+          { tx: acx + rL - wallLowPx * 1.5, ty: zy(44), lines: ['HARDENED STEEL HEAD', 'M58×1.5 + Viton O-ring'], accent: '#f97316' },
           { tx: acx + augR + 1.5 * sc, ty: zy(16), lines: ['OPEN INTAKE BORE', 'NO base scraper!', 'Dust/sand/microbes'], accent: '#34d399' },
           { tx: acx + augR, ty: zy(Math.min(-6, augBot + 14)), lines: ['AUGER LIFTS SOIL', `Ø${scad.augerDiameterMm} · -${scad.augerStrokeMm}mm strk`], accent: '#fbbf24' },
         ],
@@ -4997,12 +5005,28 @@ export function renderScadBlueprintToCanvas(
     ctx.textBaseline = 'middle';
     ctx.fillText(`CARRIER-OD MORTAR Ø${derived.mortarOuterDiameterMm}×${derived.mortarHeightMm} + FLANGE Ø${derived.mortarFlangeOuterDiameterMm} · 3× FEM LATCH`, sx, sMortarTop + sMortarH * 0.50);
 
-    // 4 Bare FR-4 PWB Avionics Boards in 3D-CF Cutout Rack & Battery Cradle (Altimeter, Arduino, 400 MHz TX, Battery+BMS)
-    const pwbW = sCtrR * 1.68;
-    drawBarePwbEdge(sx - pwbW / 2, szY(sH_mm * 0.78), pwbW, 6.2, 'ALTIMETER', '#38bdf8', true);
-    drawBarePwbEdge(sx - pwbW / 2, szY(sH_mm * 0.57), pwbW, 6.2, 'ARDUINO', '#22d3ee', true);
-    drawBarePwbEdge(sx - pwbW / 2, szY(sH_mm * 0.35), pwbW, 6.2, 'RADIO TX', '#fb923c', true);
-    drawBarePwbEdge(sx - pwbW / 2, szY(sH_mm * 0.14), pwbW, 6.2, 'CF BATT+BMS', '#facc15', true);
+    // 4-Tier Circular 3D-CF Stacked Shelf Rack w/ Standoff Legs & Rectangular Bare PWBs (Altimeter, Chute Ctrl, UHF TX, Battery+BMS)
+    const shelfW = sCtrR * 1.82;
+    const pwbW = sCtrR * 1.46;
+    for (const s of [-1, 1]) {
+      const legX = sx + s * (shelfW * 0.43);
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 0.8;
+      ctx.fillRect(legX - 1.4, szY(sH_mm * 0.80), 2.8, szY(sH_mm * 0.12) - szY(sH_mm * 0.80));
+    }
+    const secTiers: [number, string, string][] = [
+      [0.78, 'ALTIMETER', '#38bdf8'],
+      [0.57, 'CHUTE CTRL', '#22d3ee'],
+      [0.35, 'UHF TX PWB', '#fb923c'],
+      [0.14, 'BATT + BMS', '#facc15'],
+    ];
+    for (const [zf, lbl, col] of secTiers) {
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#64748b';
+      ctx.fillRect(sx - shelfW / 2, szY(sH_mm * zf) + 5.8, shelfW, 2.8);
+      drawBarePwbEdge(sx - pwbW / 2, szY(sH_mm * zf), pwbW, 5.8, lbl, col, true);
+    }
 
     // Left & Right Stowed Probe Pockets with Bare FR-4 PWBs visible
     for (const s of [-1, 1]) {
@@ -5277,8 +5301,8 @@ export function renderScadBlueprintToCanvas(
       ['Total Length', `${derived.probeTotalLengthMm} mm`],
       ['Lower Barrel', `Ø${scad.probeLowerDiameterMm}×${scad.probeLowerLengthMm}`],
       ['Upper Housing', `Ø${scad.probeUpperDiameterMm}×${scad.probeUpperLengthMm}`],
-      ['Ti Nose Cone', `Ø21->${scad.probeLowerDiameterMm}×${scad.probeNoseLengthMm}`],
-      ['Anchors (3×)', `z = 49 mm`],
+      ['Steel Harpoon Head', `Ø21->${scad.probeLowerDiameterMm}×${scad.probeNoseLengthMm}`],
+      ['Harpoon Fins (3×)', `R = ${(scad.probeUpperDiameterMm / 2).toFixed(0)} mm (Top-Hat)`],
       ['7-Tube Ring', `R${scad.tubeCircleRadiusMm} · z130..162`],
       ['Scraper Plane', `z = ${scad.scraperZMm} mm`],
       ['Spline Hub', `z=${scad.driveHubZMm}..${scad.driveHubZMm + scad.driveHubHeightMm}`],
@@ -5329,25 +5353,40 @@ export function renderScadBlueprintToCanvas(
     ctx.stroke();
     ctx.setLineDash([]);
 
+    // Dashed top-hat alignment line showing machined harpoon tips reach exact R = 50 mm radius
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.30)';
+    ctx.lineWidth = 0.8;
+    ctx.setLineDash([3, 3]);
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + s * rUp, zToY(scad.probeLowerLengthMm + 6));
+      ctx.lineTo(cx + s * rUp, zToY(48));
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
     for (const s of [-1, 1]) {
       const pFn = () => {
         ctx.moveTo(cx + s * 10.5 * scale, zToY(0));
+        ctx.lineTo(cx + s * 13.5 * scale, zToY(10));
+        ctx.lineTo(cx + s * rUp, zToY(48));
+        ctx.lineTo(cx + s * 41.5 * scale, zToY(scad.probeNoseLengthMm));
         ctx.lineTo(cx + s * rLow, zToY(scad.probeNoseLengthMm));
         ctx.lineTo(cx + s * (rLow - wallLowPx * 1.4), zToY(scad.probeNoseLengthMm));
         ctx.lineTo(cx + s * (scad.augerDiameterMm / 2 + 2) * scale, zToY(0));
         ctx.closePath();
       };
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.36)';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.40)';
       ctx.beginPath();
       pFn();
       ctx.fill();
-      fillHatch(pFn, s * 45, 5, 'rgba(226, 232, 240, 0.32)');
+      fillHatch(pFn, s * 45, 5, 'rgba(226, 232, 240, 0.34)');
       ctx.strokeStyle = '#cbd5e1';
       ctx.beginPath();
       pFn();
       ctx.stroke();
     }
-    // Open unobstructed Ti-6Al-4V regolith intake bore (NO base scraper — dust, sand & microbes ride freely up auger!)
+    // Monolithic Hardened Steel Penetrating Head w/ integral R=50 mm harpoon fins & unobstructed open auger intake bore (NO base scraper!)
 
     const lowerWallH = (scad.probeLowerLengthMm - scad.probeNoseLengthMm) * scale;
     const upperWallH = scad.probeUpperLengthMm * scale;
@@ -5405,16 +5444,7 @@ export function renderScadBlueprintToCanvas(
       }
     }
 
-    const pinsOut = scad.probeKinematicState !== 'stowed';
-    const pinLen = 20 * scale;
-    const pinStart = (pinsOut ? 26 : 11) * scale;
-    for (const s of [-1, 1]) {
-      const px0 = s === -1 ? cx - pinStart - pinLen : cx + pinStart;
-      ctx.fillStyle = '#d97706';
-      ctx.strokeStyle = '#fde68a';
-      ctx.fillRect(px0, zToY(51.5), pinLen, 5 * scale);
-      ctx.strokeRect(px0, zToY(51.5), pinLen, 5 * scale);
-    }
+    // Passive post-penetration stability provided directly by 3× machined steel harpoon fins extending to R = 50 mm (zero moving anchor pins)
 
     const augerZBottom =
       scad.probeKinematicState === 'full_depth'
@@ -5560,7 +5590,7 @@ export function renderScadBlueprintToCanvas(
         { tx: cx + 13 * scale, ty: zToY(scad.driveHubZMm + 8), lines: ['SPLINE HUB + STEPPER', `SCAD-08 engage ${liveMetrics.hubEngageMm.toFixed(1)} mm`], accent: '#facc15' },
         { tx: cx + rLow - 4, ty: zToY(scad.scraperZMm), lines: [`UPPER SCRAPER (CAROUSEL<->COVER)`, `z=${scad.scraperZMm} under z=${probeCoverZ} sealing cover`], accent: '#38bdf8' },
         { tx: cx + tR, ty: zToY(scad.tubeBottomMm + 16), lines: ['ROTATING 7-TUBE CAROUSEL', 'Fills -> rotates 51.4° -> seals for gas'], accent: '#5c9f89' },
-        { tx: cx + pinStart + pinLen * 0.7, ty: zToY(49), lines: ['3× ANCHORS · OPEN NOSE INTAKE', 'NO base scraper (collects sand/microbes)'], accent: '#fbbf24' },
+        { tx: cx + rUp * 0.94, ty: zToY(46), lines: ['STEEL HARPOON FINS (R=50mm)', 'Machined w/ head · Top-hat align'], accent: '#fbbf24' },
       ],
       midColX,
       'left',
@@ -5649,7 +5679,7 @@ export function renderScadBlueprintToCanvas(
     ctx.fill();
     ctx.stroke();
 
-    // 5 Lab-on-Chip cartridges w/ Digital Scintillator + Ti-6Al-4V SiPM Clamps (9.2 mm radial × 12 mm tangential) at R=33.5 mm
+    // 5 Lab-on-Chip cartridges w/ Digital Scintillator + 3D-CF SiPM Clamps (9.2 mm radial × 12 mm tangential) at R=33.5 mm
     for (let i = 0; i < 5; i++) {
       const angDeg = i * 52 - 104 + 90;
       const angRad = (angDeg * Math.PI) / 180;

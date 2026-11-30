@@ -39,13 +39,13 @@ const STAGES: AnimationStage[] = [
   },
   {
     index: 1,
-    id: 'spikes',
-    shortLabel: '02. Anchor Spikes',
-    title: '02. Radial Anchor Spikes Extend',
+    id: 'harpoon',
+    shortLabel: '02. Harpoon Lock',
+    title: '02. Steel Harpoon Fins Embed & IMU Stability Gate',
     srsRef: 'FR-MIS-026 · SEQ-06',
     start: 0.11,
     end: 0.21,
-    summary: 'Three 120° radial anchor spikes drive outward into surrounding soil at z = 49 mm to react auger torque and prevent tip-out.',
+    summary: 'Integral machined steel harpoon fins (extending radially to R = 50 mm top-hat radius) passively grip surrounding duricrust; IMU tilt and burial gate clear auger feed.',
   },
   {
     index: 2,
@@ -236,7 +236,7 @@ export const ProbeSequenceAnimation: React.FC = () => {
   // Derived live stage metrics for both canvas and readout cards
   const metrics = useMemo(() => {
     const pPen = stageProgress(progress, STAGES[0]);
-    const pSpikes = stageProgress(progress, STAGES[1]);
+    const pHarpoon = stageProgress(progress, STAGES[1]);
     const pUnseal = stageProgress(progress, STAGES[2]);
     const pFill = stageProgress(progress, STAGES[3]);
     const pUltra = stageProgress(progress, STAGES[4]);
@@ -316,7 +316,7 @@ export const ProbeSequenceAnimation: React.FC = () => {
 
     return {
       pPen,
-      pSpikes,
+      pHarpoon,
       pUnseal,
       pFill,
       pUltra,
@@ -422,7 +422,7 @@ export const ProbeSequenceAnimation: React.FC = () => {
     };
 
     // =========================================================================
-    // PANEL 1 (LEFT): SUBSURFACE PROBE CUTAWAY — PENETRATION, SPIKES, AUGER,
+    // PANEL 1 (LEFT): SUBSURFACE PROBE CUTAWAY — PENETRATION, HARPOON FINS, AUGER,
     //                 CAROUSEL, SCRAPER, ULTRASOUND & FLEXIBLE CAPILLARIES
     // =========================================================================
     ctx.save();
@@ -673,45 +673,25 @@ export const ProbeSequenceAnimation: React.FC = () => {
       ctx.fill();
     }
 
-    // ---- 3× RADIAL ANCHOR SPIKES (z = 49 mm, extend outward in Stage 2) ----
-    const spikeFrac =
-      progress < STAGES[1].start ? 0 : progress < STAGES[1].end ? easeOutCubic(metrics.pSpikes) : 1;
-    const spikeY = zToY(49);
-    if (spikeFrac > 0.01) {
-      const spikeLen = 46 * spikeFrac;
-      for (const dir of [-1, 1]) {
-        const baseX = probeX + dir * (32.5 * pxPerMm);
-        // Disturbed soil grip zone around anchor spike
-        ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
-        ctx.beginPath();
-        ctx.ellipse(baseX + dir * spikeLen * 0.65, spikeY, spikeLen * 0.55, 10, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Titanium tapered anchor spike
-        ctx.fillStyle = '#E2E8F0';
-        ctx.strokeStyle = '#10B981';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(baseX, spikeY - 4.5);
-        ctx.lineTo(baseX + dir * spikeLen, spikeY);
-        ctx.lineTo(baseX, spikeY + 4.5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
-      // Front-facing 3rd spike indicator (120° triad)
-      ctx.fillStyle = '#10B981';
-      ctx.beginPath();
-      ctx.arc(probeX, spikeY, 3.2 * spikeFrac, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // ---- PROBE OUTER CFRP SHELL (Lower Ø65 mm barrel + Upper Ø100 mm bay) ----
+    // ---- PROBE OUTER CFRP SHELL & MONOLITHIC STEEL HARPOON HEAD (Lower Ø65 mm barrel + Upper Ø100 mm top hat) ----
     const lowerHalfW = (65 / 2) * pxPerMm; // 40.625 px
-    const upperHalfW = (100 / 2) * pxPerMm; // 62.5 px
+    const upperHalfW = (100 / 2) * pxPerMm; // 62.5 px (50 mm radius from centerline)
     const zNoseTop = zToY(42);
     const zShoulder = zToY(200);
     const zUpperTop = zToY(300);
+
+    // Passive post-penetration harpoon soil-grip highlight during Stage 02+
+    const harpoonLockFrac =
+      progress < STAGES[1].start ? 0 : progress < STAGES[1].end ? easeOutCubic(metrics.pHarpoon) : 1;
+    const harpoonTipY = zToY(48);
+    if (harpoonLockFrac > 0.05) {
+      for (const dir of [-1, 1]) {
+        ctx.fillStyle = `rgba(16, 185, 129, ${0.18 * harpoonLockFrac})`;
+        ctx.beginPath();
+        ctx.ellipse(probeX + dir * upperHalfW * 0.9, harpoonTipY + 4, 18, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     // Outer hull silhouette fill (cutaway interior backdrop)
     ctx.fillStyle = '#0F172A';
@@ -728,17 +708,28 @@ export const ProbeSequenceAnimation: React.FC = () => {
     ctx.closePath();
     ctx.fill();
 
-    // Titanium penetrator nose cone (z = 0..42 mm)
-    ctx.fillStyle = '#475569';
+    // Monolithic Hardened Steel Penetrating Head w/ integral machined harpoon fins extending to R = 50 mm (top-hat radius)
+    ctx.fillStyle = '#64748B';
+    ctx.strokeStyle = harpoonLockFrac > 0.5 ? '#10B981' : '#CBD5E1';
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(probeX, probeNoseY);
+    ctx.moveTo(probeX - 10.5 * pxPerMm, probeNoseY);
+    ctx.lineTo(probeX - 13.5 * pxPerMm, zToY(10));
+    ctx.lineTo(probeX - upperHalfW, zToY(48)); // Left harpoon barb tip @ R=50 mm
+    ctx.lineTo(probeX - 41.5 * pxPerMm, zNoseTop);
     ctx.lineTo(probeX - lowerHalfW, zNoseTop);
     ctx.lineTo(probeX + lowerHalfW, zNoseTop);
+    ctx.lineTo(probeX + 41.5 * pxPerMm, zNoseTop);
+    ctx.lineTo(probeX + upperHalfW, zToY(48)); // Right harpoon barb tip @ R=50 mm
+    ctx.lineTo(probeX + 13.5 * pxPerMm, zToY(10));
+    ctx.lineTo(probeX + 10.5 * pxPerMm, probeNoseY);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+
     // Nose central auger bore channel
     ctx.fillStyle = '#0B1120';
-    ctx.fillRect(probeX - 9, zNoseTop, 18, probeNoseY - zNoseTop - 6);
+    ctx.fillRect(probeX - 9, zNoseTop, 18, probeNoseY - zNoseTop - 4);
 
     // CFRP structural walls (crisp cross-section hatch)
     ctx.strokeStyle = '#94A3B8';
@@ -1075,7 +1066,7 @@ export const ProbeSequenceAnimation: React.FC = () => {
     drawCallout(probeX + lowerHalfW - 4, coverY + 3, 430, coverY + 4, metrics.sealed ? 'TOP SEAL LOCKED' : 'TOP UNSEALED (+10mm)', metrics.sealed ? '#10B981' : '#F59E0B', 'left');
     drawCallout(probeX + lowerHalfW - 8, (tubeTopY + tubeBotY) / 2, 430, (tubeTopY + tubeBotY) / 2 + 12, '7-TUBE CAROUSEL + SCRAPER', '#F59E0B', 'left');
     drawCallout(ultraX + 3, ultraY, 185, ultraY - 6, '40 kHz ULTRASOUND MASS', '#22D3EE', 'right');
-    drawCallout(probeX + lowerHalfW + (spikeFrac > 0.1 ? 34 : 2), spikeY, 430, spikeY, `3× ANCHOR SPIKES (${spikeFrac > 0.9 ? 'LOCKED' : 'STOWED'})`, '#10B981', 'left');
+    drawCallout(probeX + upperHalfW, harpoonTipY, 430, harpoonTipY, `STEEL HARPOON FINS R=50mm (${harpoonLockFrac > 0.9 ? 'LOCKED' : 'EMBEDDING'})`, '#10B981', 'left');
     drawCallout(probeX + 8, probeNoseY + augerStrokeMm * pxPerMm * 0.5, 430, probeNoseY + 18, `HELICAL AUGER (${augerStrokeMm.toFixed(0)} mm)`, '#E2E8F0', 'left');
 
     // Panel 1 Header Ribbon
@@ -1956,12 +1947,12 @@ export const ProbeSequenceAnimation: React.FC = () => {
       {/* Live Synchronized Subsystem State Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="bg-white border border-slate-200 rounded-lg p-3">
-          <div className="text-[11px] font-mono text-slate-500">Emplacement & Spikes</div>
+          <div className="text-[11px] font-mono text-slate-500">Emplacement &amp; Harpoon</div>
           <div className="mt-1 text-lg font-mono font-semibold tabular-nums text-slate-900">
             {burialCm.toFixed(1)} <span className="text-xs font-normal text-slate-500">cm</span>
           </div>
           <div className="mt-0.5 text-[11px] font-mono text-slate-600">
-            {impactSpeedMps.toFixed(1)} m/s · {progress >= STAGES[1].end ? '3/3 spikes locked' : progress >= STAGES[1].start ? 'Extending spikes' : 'Pre-anchor'}
+            {impactSpeedMps.toFixed(1)} m/s · {progress >= STAGES[1].end ? 'R50 fins verified' : progress >= STAGES[1].start ? 'Verifying burial' : 'Descending'}
           </div>
         </div>
 

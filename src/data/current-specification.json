@@ -470,10 +470,10 @@
     {
       "id": "FR-MIS-026",
       "group": "Mission",
-      "subsystem": "Spring anchor interlock",
+      "subsystem": "Integral steel harpoon head & stability gate",
       "applies": "A and B",
-      "text": "Each probe shall have three spring-driven one-piece radial pins distributed 120 degrees around the axial auger. After impact, one controller-commanded solenoid shall release a common keeper so the pins extend perpendicular to the body. Auger descent shall be inhibited until all three pins are verified extended. Pin protrusion shall not exceed the local head diameter.",
-      "acceptance": "Verify common release, all three deployment indications, a failed-pin feed inhibit, and holding performance under measured axial and torsional loads.",
+      "text": "Each probe shall integrate three swept harpoon-like stabilizing fins spaced 120 degrees apart and machined monolithically as part of the hardened steel penetrating head, with no separate moving anchor pins, springs, or keeper solenoid. The machined harpoon fins shall extend radially to a 50 mm radius from the probe centerline, matching the 50 mm outer radius of the upper top-hat body section to provide passive post-penetration axial pullout and torsional drilling stability. Auger descent shall be inhibited until post-impact IMU tilt and burial-depth stability gates confirm harpoon fin engagement.",
+      "acceptance": "Verify one-piece steel harpoon head machining with R = 50 mm radial fin span (top-hat envelope), failed-stability auger feed inhibit, and holding performance under measured axial and torsional extraction loads.",
       "verification": "Inspection + analysis + test",
       "source": "Project owner probe internal design direction",
       "parentIds": [
@@ -484,7 +484,7 @@
       "closure": [
         "TBD-03"
       ],
-      "assumedSolution": "Use 3 radial spring cartridges at 120-degree spacing, 1 common keeper solenoid and individual extension sensing. Gate feed on all 3 confirmations."
+      "assumedSolution": "Machine 3 swept-back harpoon fins at 120-degree spacing directly from the solid hardened steel penetrating head out to R = 50 mm (top-hat outer radius). Eliminate moving radial pins/springs/keeper solenoid and gate auger descent on IMU tilt + Poncelet burial confirmation."
     },
     {
       "id": "FR-MIS-027",
@@ -550,7 +550,7 @@
       "group": "Mission",
       "subsystem": "Actuation and avionics",
       "applies": "A and B",
-      "text": "Each probe shall provide a fixed, slow, high-torque geared auger stepper above the assay ring with a sliding shaft coupling, independent threaded axial feed, a stepper for the tube bracket, one shared anchor-release solenoid, and a separate cover-closing solenoid. A controller shall coordinate position and state sensing with the transmitter, batteries, MEMS IMU and temperature measurement.",
+      "text": "Each probe shall provide a fixed, slow, high-torque geared auger stepper above the assay ring with a sliding shaft coupling, independent threaded axial feed, a stepper for the tube bracket, and a cover-closing solenoid (relying on the passive machined steel harpoon fins for emplacement stability with zero moving anchor actuators). A controller shall coordinate position and state sensing with the transmitter, batteries, MEMS IMU and temperature measurement.",
       "acceptance": "Verify concurrent rotary and axial operation, interlocks, timing, power and telemetry in representative post-impact integrated tests.",
       "verification": "Inspection + analysis + test",
       "source": "Project owner probe internal design direction",
@@ -572,15 +572,15 @@
       "closure": [
         "TBD-07"
       ],
-      "assumedSolution": "Use 1 fixed geared auger stepper above the assay ring, independent threaded axial feed, 1 carousel stepper and 2 solenoids with separate duties. Confirm auger and cassette positions and preserve measured probe telemetry."
+      "assumedSolution": "Use 1 fixed geared auger stepper above the assay ring, independent threaded axial feed, 1 carousel stepper and 1 cover-closing solenoid (no anchor-release solenoid required). Confirm auger and cassette positions and preserve measured probe telemetry."
     },
     {
       "id": "FR-MIS-031",
       "group": "Mission",
       "subsystem": "Probe structure",
       "applies": "A and B",
-      "text": "Each probe shall use a metal head and a three-dimensional printed carbon-fiber body with internal honeycomb reinforcement and component mounting points, with the lower two-thirds of the height at 65 percent of the upper-body diameter and an initial 2 kg mass allowance.",
-      "acceptance": "Verify three-probe carrier fit, measured mass against the 2 kg allowance, detailed dimensions, material process, interfaces, structural margins and impact survival.",
+      "text": "Each probe shall use a monolithic hardened steel penetrating head with integral R = 50 mm machined harpoon fins and a three-dimensional printed carbon-fiber body with internal honeycomb reinforcement and component mounting points, with the lower two-thirds of the height at 65 percent of the upper-body top-hat diameter (Ø100 mm, R = 50 mm) and an initial 2 kg mass allowance.",
+      "acceptance": "Verify three-probe carrier fit (clearing Ø104 mm bays with R = 50 mm fins), measured mass against the 2 kg allowance, detailed dimensions, material process, interfaces, structural margins and impact survival.",
       "verification": "Inspection + analysis + test",
       "source": "Project owner probe internal design direction",
       "parentIds": [
@@ -592,14 +592,14 @@
       "closure": [
         "TBD-03"
       ],
-      "assumedSolution": "1. Proposed approach: use a metal head and a three-dimensional printed carbon-fiber body with internal honeycomb reinforcement and component mounting points, with lower diameter 65 percent of the upper body; dimensions and acceptance limits remain open under TBD-03."
+      "assumedSolution": "1. Proposed approach: machine a one-piece hardened steel penetrating head with integral 120-deg harpoon fins reaching the 50 mm top-hat radius, mated to a 3D-printed carbon-fiber body (lower Ø65 mm barrel, upper Ø100 mm top hat); dimensions and acceptance limits remain open under TBD-03."
     },
     {
       "id": "FR-MIS-032",
       "group": "Mission",
       "subsystem": "Probe operations sequence",
       "applies": "A and B",
-      "text": "Each probe shall execute FR-PRB-SEQ-001 through FR-PRB-SEQ-014 in order, including confirmed anchor deployment before extraction and verified per-tube fill and seals before experiment start. The 72-hour surface test objective applies to the planned science workflow. Periodic reporting shall continue for the duration of usable battery life.",
+      "text": "Each probe shall execute FR-PRB-SEQ-001 through FR-PRB-SEQ-014 in order, including confirmed post-impact harpoon-fin burial and IMU stability before extraction and verified per-tube fill and seals before experiment start. The 72-hour surface test objective applies to the planned science workflow. Periodic reporting shall continue for the duration of usable battery life.",
       "acceptance": "Demonstrate the complete timed sequence, tube identities, fault inhibits, independent control and calibration records, and data-return energy reserve.",
       "verification": "Inspection + analysis + test",
       "source": "Project owner probe internal design direction",
@@ -624,7 +624,7 @@
       "closure": [
         "TBD-07"
       ],
-      "assumedSolution": "Use the 14-step sequence. Gate recovery on all 3 anchor indications, weigh each experiment tube before sealing, and verify gas routing before reporting experiment start. Use the 72-hour science objective and continue periodic telemetry through usable battery life."
+      "assumedSolution": "Use the 14-step sequence. Gate extraction on harpoon burial depth and post-impact IMU tilt stability, weigh each experiment tube before sealing, and verify gas routing before reporting experiment start. Use the 72-hour science objective and continue periodic telemetry through usable battery life."
     },
     {
       "id": "FR-PRB-SEQ-001",
@@ -962,7 +962,7 @@
         "TBD-05",
         "TBD-06"
       ],
-      "assumedSolution": "Use a protected side intake with a depth fiducial and independent recovered-quantity measurement. Screen the sealed assay at 2–5 cm accessible source depth and 0.25 cm³ per vessel, or the extraction branch at 1.0 ± 0.2 g of recovered soil."
+      "assumedSolution": "Use an unobstructed open steel nose bore (zero base scraper), 10 mm helical axial auger (50 mm stroke into the 2–5 cm zone), upper inter-layer scraper above the 7-tube carousel, per-tube ultrasonic mass sensing, and 3× R=50 mm integral steel harpoon fins for pullout/torque stability. Screen 0.25 cm³ per vessel (sealed assay) or 1.0 ± 0.2 g recovered soil."
     },
     {
       "id": "FR-PRB-HW-002",
@@ -1170,8 +1170,8 @@
       "group": "Probe",
       "subsystem": "Software / Health + experiment gates",
       "applies": "A and B",
-      "text": "Probe health software shall inhibit experiment actuation when configured energy, containment or required-sensor validity gates are unsatisfied. The controller shall inhibit extraction until the configured anchoring and post-impact stability gates are satisfied.",
-      "acceptance": "Inject each invalid gate and verify actuation is inhibited and the reason logged. Inject failed anchor and stability indications and verify that extraction remains inhibited.",
+      "text": "Probe health software shall inhibit experiment actuation when configured energy, containment or required-sensor validity gates are unsatisfied. The controller shall inhibit extraction until the configured harpoon-fin burial depth and post-impact IMU stability gates are satisfied.",
+      "acceptance": "Inject each invalid gate and verify actuation is inhibited and the reason logged. Inject failed burial and tilt-stability indications and verify that extraction remains inhibited.",
       "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
       "source": "Architecture probe-software-02; GNC-004, EDL-007, PCM-006",
       "parentIds": [
@@ -5742,6 +5742,204 @@
     "Assumed solutions in this edition use model references where applicable and engineering planning values where selection or test data is still open. The source ledger preserves earlier evidence without transferring qualification."
   ],
   "probeTubeAllocationNote": "Each experiment tube receives regolith. The dedicated control and calibration positions follow their approved protocols and stay outside the experiment fill sequence. Measurements from each active gas channel retain its tube identity.",
+  "scienceExperimentReport": {
+    "id": "FREYA-SCI-RPT-R12",
+    "title": "Science Experiment Operational & Lab-on-Chip Allocation Report",
+    "subtitle": "Unified specification of experimental steps, analytical chemistry controls, and functional allocation between external probe hardware and the 5-module Lab-on-Chip array (synthesizing Benner 2026-11-12 NITLS outline & Slide 3/4 trade baselines).",
+    "revision": "FREYA-SCI-RPT-R12",
+    "authority": "Benner Thoughts Outline (2026-11-12 NITLS) · FREYA-SRS-FDS001-R12 (FR-BIO-001..011, FR-MIS-025..032, FR-PRB-SEQ-004..014) · LOC_SPEC",
+    "executiveSummary": "The FREYA surface biology payload tests whether Martian near-surface regolith (2–5 cm target zone) contains viable chemolithoautotrophic organisms capable of reductive carbon and hydrogen fixation while simultaneously diagnosing reactive abiotic soil oxidants (H2O2, peroxides, O2-) that confounded the 1976 Viking biology experiments. Based on Steven Benner's two-page NITLS assay outline and FREYA's Slide 3 (wet incubation/extraction) vs. Slide 4 (sealed dry gas-trap) trade baselines, each 2 kg probe executes a locked sequence spanning anchored subsurface drilling, multi-control chamber partitioning, dual radio-tracer gas dosing (14CO2/14CO and 3H2/3H2O), cold dark incubation, carbonate-purging HCl acidification, differential hydrophilic/hydrophobic extraction across 100 nm filters (or volatile gas-trap routing), solid-scintillator/SiPM beta pulse-height spectroscopy, and five-channel 410–580 nm oxidant photometry/fluorometry. All telemetry is returned raw and calibrated via 400 MHz Proximity-1 UHF relay with zero autonomous onboard life declarations.",
+    "locBoundarySummary": "Approximately 35–40% of end-to-end assay functionality—specifically post-filtration micro-scale optical oxidant screening (15 cells at 12.57 uL each), sealed headspace gas-channel routing (0.6 x 0.6 mm microchannels), solid-scintillator EJ-200/CsI(Tl) + 3D-CF-clamped 3x3 mm SiPM 24-bit digital beta counting, and isolated per-channel I2C telemetry (0x10..0x14)—is integrated into the five 30 x 12 x 9.2 mm Lab-on-Chip modules (6.05 g/chip, 30.25 g total, 355 mW active / 3.55 mW average at 1% duty cycle). All particulate soil handling, bulk slurry/acid flushing, 100 nm solid-liquid barrier filtration, mechanical sealing, pressurized isotope storage, thermal control, ultrasonic mass verification, and UHF transmission remain outside the microfluidic chip on the 7-tube rotary carousel, axial nose auger, and probe avionics deck because raw basaltic dust immediately clogs sub-millimeter microchannels.",
+    "protocolEnvelopeComparison": [
+      {
+        "parameter": "Sample Size & Acquisition Zone",
+        "slide3WetExtraction": "~1.0 g regolith per active vessel; proposed 2–5 cm subsurface acquisition target",
+        "slide4DryGasTrap": "0.25 cm^3 regolith per vessel; proposed 2–5 cm subsurface target (cannot convert to 1 g without density calibration)",
+        "governingDisposition": "Tubes metered via helical auger + upper scraper into 7-tube rotary carousel; ultrasonic transducer logs actual recovered mass per tube (FR-MIS-028, FR-BIO-001)"
+      },
+      {
+        "parameter": "Water & Solvent Addition",
+        "slide3WetExtraction": "Trace 3H2O/humidification plus post-incubation HCl acidification and differential solvents (water, toluene, +/- detergent/surfactant)",
+        "slide4DryGasTrap": "No added water during incubation; dry headspace gas reaction routed to cold-water / CO2 traps",
+        "governingDisposition": "Two non-interchangeable baseline candidates governed by FR-BIO-001 & FR-BIO-003; fluids never cross-contaminate T6/T7 controls"
+      },
+      {
+        "parameter": "Incubation Temp, Light & Pressure",
+        "slide3WetExtraction": "Total darkness, 0 to +5 C, near-Mars ambient pressure (~6–8 mbar)",
+        "slide4DryGasTrap": "Total darkness, -10 to 0 C, sealed dry Mars ambient headspace",
+        "governingDisposition": "Strict optical dark enclosure (3D-CF light-tight gaskets); thermistor + pressure transducer telemetry bound to every count packet (FR-PRB-HW-004, FR-BIO-003)"
+      },
+      {
+        "parameter": "Duration vs. Energy Envelope",
+        "slide3WetExtraction": "Up to ~68 h active fixation + 4 h load/flush/extract/readout inside 72 h (2.92 sols) primary 20 Wh surface battery envelope",
+        "slide4DryGasTrap": "1–5 sols (24.7–123.3 h) proposed continuous gas/trap monitoring",
+        "governingDisposition": "72 h baseline governs primary power sizing (FR-MIS-010, FR-SYS-004); extended monitoring continues only while UHF reserve remains protected (FR-PRB-SW-003)"
+      },
+      {
+        "parameter": "Product Separation & Readout",
+        "slide3WetExtraction": "100 nm porous filter differential elution (polar vs. hydrophobic lipid 3H/14C ratio) + EJ-200/CsI(Tl) SiPM spectroscopy + 5-channel oxidant screen",
+        "slide4DryGasTrap": "Direct headspace beta counting + cold-water/CO2 trap readout + retained-label mass-balance audit",
+        "governingDisposition": "Combined 5-module Lab-on-Chip hosts 15 optical cells + 5 clamped SiPM digital beta counters; non-volatile raw spectra downlinked to Earth (FR-BIO-004..009)"
+      }
+    ],
+    "experimentalSteps": [
+      {
+        "stepNumber": 1,
+        "phaseName": "Harpoon-Stabilized Subsurface Sampling & Control Partitioning",
+        "timeWindow": "T+0.0 to T+1.0 h (Post-Impact)",
+        "operationalAction": "Verify post-impact IMU tilt and burial depth of the integral R=50 mm steel harpoon fins machined into the hardened steel penetrating head, drive the 10 mm axial helical auger 50 mm below the open steel nose bore (2–5 cm zone), lift soil to the upper inter-layer scraper blade, and step the 7-tube rotary carousel (51.4 deg/step) to meter aliquots into experiment tubes T1–T5 while keeping no-soil blank T6 and calibration standard T7 isolated.",
+        "hardwareAndChemistryRequirements": "Monolithic hardened steel penetrating head with 3x integral swept harpoon fins reaching R=50 mm (top-hat outer radius, zero moving anchor actuators), unobstructed open nose bore (no base scraper), upper scraper strictly between carousel top and sealing cover, 100 nm porous PTFE/alumina filter membranes inside active chambers, high-torque central stepper above assay ring, and calibrated per-tube ultrasonic mass sensors.",
+        "controlAndSafetyGate": "Hardware/software interlock blocks auger descent unless IMU tilt and Poncelet burial depth confirm the R=50 mm steel harpoon fins are seated; ultrasonic resonance confirms non-zero soil mass in T1–T5 and zero soil in T6 before sealing.",
+        "srsIds": ["FR-MIS-025", "FR-MIS-026", "FR-MIS-027", "FR-MIS-028", "FR-PRB-SEQ-006", "FR-PRB-SEQ-008", "FR-PRB-SEQ-009", "FR-BIO-002"]
+      },
+      {
+        "stepNumber": 2,
+        "phaseName": "Hermetic Chamber Sealing & Pre-Dose Baseline",
+        "timeWindow": "T+1.0 to T+2.0 h",
+        "operationalAction": "Actuate the carousel sealing cover to isolate all 7 tubes individually, link each active tube headspace via flexible PTFE transfer tubing to the barbed input fittings of Lab-on-Chip modules 1–5 (I2C 0x10..0x14), verify manifold leak rate, and record pre-dose pressure, temperature, hydration state, background O2, optical dark current (Id), reference I0, and cosmic/SiPM dark-count floor.",
+        "hardwareAndChemistryRequirements": "Zero-leak axial cover seals, dedicated flexible transfer lines (never shared across tubes), P/T sensors on every LoC circuit, and 24-bit SPI SiPM baseline counter integration.",
+        "controlAndSafetyGate": "Manifold leak rate must measure <= 0.5 mbar/h and optical saturation/dark checks must pass before solenoid valves permit radiotracer dosing.",
+        "srsIds": ["FR-MIS-029", "FR-PRB-SEQ-010", "FR-PRB-SEQ-011", "FR-PRB-HW-002", "FR-PRB-HW-004"]
+      },
+      {
+        "stepNumber": 3,
+        "phaseName": "Tracer Gas & Nutrient/Capture Dosing (Benner Sec. g, h, i)",
+        "timeWindow": "T+2.0 to T+4.0 h",
+        "operationalAction": "Inject trace 14CO2/14CO and 3H2/3H2O gases at near-Mars ambient pressure (6–8 mbar) into T1–T5 and parallel heat-killed control chamber(s); simultaneously enable unlabeled CO + H2 energy-nutrient stimulation (Sec. i) in a dedicated test channel and optional N2/SO2 indirect reduction traps (Sec. h: phenylcyanate capture for -NH2 amines, phenylmercury capture for -SH thiols).",
+        "hardwareAndChemistryRequirements": "Microcurie double-contained isotope ampoules/micro-cylinders within launch range safety limits, precision micro-dosing valves, and solid-phase amine/thiol capture media.",
+        "controlAndSafetyGate": "T0 timestamp packet is buffered immediately upon dosing completion; total per-probe radiotracer inventory remains within 10 CFR 30 / TBD-35 range limits.",
+        "srsIds": ["FR-PRB-SEQ-007", "FR-PRB-SEQ-011", "FR-BIO-004", "FR-BIO-011"]
+      },
+      {
+        "stepNumber": 4,
+        "phaseName": "Cold Dark Controlled Incubation",
+        "timeWindow": "T+4.0 to T+72.0 h (Wet Envelope) / 1–5 Sols Trade",
+        "operationalAction": "Maintain samples in complete optical darkness while regulating zone temperature at 0 to +5 C (Slide 3 wet autotrophic window) or -10 to 0 C with zero added water (Slide 4 dry gas-trap window). Log periodic headspace counts, temperatures, pressures, and baseline optical absorbance at scheduled intervals while protecting UHF energy reserves.",
+        "hardwareAndChemistryRequirements": "Light-tight 3D-CF housings and PEEK gaskets, regulated kapton zone heaters with dedicated temperature telemetry, and 20 Wh impact-qualified primary battery bus.",
+        "controlAndSafetyGate": "Power manager sheds non-essential loads if SoC threatens the ring-fenced UHF downlink reserve; all environmental excursions remain immutably flagged.",
+        "srsIds": ["FR-MIS-010", "FR-PRB-HW-003", "FR-PRB-HW-008", "FR-PRB-SW-003", "FR-BIO-003"]
+      },
+      {
+        "stepNumber": 5,
+        "phaseName": "Unlabeled Carrier Purge & HCl Acidification Flush",
+        "timeWindow": "T+72.0 to T+73.5 h",
+        "operationalAction": "Sweep excess unreacted 14CO2/14CO and 3H2 tracer gases from the headspace using unlabeled carrier gas, then acidify wetted soil fractions with dilute HCl (pH < 2) to evolve and purge abiotic mineral (bi)carbonates so inorganic 14CO2 sorption cannot masquerade as fixed organic carbon.",
+        "hardwareAndChemistryRequirements": "Acid micro-reservoir, corrosion-resistant PTFE/PEEK wetted fluid path, vent/scrubber check valve, and verified >= 99.4% carbonate clearance in pre-flight qualification.",
+        "controlAndSafetyGate": "Identical purge and acidification sequence is executed on heat-killed soil controls so residual inorganic sorption subtracts cleanly.",
+        "srsIds": ["FR-BIO-002", "FR-BIO-004", "FR-PRB-HW-002"]
+      },
+      {
+        "stepNumber": 6,
+        "phaseName": "100 nm Filter Differential Extraction or Volatile Trap Routing (Steps 5.1–5.5)",
+        "timeWindow": "T+73.5 to T+75.5 h",
+        "operationalAction": "Either (Slide 3 / Benner Step 5) elute across the 100 nm porous filter using hydrophilic (water, water+detergent) versus hydrophobic (toluene, toluene+surfactant) or complete scintillation solvents to separate polar metabolites from hydrogen-rich oily membrane lipids; or (Slide 4) transfer dry headspace gases through cold-water and CO2 traps while auditing total retained vs. unaccounted activity across gas, trap, and solid fractions.",
+        "hardwareAndChemistryRequirements": "100 nm sub-micron filter membranes capable of blocking silicate fines (< 100 nm cutoff) upstream of the 0.6 x 0.6 mm Lab-on-Chip microchannels, plus sealed reagent/solvent reservoirs.",
+        "controlAndSafetyGate": "No unfiltered regolith particulate is permitted past the 100 nm filter membrane into LoC channels; activity balance discrepancy flags sorption or leak hypotheses.",
+        "srsIds": ["FR-BIO-004", "FR-BIO-005", "FR-PRB-HW-002", "FR-PRB-HW-005"]
+      },
+      {
+        "stepNumber": 7,
+        "phaseName": "Solid Scintillator + Clamped SiPM Beta Spectroscopy (Benner Sec. j, k)",
+        "timeWindow": "T+75.5 to T+76.8 h",
+        "operationalAction": "Route filtered extracts or trapped volatiles over EJ-200 / CsI(Tl) solid scintillator wafers coupled via 3D-printed CF-PEEK cutout clamps to 3 x 3 mm Silicon Photomultipliers (SiPMs). Cool SiPMs near 0–5 C (cutting dark count rate ~5x vs. 21 C) and acquire 24-bit pulse-height/coincidence histograms separating low-energy 3H (18.6 keV beta-) from higher-energy 14C (156 keV beta-) to quantify the hydrophobic vs. hydrophilic 3H/14C lipid enrichment ratio.",
+        "hardwareAndChemistryRequirements": "5x solid scintillator + SiPM + 24-bit SPI counter ASIC assemblies integrated onto the 5 Lab-on-Chip modules with light-tight PEEK clamping (1.05 g detector/clamp overhead per chip).",
+        "controlAndSafetyGate": "Calibration standard T7 validates SiPM gain/bias stability; pulse-height spillover matrix, detector temperature, bias voltage, and live time are recorded alongside raw counts.",
+        "srsIds": ["FR-MIS-029", "FR-PRB-SEQ-013", "FR-PRB-HW-005", "FR-BIO-005", "FR-BIO-006"]
+      },
+      {
+        "stepNumber": 8,
+        "phaseName": "Five-Channel Optical Oxidant Screen (Benner Sec. m)",
+        "timeWindow": "T+76.0 to T+77.2 h (Parallel LoC Cells)",
+        "operationalAction": "Execute five colorimetric/fluorometric reagent screens across the 15 microfluidic optical cells (12.57 uL/cell, Beer-Lambert A = -log10[(I - Id)/(I0 - Id)]) to quantify Martian soil oxidants: OX-1 TiSO4 at 410 nm (H2O2), OX-2 FOX Fe2+/Xylenol Orange at 560 nm (total peroxides), OX-3 NBT at 560 nm (O2- absorbance), OX-4 Hydroethidine at 580 nm (O2- specific 2-hydroxyethidium fluorescence), and OX-5 Rhodazine D / Indigo Carmine at 555 nm (dissolved O2 desorption control).",
+        "hardwareAndChemistryRequirements": "15 LED emitters (150 mW total) + 15 micro-photosensors (75 mW total) across 5 I2C-isolated Lab-on-Chip modules (0x10..0x14), guarded against non-positive intensity and ADC saturation.",
+        "controlAndSafetyGate": "Invalid/saturated cells (I <= Id, I0 <= Id, or I >= ADC max) are automatically flagged and rejected; oxidant burden provides mandatory abiotic context for all carbon/hydrogen counts.",
+        "srsIds": ["FR-PRB-SEQ-012", "FR-PRB-HW-005", "FR-BIO-002", "FR-BIO-007"]
+      },
+      {
+        "stepNumber": 9,
+        "phaseName": "Immutable Raw Packaging & 400 MHz UHF Relay",
+        "timeWindow": "T+77.2 to T+78.0 h & Subsequent Orbiter Passes",
+        "operationalAction": "Bind every raw optical intensity, absorbance, 24-bit beta histogram, control/blank pair, ultrasonic mass reading, burial depth estimate, and detector bias/temp record to immutable probe/tube/chip IDs with CRC protection in non-volatile flash (64 MB A / 256 MB B) and transmit via the 10 W 400 MHz coiled piano-wire shroud UHF antenna during Mars orbiter Proximity-1 passes. Defer all biological vs. abiotic interpretation to Earth peer review.",
+        "hardwareAndChemistryRequirements": "Impact-hardened non-volatile flash memory, CCSDS Proximity-1 compatible UHF transceiver, elastic-decoupled shroud antenna, and >= 3 dB link margin at 400 km slant range.",
+        "controlAndSafetyGate": "Software strictly forbids transmitting an uncalibrated or autonomous 'life detected' flag; raw unreduced counts remain preserved alongside any onboard calibration transforms.",
+        "srsIds": ["FR-MIS-005", "FR-MIS-009", "FR-MIS-024", "FR-PRB-SEQ-014", "FR-PRB-SW-006", "FR-PRB-SW-007", "FR-PRB-SW-008", "FR-SYS-003", "FR-SYS-012", "FR-BIO-008"]
+      }
+    ],
+    "subsystemAllocation": [
+      {
+        "functionArea": "Colorimetric / Fluorometric Oxidant Screening (OX-1..OX-5)",
+        "hostSubsystem": "Lab-on-Chip (5-Module Array)",
+        "locShare": "100% On-Chip",
+        "allocatedHardware": "15 micro-optical cells (4.0 mm dia x 1.0 mm depth = 12.57 uL/cell, 3 cells/chip) with 15 LEDs + 15 micro-photosensors",
+        "rationaleAndInterface": "Microliter optical cells maximize reagent economy and path-length repeatability while eliminating bulky benchtop spectrophotometers."
+      },
+      {
+        "functionArea": "Isolated Gas-Channel Routing & P/T Leak Monitoring",
+        "hostSubsystem": "Lab-on-Chip (5-Module Array)",
+        "locShare": "~85% On-Chip (Post-Tube)",
+        "allocatedHardware": "0.6 x 0.6 mm planar microchannels, barbed PTFE input/vent ports, and on-board pressure/temperature sensors on I2C 0x10..0x14",
+        "rationaleAndInterface": "Flexible transfer tubes bridge each rotary carousel cover port to its dedicated LoC barbed inlet so evolved headspace gases never cross-contaminate."
+      },
+      {
+        "functionArea": "Solid-State Beta Scintillation Counting (14C / 3H)",
+        "hostSubsystem": "Lab-on-Chip (5-Module Array)",
+        "locShare": "100% On-Chip (Detection)",
+        "allocatedHardware": "5x EJ-200 / CsI(Tl) wafers + 3x3 mm SiPMs + 24-bit SPI counter ASICs clamped by 3D-CF-PEEK cutout bridges (1.05 g/chip overhead)",
+        "rationaleAndInterface": "Direct chip mounting places the scintillator immediately adjacent to the micro-cell fluid/gas stream inside a light-tight zero-metal clamp."
+      },
+      {
+        "functionArea": "Subsurface Regolith Drilling, Harpoon Stabilization & Metering",
+        "hostSubsystem": "External Probe Mechanics & Carousel",
+        "locShare": "0% On-Chip (External)",
+        "allocatedHardware": "Monolithic hardened steel penetrating head w/ 3x integral R=50 mm harpoon fins (zero moving spikes), unobstructed open nose bore, 10 mm helical auger + stepper, upper inter-layer scraper, 7-tube carousel, ultrasonic mass transducers",
+        "rationaleAndInterface": "Martian sand/grit (> 10 um to mm scale) cannot enter 0.6 mm microchannels; macro mechanical excavation and ultrasonic weighing must precede fluidic containment."
+      },
+      {
+        "functionArea": "Bulk Soil Wetting, HCl Purge & 100 nm Slurry Filtration",
+        "hostSubsystem": "External Fluidics, Power & Avionics",
+        "locShare": "~20% On-Chip (Filtrate Only)",
+        "allocatedHardware": "Carousel tube chambers, axial sealing lid, pressurized HCl/solvent/isotope micro-reservoirs, and 100 nm PTFE/alumina membrane barriers",
+        "rationaleAndInterface": "Bulk gram-scale regolith digestion, acid effervescence, and 100 nm particulate separation occur inside the macro carousel tubes; only particle-free gas or filtrate reaches the LoC."
+      },
+      {
+        "functionArea": "Thermal Regulation, Sterile Controls, Power & UHF Relay",
+        "hostSubsystem": "External Fluidics, Power & Avionics",
+        "locShare": "5% On-Chip (Duty Power)",
+        "allocatedHardware": "20 Wh probe battery, COTS bare-FR4 avionics PWBs on 3D-CF shelves, 64/256 MB flash, zone heaters, DHMR/killed-control isolation, 10 W 400 MHz UHF radio",
+        "rationaleAndInterface": "LoC draws 355 mW active (~3.55 mW average at 1% duty cycle = 0.256 Wh over 72 h); primary energy, thermal soak survival, and Earth-link telemetry are vehicle-level avionics functions."
+      }
+    ],
+    "mandatoryControlsAndGates": [
+      {
+        "id": "SCI-CTL-01",
+        "title": "Heat-Killed Regolith & No-Soil Blank Isolation",
+        "requirement": "Every active run (T1–T5) must be paired against heat-sterilized Martian regolith and pre-sealed no-soil reagent blanks (T6) executing the exact same dosing, incubation, purge, and optical readout steps.",
+        "confounderPrevented": "Abiotic catalysis, carbonate chemisorption, reagent self-decomposition, and cosmic/SiPM thermal noise.",
+        "srsIds": ["FR-BIO-002", "FR-MIS-027", "FR-PRB-HW-002"]
+      },
+      {
+        "id": "SCI-CTL-02",
+        "title": "Pre-Sealed Calibration Standard (T7) & Ultrasonic Sample Proof",
+        "requirement": "Tube T7 remains permanently sealed for instrument gain/spike verification while ultrasonic resonance proves actual soil mass delivery into T1–T5 before reagent release.",
+        "confounderPrevented": "False-negative results caused by empty sample cups or uncalibrated SiPM/optical drift.",
+        "srsIds": ["FR-MIS-028", "FR-PRB-SEQ-009", "FR-PRB-HW-005"]
+      },
+      {
+        "id": "SCI-CTL-03",
+        "title": "HCl Carbonate Deconvolution & Hydrophobic Lipid Ratio",
+        "requirement": "Unlabeled gas purge plus HCl acidification (pH < 2) must remove >= 99.4% of mineral (bi)carbonates, and hydrophobic toluene fractions must be compared against hydrophilic water fractions for 3H/14C lipid enrichment.",
+        "confounderPrevented": "Abiotic 14CO2 mineral precipitation mimicking biological carbon fixation (Viking Labeled Release / Pyrolytic Release ambiguity).",
+        "srsIds": ["FR-BIO-004", "FR-BIO-005", "FR-BIO-006"]
+      },
+      {
+        "id": "SCI-CTL-04",
+        "title": "Optical Fault Guards & Radiological Containment (TBD-35)",
+        "requirement": "Optical channels automatically invalidate I <= Id, I0 <= Id, or saturated ADC counts; any 14C/3H payload enforces double hermetic microcurie containment and Launch Range Nuclear Safety approval.",
+        "confounderPrevented": "Corrupted absorbance ratios and launch-abort isotope release hazards.",
+        "srsIds": ["FR-BIO-009", "FR-BIO-011", "FR-PRB-SW-006"]
+      }
+    ]
+  },
   "contents": [
     {
       "anchor": "mission-abstract",
@@ -5790,6 +5988,10 @@
     {
       "anchor": "open-items",
       "title": "Closure register"
+    },
+    {
+      "anchor": "science-experiment-report",
+      "title": "7.0 Science Experiment Operational & Lab-on-Chip Allocation Report"
     },
     {
       "anchor": "pitch-reconciliation",

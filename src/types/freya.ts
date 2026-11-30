@@ -694,6 +694,7 @@ export interface TelemetryFrame {
     speedMps: number;
     xOffsetM: number;
     chuteOpen: number;
+    dtSinceReleaseSec?: number;
     impactSpeedMps: number | null;
   }[];
   statusBits: number[];
@@ -748,6 +749,29 @@ export interface ClosureItem {
 
 export type LiveComplianceStatus = 'PASS' | 'SHORTFALL' | 'MARGINAL' | 'OPEN_VERIFICATION';
 
+export type DispositionTagKind =
+  | 'scad'
+  | 'heritage'
+  | 'analysis'
+  | 'testing'
+  | 'certification'
+  | 'other';
+
+export interface DispositionTag {
+  kind: DispositionTagKind;
+  color: 'green' | 'blue' | 'red';
+  label: string;
+  detail: string;
+}
+
+export type SolutionStatusKind = 'confirmed' | 'provisional' | 'none';
+
+export interface RequirementDisposition {
+  tags: DispositionTag[];
+  solutionStatus: SolutionStatusKind;
+  solutionText?: string;
+}
+
 export interface SyncedRequirementResult {
   req: SpecRequirement;
   evidence?: RequirementEvidenceEntry;
@@ -757,4 +781,53 @@ export interface SyncedRequirementResult {
   liveThresholdValue?: string;
   liveMarginText?: string;
   coupledSection?: string;
+  disposition: RequirementDisposition;
 }
+
+export interface ScienceReportProtocolRow {
+  parameter: string;
+  slide3WetExtraction: string;
+  slide4DryGasTrap: string;
+  governingDisposition: string;
+}
+
+export interface ScienceReportStep {
+  stepNumber: number;
+  phaseName: string;
+  timeWindow: string;
+  operationalAction: string;
+  hardwareAndChemistryRequirements: string;
+  controlAndSafetyGate: string;
+  srsIds: string[];
+}
+
+export interface ScienceReportAllocationRow {
+  functionArea: string;
+  hostSubsystem: 'Lab-on-Chip (5-Module Array)' | 'External Probe Mechanics & Carousel' | 'External Fluidics, Power & Avionics';
+  locShare: string;
+  allocatedHardware: string;
+  rationaleAndInterface: string;
+}
+
+export interface ScienceReportControlRule {
+  id: string;
+  title: string;
+  requirement: string;
+  confounderPrevented: string;
+  srsIds: string[];
+}
+
+export interface ScienceExperimentReport {
+  id: string;
+  title: string;
+  subtitle: string;
+  revision: string;
+  authority: string;
+  executiveSummary: string;
+  locBoundarySummary: string;
+  protocolEnvelopeComparison: ScienceReportProtocolRow[];
+  experimentalSteps: ScienceReportStep[];
+  subsystemAllocation: ScienceReportAllocationRow[];
+  mandatoryControlsAndGates: ScienceReportControlRule[];
+}
+

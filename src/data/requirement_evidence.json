@@ -1012,7 +1012,7 @@
     {
       "id": "FR-MIS-026",
       "applies": "A and B",
-      "text": "Each probe shall have three spring-driven one-piece radial pins distributed 120 degrees around the axial auger. After impact, one controller-commanded solenoid shall release a common keeper so the pins extend perpendicular to the body. Auger descent shall be inhibited until all three pins are verified extended. Pin protrusion shall not exceed the local head diameter.",
+      "text": "Each probe shall integrate three swept harpoon-like stabilizing fins spaced 120 degrees apart and machined monolithically as part of the hardened steel penetrating head, with no separate moving anchor pins, springs, or keeper solenoid. The machined harpoon fins shall extend radially to a 50 mm radius from the probe centerline, matching the 50 mm outer radius of the upper top-hat body section to provide passive post-penetration axial pullout and torsional drilling stability. Auger descent shall be inhibited until post-impact IMU tilt and burial-depth stability gates confirm harpoon fin engagement.",
       "verification": "Inspection + analysis + test",
       "closure": [
         "TBD-03"
@@ -1026,7 +1026,7 @@
         "sources": [],
         "status": "none"
       },
-      "remaining": "Verify common release, all three deployment indications, a failed-pin feed inhibit, and holding performance under measured axial and torsional loads.",
+      "remaining": "Verify one-piece steel harpoon head machining with R = 50 mm radial fin span (top-hat envelope), failed-stability auger feed inhibit, and holding performance under measured axial and torsional extraction loads.",
       "freyaVerified": false
     },
     {
@@ -1092,7 +1092,7 @@
     {
       "id": "FR-MIS-030",
       "applies": "A and B",
-      "text": "Each probe shall provide a fixed, slow, high-torque geared auger stepper above the assay ring with a sliding shaft coupling, independent threaded axial feed, a stepper for the tube bracket, one shared anchor-release solenoid, and a separate cover-closing solenoid. A controller shall coordinate position and state sensing with the transmitter, batteries, MEMS IMU and temperature measurement.",
+      "text": "Each probe shall provide a fixed, slow, high-torque geared auger stepper above the assay ring with a sliding shaft coupling, independent threaded axial feed, a stepper for the tube bracket, and a cover-closing solenoid (relying on the passive machined steel harpoon fins for emplacement stability with zero moving anchor actuators). A controller shall coordinate position and state sensing with the transmitter, batteries, MEMS IMU and temperature measurement.",
       "verification": "Inspection + analysis + test",
       "closure": [
         "TBD-07"
@@ -1112,7 +1112,7 @@
     {
       "id": "FR-MIS-031",
       "applies": "A and B",
-      "text": "Each probe shall use a metal head and a three-dimensional printed carbon-fiber body with internal honeycomb reinforcement and component mounting points, with the lower two-thirds of the height at 65 percent of the upper-body diameter and an initial 2 kg mass allowance.",
+      "text": "Each probe shall use a monolithic hardened steel penetrating head with integral R = 50 mm machined harpoon fins and a three-dimensional printed carbon-fiber body with internal honeycomb reinforcement and component mounting points, with the lower two-thirds of the height at 65 percent of the upper-body top-hat diameter (Ø100 mm, R = 50 mm) and an initial 2 kg mass allowance.",
       "verification": "Inspection + analysis + test",
       "closure": [
         "TBD-03"
@@ -1132,7 +1132,7 @@
     {
       "id": "FR-MIS-032",
       "applies": "A and B",
-      "text": "Each probe shall execute FR-PRB-SEQ-001 through FR-PRB-SEQ-014 in order, including confirmed anchor deployment before extraction and verified per-tube fill and seals before experiment start. The 72-hour surface test objective applies to the planned science workflow. Periodic reporting shall continue for the duration of usable battery life.",
+      "text": "Each probe shall execute FR-PRB-SEQ-001 through FR-PRB-SEQ-014 in order, including confirmed post-impact harpoon-fin burial and IMU stability before extraction and verified per-tube fill and seals before experiment start. The 72-hour surface test objective applies to the planned science workflow. Periodic reporting shall continue for the duration of usable battery life.",
       "verification": "Inspection + analysis + test",
       "closure": [
         "TBD-07"
@@ -1640,7 +1640,7 @@
     {
       "id": "FR-PRB-SW-002",
       "applies": "A and B",
-      "text": "Probe health software shall inhibit experiment actuation when configured energy, containment or required-sensor validity gates are unsatisfied. The controller shall inhibit extraction until the configured anchoring and post-impact stability gates are satisfied.",
+      "text": "Probe health software shall inhibit experiment actuation when configured energy, containment or required-sensor validity gates are unsatisfied. The controller shall inhibit extraction until the configured harpoon-fin burial depth and post-impact IMU stability gates are satisfied.",
       "verification": "Review + software-in-the-loop + hardware-in-the-loop test",
       "closure": [],
       "simulation": {
@@ -1652,7 +1652,7 @@
         "sources": [],
         "status": "none"
       },
-      "remaining": "Inject each invalid gate and verify actuation is inhibited and the reason logged. Inject failed anchor and stability indications and verify that extraction remains inhibited.",
+      "remaining": "Inject each invalid gate and verify actuation is inhibited and the reason logged. Inject failed burial and tilt-stability indications and verify that extraction remains inhibited.",
       "freyaVerified": false
     },
     {

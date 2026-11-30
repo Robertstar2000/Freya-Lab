@@ -11,6 +11,7 @@ import {
   FileArchive,
   FileCode2,
   FileText,
+  Images,
   Layers,
   Loader2,
   RotateCcw,
@@ -29,6 +30,7 @@ import {
   downloadMultiPartStl,
   downloadSinglePartStl,
   exportAllScadToPdf,
+  exportScadWithVisualsToPdf,
   getMultiPartStlSummary,
   triggerBlobDownload,
 } from '../utils/scadExporters';
@@ -62,8 +64,8 @@ const VIEW_MODES: { id: ScadViewMode; label: string; group: 'assembly' | 'detail
 ];
 
 const PROBE_STATES: { id: ProbeKinematicState; label: string; desc: string }[] = [
-  { id: 'stowed', label: 'Stowed', desc: 'Anchor pins retracted; open Ti-6Al-4V nose intake bore (no base scraper) ready for regolith/sand/microbe entry' },
-  { id: 'anchored', label: 'Anchored', desc: '3× 120° radial spring-loaded barbed pins deployed into regolith at z = 49 mm to react auger torque' },
+  { id: 'stowed', label: 'Stowed', desc: 'Monolithic steel penetrating head w/ 3× integral R=50 mm harpoon fins (top-hat radius); open steel intake bore ready for regolith entry' },
+  { id: 'anchored', label: 'Embedded (Harpoon)', desc: '3× machined steel harpoon fins (R=50 mm) passively grip duricrust to react auger torque & prevent pullout (zero moving spikes/pins)' },
   { id: 'full_depth', label: 'Full Depth', desc: '10 mm helical auger extended 50 mm through open intake bore collecting dust, sand & microbial material up the flutes (spline 16.0 mm >= 8 mm)' },
   { id: 'transfer', label: 'Transfer', desc: 'Upper scraper blade between 7-tube carousel (z = 162 mm) & sealing cover (z = 172 mm) scrapes lifted soil down into active sample tube; carousel rotates 51.4° to fill next tube' },
   { id: 'sealed', label: 'Sealed', desc: 'Filled tubes rotated under carousel sealing cover; flexible gas-collection tubes feed barbed gas input fittings & microfluidic gas channels on 5× LoC modules' },
@@ -75,6 +77,7 @@ export const ScadGeometrySection: React.FC = () => {
   const [codeTarget, setCodeTarget] = useState<ScadExportTarget>('capsule');
   const [copied, setCopied] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportingVisualPdf, setExportingVisualPdf] = useState(false);
   const [exportingStl, setExportingStl] = useState(false);
   const [exportingZip, setExportingZip] = useState(false);
   const [lastExport, setLastExport] = useState<LastExportState | null>(null);
@@ -231,6 +234,25 @@ export const ScadGeometrySection: React.FC = () => {
     }
   };
 
+  const handleDownloadScadWithVisualsPdf = async () => {
+    if (exportingVisualPdf) return;
+    setExportingVisualPdf(true);
+    setExportError(null);
+    try {
+      const res = await exportScadWithVisualsToPdf(state, sim, overlays);
+      registerExport({
+        filename: res.filename,
+        url: res.url,
+        sizeBytes: res.sizeBytes,
+        detail: `${res.pageCount}-page A4 Landscape Portfolio (Cover + 11 SCAD Drawings Paired w/ Visual Subassemblies + 13 Large Hardware Plates + Formulas)`,
+      });
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : 'SCAD + Visuals PDF generation failed.');
+    } finally {
+      setExportingVisualPdf(false);
+    }
+  };
+
   const handleDownloadMultiPartStl = () => {
     if (exportingStl) return;
     setExportingStl(true);
@@ -334,6 +356,15 @@ export const ScadGeometrySection: React.FC = () => {
             {exportingPdf ? 'Building PDF…' : 'Download All SCAD (.pdf)'}
           </button>
           <button
+            onClick={handleDownloadScadWithVisualsPdf}
+            disabled={exportingVisualPdf}
+            className="inline-flex items-center gap-1.5 bg-indigo-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-800 disabled:opacity-60"
+            title="Download complete Landscape A4 PDF combining all 11 SCAD drawings paired with their view-relevant visual subassembly images plus large-format 2×2 reference plates for all 13 hardware artifacts"
+          >
+            {exportingVisualPdf ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Images className="h-3.5 w-3.5" />}
+            {exportingVisualPdf ? 'Building Visual PDF…' : 'SCAD + Visuals (.pdf)'}
+          </button>
+          <button
             onClick={handleDownloadMultiPartStl}
             disabled={exportingStl}
             className="inline-flex items-center gap-1.5 bg-orange-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-orange-700 disabled:opacity-60"
@@ -346,7 +377,7 @@ export const ScadGeometrySection: React.FC = () => {
             onClick={handleDownloadLabZip}
             disabled={exportingZip}
             className="inline-flex items-center gap-1.5 bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-60"
-            title="Download entire FREYA Engineering Lab (all 8 raw .scad files, 18-part .stl kit, 13-page CAD PDF, 13 transparent hardware PNG artifacts, live simulation telemetry) + complete Requirements Spec (SRS PDF, CSV, JSON) as one .zip archive"
+            title="Download entire FREYA Engineering Lab (all 8 raw .scad files, 17-part .stl kit, 13-page CAD PDF, 13 transparent hardware PNG artifacts, live simulation telemetry) + complete Requirements Spec (SRS PDF, CSV, JSON) as one .zip archive"
           >
             {exportingZip ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileArchive className="h-3.5 w-3.5" />}
             {exportingZip ? 'Zipping Lab…' : 'Full Lab + SRS (.zip)'}
@@ -481,8 +512,19 @@ export const ScadGeometrySection: React.FC = () => {
               <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.12em] text-emerald-400">
                 View-Relevant Hardware ({VIEW_MODES.find((v) => v.id === viewMode)?.label} · Config {configKey}) — 3D-Printed CF-PEEK Cutout Interior (Zero Metal) &amp; Bare FR-4 PWBs
               </div>
-              <div className="text-[11px] font-mono text-slate-400">
-                Showing only the {activeCotsItems.length} assemblies installed in this drawing · Embedded in sheet &amp; PDF export
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-400">
+                <span>
+                  Showing only the {activeCotsItems.length} assemblies installed in this drawing · Included in SCAD + Visuals PDF
+                </span>
+                <button
+                  type="button"
+                  onClick={handleDownloadScadWithVisualsPdf}
+                  disabled={exportingVisualPdf}
+                  className="inline-flex items-center gap-1 border border-indigo-400/60 bg-indigo-950/80 px-2 py-0.5 text-[10px] font-semibold text-indigo-200 hover:bg-indigo-900 disabled:opacity-60"
+                >
+                  {exportingVisualPdf ? <Loader2 className="h-3 w-3 animate-spin" /> : <Images className="h-3 w-3" />}
+                  {exportingVisualPdf ? 'Building…' : 'Download SCAD + Visuals .PDF'}
+                </button>
               </div>
             </div>
             <div
