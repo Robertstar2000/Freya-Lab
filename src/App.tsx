@@ -17,10 +17,12 @@ import { ProbeSequenceAnimation } from './components/ProbeSequenceAnimation';
 import { FormulasReferenceSection } from './components/FormulasReferenceSection';
 import { TradeStudiesSection } from './components/TradeStudiesSection';
 import { RequirementsSpecView } from './components/RequirementsSpecView';
+import { FreyaPitchView } from './components/FreyaPitchView';
 import { exportEntireFreyaLabZip } from './utils/labZipExporter';
 
 const NAV_ITEMS: { id: ActiveWorkspaceView; label: string }[] = [
   { id: 'mission', label: 'Mission' },
+  { id: 'pitch', label: 'Freya Pitch' },
   { id: 'scad', label: 'CAD & SCAD' },
   { id: 'science', label: 'Science Sim' },
   { id: 'flight', label: 'Flight & Trades' },
@@ -116,7 +118,7 @@ const FreyaWorkspaceShell: React.FC = () => {
           FREYA Mission Lab
         </a>
 
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+        <nav className="hidden md:flex items-center gap-4 lg:gap-6 text-sm font-medium text-slate-600">
           {NAV_ITEMS.map((item) => {
             const active = activeView === item.id;
             return (
@@ -258,6 +260,7 @@ const FreyaWorkspaceShell: React.FC = () => {
       {/* Main Content Stage */}
       <main className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
         {activeView === 'mission' && <MissionOverviewView />}
+        {activeView === 'pitch' && <FreyaPitchView />}
         {activeView === 'scad' && <ScadGeometrySection />}
         {activeView === 'science' && (
           <div className="space-y-5">

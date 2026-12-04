@@ -22,7 +22,7 @@ import type {
   TelemetryFrame,
 } from '../types/freya';
 
-export type ActiveWorkspaceView = 'mission' | 'scad' | 'science' | 'flight' | 'requirements';
+export type ActiveWorkspaceView = 'mission' | 'pitch' | 'scad' | 'science' | 'flight' | 'requirements';
 export type ScienceSubTab = 'animation' | 'assay' | 'loc' | 'hardware';
 export type FlightSubTab = 'edl' | 'trades' | 'formulas';
 
