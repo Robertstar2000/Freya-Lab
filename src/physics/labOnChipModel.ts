@@ -47,7 +47,7 @@ export const LOC_SPEC = {
     branch: 'main',
     docPath: 'website/documents/FREYA_Lab_on_Chip_Concept_2026-11-27.md',
     commit: '11eb4d6bcbb752eb42392da529e78e0d2ca79c97',
-    pdfPath: '/assets/aistudio/FREYA_Lab_on_Chip_Engineering_Package_ba21a2fa.pdf',
+    pdfPath: './assets/aistudio/FREYA_Lab_on_Chip_Engineering_Package_ba21a2fa.pdf',
   },
 };
 

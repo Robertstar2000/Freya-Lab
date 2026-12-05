@@ -70,7 +70,10 @@ export const FreyaProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [playing, setPlaying] = useState<boolean>(true);
   const [speed, setSpeed] = useState<number>(1);
   const [selectedProbeId, setSelectedProbeId] = useState<number>(1);
-  const [activeView, setActiveView] = useState<ActiveWorkspaceView>('mission');
+  const [activeView, setActiveView] = useState<ActiveWorkspaceView>(() => {
+    const view=new URLSearchParams(location.search).get('view');
+    return (['mission','pitch','scad','science','flight','requirements'] as ActiveWorkspaceView[]).includes(view as ActiveWorkspaceView) ? view as ActiveWorkspaceView : 'mission';
+  });
   const [scienceSubTab, setScienceSubTab] = useState<ScienceSubTab>('animation');
   const [flightSubTab, setFlightSubTab] = useState<FlightSubTab>('edl');
   const [lastOptimalBundle, setLastOptimalBundle] = useState<RecommendedSolutionBundle | null>(null);

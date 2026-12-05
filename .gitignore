@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Checked against scripts/r08-asset-lock.json at build time.
+/public/r08/

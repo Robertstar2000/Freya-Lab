@@ -9,6 +9,7 @@ import {
 } from './context/FreyaContext';
 import { MissionOverviewView } from './components/MissionOverviewView';
 import { ScadGeometrySection } from './components/ScadGeometrySection';
+import { R08CadLibrary } from './components/R08CadLibrary';
 import { FlightEdlSection } from './components/FlightEdlSection';
 import { ProbeScienceSection } from './components/ProbeScienceSection';
 import { ScienceAssaySimulation } from './components/ScienceAssaySimulation';
@@ -101,6 +102,13 @@ const FreyaWorkspaceShell: React.FC = () => {
     }
   };
 
+  const [openHistoricalCad,setOpenHistoricalCad]=useState(false);
+  const openView=(next:ActiveWorkspaceView)=>{
+    setActiveView(next);
+    const url=new URL(location.href);url.searchParams.set('view',next);
+    history.replaceState(history.state,'',url);
+  };
+  const r08Document=(name:string)=>new URL('r08/reference/'+name,document.baseURI).href;
   const scadPass = sim.scadDerived.assertions.filter((a) => a.passed).length;
 
   return (
@@ -111,7 +119,7 @@ const FreyaWorkspaceShell: React.FC = () => {
           href="#top"
           onClick={(e) => {
             e.preventDefault();
-            setActiveView('mission');
+            openView('mission');
           }}
           className="text-lg font-display font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
         >
@@ -125,7 +133,7 @@ const FreyaWorkspaceShell: React.FC = () => {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveView(item.id)}
+                onClick={() => openView(item.id)}
                 className={`whitespace-nowrap shrink-0 pb-0.5 border-b-2 transition-colors ${
                   active
                     ? 'text-sky-700 border-sky-600 font-semibold'
@@ -144,7 +152,7 @@ const FreyaWorkspaceShell: React.FC = () => {
             onClick={resetBaseline}
             className="px-4 py-2 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
           >
-            Reset Baseline
+            Reset simulation
           </button>
         </div>
       </header>
@@ -155,7 +163,7 @@ const FreyaWorkspaceShell: React.FC = () => {
           <button
             key={item.id}
             type="button"
-            onClick={() => setActiveView(item.id)}
+            onClick={() => openView(item.id)}
             className={`px-3 py-1.5 text-xs font-medium rounded whitespace-nowrap shrink-0 ${
               activeView === item.id ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-700'
             }`}
@@ -195,7 +203,7 @@ const FreyaWorkspaceShell: React.FC = () => {
 
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 font-mono tabular-nums">
-              <span>Wet {state.mission.wetKg.toFixed(1)} kg</span>
+              <span className="font-semibold text-slate-900">Simulation estimates</span><span aria-hidden="true">·</span><span>Wet {state.mission.wetKg.toFixed(1)} kg</span>
               <span aria-hidden="true">·</span>
               <span>N₂ {(sim.massBudget.n2TotalRequiredKg * 1000).toFixed(1)} g (+20%)</span>
               <span aria-hidden="true">·</span>
@@ -208,14 +216,14 @@ const FreyaWorkspaceShell: React.FC = () => {
               onClick={handleDownloadFullLabZip}
               disabled={exportingLabZip}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-700 hover:bg-emerald-800 text-white rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
-              title="Download the entire FREYA Engineering Lab (8 raw .scad files, 17-part .stl kit, CAD blueprints PDF, 13 transparent hardware PNG artifacts, live simulation telemetry) + complete Requirements Specification (SRS PDF, CSV, JSON) as one .zip archive"
+              title="Export the live historical simulation and parametric SCAD snapshot. The controlled R08 drawing set is accessed from CAD & SCAD."
             >
               {exportingLabZip ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <FileArchive className="w-3.5 h-3.5" />
               )}
-              {exportingLabZip ? 'Packaging .zip…' : 'Download Lab + SRS (.zip)'}
+              {exportingLabZip ? 'Packaging .zip…' : 'Export simulation snapshot (.zip)'}
             </button>
           </div>
         </div>
@@ -259,11 +267,25 @@ const FreyaWorkspaceShell: React.FC = () => {
 
       {/* Main Content Stage */}
       <main className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
-        {activeView === 'mission' && <MissionOverviewView />}
+        {activeView === 'mission' && <>
+          <section className="mb-6 rounded-xl border border-sky-200 bg-sky-50 p-5">
+            <p className="text-sm font-semibold uppercase tracking-wide text-sky-900">Current mechanical baseline · Config A R08</p>
+            <h2 className="mt-1 text-2xl font-bold">FREYA engineering review</h2>
+            <p className="mt-2 text-slate-700">Use the R08 CAD library for controlled geometry, individual component sheets and off-the-shelf references. The adjustable simulation beneath is a historical analysis tool, not a replacement for the R08 documents.</p>
+            <button type="button" className="mt-3 min-h-11 rounded-md bg-sky-900 px-4 py-2 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-900" onClick={()=>openView('scad')}>Open the CAD library</button>
+          </section><MissionOverviewView />
+        </>}
         {activeView === 'pitch' && <FreyaPitchView />}
-        {activeView === 'scad' && <ScadGeometrySection />}
+        {activeView === 'scad' && <div className="space-y-6">
+          {state.configKey === 'A' ? <R08CadLibrary /> : <section className="rounded-xl border border-slate-300 bg-white p-5"><h2 className="text-xl font-bold">Config B was not revised by R08</h2><p className="mt-2 text-slate-700">The Config A drawings and checks do not carry over to B. The prior parametric model remains available below as a study reference.</p></section>}
+          <details className="rounded-xl border border-slate-300 bg-white p-4" onToggle={e=>setOpenHistoricalCad(e.currentTarget.open)}>
+            <summary className="min-h-11 cursor-pointer py-2 font-semibold text-slate-900">Historical live SCAD and simulation controls</summary>
+            {openHistoricalCad&&<><p className="mb-4 mt-2 rounded-md bg-amber-50 p-3 text-sm text-amber-950">This adjustable historical model does not generate the R08 releases. Its exports intentionally retain the prior study geometry.</p><ScadGeometrySection /></>}
+          </details>
+        </div>}
         {activeView === 'science' && (
           <div className="space-y-5">
+            <aside className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">Historical science and probe-operation models. Hardware pictures, trajectories, and working assumptions here are illustrative, not the current R08 CAD. <button type="button" className="font-semibold underline" onClick={()=>openView('scad')}>Open the R08 engineering geometry</button>.</aside>
             <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 pb-3">
               {SCIENCE_SUBTABS.map((tab) => (
                 <button
@@ -288,6 +310,7 @@ const FreyaWorkspaceShell: React.FC = () => {
         )}
         {activeView === 'flight' && (
           <div className="space-y-5">
+            <aside className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">Historical adjustable flight and trade models. These numerical outputs have not been recomputed or qualified for the R08 hardware. <a className="font-semibold underline" href={r08Document('FREYA_R08_Trade_Study_Update.pdf')} target="_blank" rel="noopener">Read the R08 trade report (PDF)</a>.</aside>
             <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 pb-3">
               {FLIGHT_SUBTABS.map((tab) => (
                 <button
@@ -305,16 +328,29 @@ const FreyaWorkspaceShell: React.FC = () => {
               ))}
             </div>
             {flightSubTab === 'edl' && <FlightEdlSection />}
-            {flightSubTab === 'trades' && <TradeStudiesSection />}
+            {flightSubTab === 'trades' && <>
+              <section className="rounded-xl border border-sky-200 bg-sky-50 p-5">
+                <h2 className="text-xl font-bold">R08 controlled trade report</h2>
+                <p className="my-2 text-slate-700">The report distinguishes static R08 fit, trade outcomes, and archived scenarios. The live optimizer below remains a study tool.</p>
+                <a className="font-semibold text-sky-900 underline" href={r08Document('FREYA_R08_Trade_Study_Update.pdf')} target="_blank" rel="noopener">Open R08 trade studies (PDF)</a>
+              </section>
+              <TradeStudiesSection />
+            </>}
             {flightSubTab === 'formulas' && <FormulasReferenceSection />}
           </div>
         )}
-        {activeView === 'requirements' && <RequirementsSpecView />}
+        {activeView === 'requirements' && <>
+          <section className="mb-6 rounded-xl border border-sky-200 bg-sky-50 p-5">
+            <h2 className="text-xl font-bold">R08 controlled requirements</h2>
+            <p className="my-2 text-slate-700">Use the R08 PDF for the current Config A mechanical decisions. The original synchronized requirements explorer below retains its historical simulation basis.</p>
+            <a className="font-semibold text-sky-900 underline" href={r08Document('FREYA-SRS-Config-A-R08-Requirements.pdf')} target="_blank" rel="noopener">Open R08 requirements (PDF)</a>
+          </section><RequirementsSpecView />
+        </>}
       </main>
 
       <footer className="border-t border-slate-200 bg-white px-6 py-4 text-xs text-slate-500 no-print">
         <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-2">
-          <span>FREYA Mars Mission Engineering Lab · Governing Source FDS-001 Rev 0.9 / SRS Rev 10 · Parametric OpenSCAD Coupled</span>
+          <span>FREYA Mars Mission Engineering Lab · Config A R08 CAD library plus historical simulation</span>
           <span>All modeled assumptions require engineering change control and environmental qualification.</span>
         </div>
       </footer>
