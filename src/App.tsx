@@ -15,6 +15,7 @@ import { ProbeScienceSection } from './components/ProbeScienceSection';
 import { ScienceAssaySimulation } from './components/ScienceAssaySimulation';
 import { LabOnChipSection } from './components/LabOnChipSection';
 import { ProbeSequenceAnimation } from './components/ProbeSequenceAnimation';
+import { InertProbeWalkthrough } from './components/InertProbeWalkthrough';
 import { FormulasReferenceSection } from './components/FormulasReferenceSection';
 import { TradeStudiesSection } from './components/TradeStudiesSection';
 import { RequirementsSpecView } from './components/RequirementsSpecView';
@@ -302,7 +303,14 @@ const FreyaWorkspaceShell: React.FC = () => {
                 </button>
               ))}
             </div>
-            {scienceSubTab === 'animation' && <ProbeSequenceAnimation />}
+            {scienceSubTab === 'animation' && <>
+              <InertProbeWalkthrough />
+              <details className="rounded-xl border border-slate-200 bg-white p-4">
+                <summary className="cursor-pointer font-semibold text-slate-800">Historical R08 probe simulation</summary>
+                <p className="my-3 text-sm text-slate-700">The R08 interactive sequence predates the walkthrough above.</p>
+                <ProbeSequenceAnimation />
+              </details>
+            </>}
             {scienceSubTab === 'assay' && <ScienceAssaySimulation />}
             {scienceSubTab === 'loc' && <LabOnChipSection />}
             {scienceSubTab === 'hardware' && <ProbeScienceSection />}
