@@ -1,5 +1,9 @@
 # FREYA Mission Lab
 
+**Current integrated public Lab:** [Open the live Site](https://freya-mission-lab-r08.tallman-equi-9130.chatgpt.site/) or [assemble the complete static release from this repository](releases/integrated-2026-12-05/). The release includes the updated mission review, CAD & SCAD, both simulators, three-page abstract, and 28-source reference register.
+
+## Earlier R08 source and archive
+
 A conceptual Mars mission design lab. The **CAD & SCAD** tab opens the Config A R08 engineering library: assembly previews, OpenSCAD cutaways and exploded views, assembly and individual part drawings, and a sourcing register. R08 is the packaging review baseline, not a manufacturing or flight release. Existing pitch sources and later-config material are retained as prior content.
 
 [Open the public FREYA Mission Lab](https://freya-mission-lab-r08.tallman-equi-9130.chatgpt.site/?view=scad)
