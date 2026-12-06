@@ -1,0 +1,148 @@
+{
+  "release": 37,
+  "site": "https://freya-mars-mission-lab.tallman-equi-9130.chatgpt.site/",
+  "site_source_commit": "ef636d57f75f315dafecf7cc468de2f17dcafeb9",
+  "archive_sha256": "f9390423e703ac8b3e75f2b72132aa39b39815549e4b7542d2ed13ae503a24b7",
+  "parts": [
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-000",
+      "bytes": 4194304,
+      "sha256": "1aaf1c30b78e0152a5dcd1087beeb759b34e382d5b446bb01cbedb4b6b77d14a"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-001",
+      "bytes": 4194304,
+      "sha256": "2eb98280897527b2608c8ac76e0395771c12fc363bae607d52a63ff4eb046266"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-002",
+      "bytes": 4194304,
+      "sha256": "dbe8e1806ca2997426ddd7e9a64c3bf69eb56f1a77c675de786ad0c31c285fdb"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-003",
+      "bytes": 4194304,
+      "sha256": "83a33a5661e1609100b952e2d6aef69fa1c509506d3b95fe5ae5654da476c93c"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-004",
+      "bytes": 4194304,
+      "sha256": "0571254a24e1c6e2692509f64b921feb7624de1ed63401752b16dc94215d561e"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-005",
+      "bytes": 4194304,
+      "sha256": "d9fb21e700e984c430c745949999df6214bdf9a40e684d14c16a39f8b20c4e19"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-006",
+      "bytes": 4194304,
+      "sha256": "40f7cd5eec4de1429fe4ebed9066e8e5f9b0e79792696c54061286809f350196"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-007",
+      "bytes": 4194304,
+      "sha256": "531795475d7078fc4409bea8e2ceb7e938af883102a1db7042e55ca8b061f0ae"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-008",
+      "bytes": 4194304,
+      "sha256": "5e51df601cbd2752410ce1a636a5c9541ae310895701c5cc9843e9b8283db411"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-009",
+      "bytes": 4194304,
+      "sha256": "6696a6234b61c34e2122ee52c05b64f72b0a90310ff9af1dc9b7423a9c25a35a"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-010",
+      "bytes": 4194304,
+      "sha256": "d0d1d542a8d0a03e75265e0f47036e372402f114f787574e8cf8c73d705a68fa"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-011",
+      "bytes": 4194304,
+      "sha256": "b32d0771bfb16d5877040fe0e6868f24a334367d71decab6b3bc6ab5032676b7"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-012",
+      "bytes": 4194304,
+      "sha256": "2aa403e47a71364f0937fac5199d734d1acb5e3ef3eb59debcd4cfa81057719c"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-013",
+      "bytes": 4194304,
+      "sha256": "790a4d25d45c0437ee6f4a8553c1be2a3b263573c15580fc7224582d3c06fdde"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-014",
+      "bytes": 4194304,
+      "sha256": "9dca15211619f8ffe4c2561a54781abeb26713be298283673be279a576e31f03"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-015",
+      "bytes": 4194304,
+      "sha256": "dc480482b5e75e4512764a3e8d6f9fe930ad9ea36966c0dede0ca400161aa5e7"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-016",
+      "bytes": 4194304,
+      "sha256": "0d2cfd2a3f47e6090d7e229d9d3ccf91f4d84c30db809fe955e4e0c47bdf8249"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-017",
+      "bytes": 4194304,
+      "sha256": "8e9009dc4035a8a1e6213e7f033253e693ad42f1a87924fb6da4805f8ee9852c"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-018",
+      "bytes": 4194304,
+      "sha256": "8568d45ac3409fca4f5aa6ec7d96e32ff0656495b950314f5ae8de33246f4e08"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-019",
+      "bytes": 4194304,
+      "sha256": "20b32407439f77ebe5d749e639b9aa7957a32c0876c6ac64a0763c6eb9f37c84"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-020",
+      "bytes": 4194304,
+      "sha256": "87116684782bb3b3b7d27122891b8d434f3e64a117b804b3c76ac5cf1f712c40"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-021",
+      "bytes": 4194304,
+      "sha256": "1b28c5badbca15023fce6f08f4fa43493455d4c7ad595e320fc6e0f3436b276c"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-022",
+      "bytes": 4194304,
+      "sha256": "3b376ee7cc60363f93f3559282aa2203f9bcaa0ff84a79f05454c9fbbe51be5e"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-023",
+      "bytes": 4194304,
+      "sha256": "3fe14666797f4b967b4d6aed5ff19bb1903a57bee08b52e889595a5f5261de76"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-024",
+      "bytes": 4194304,
+      "sha256": "a9f1335f601735f98ff0724cbe214034475d980bc62e44e7bcc53ac1fa24eada"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-025",
+      "bytes": 4194304,
+      "sha256": "3d29dfa5afecb5cc03cb871a5333d4d5b1d4020490f6412760823a90d4e5eddd"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-026",
+      "bytes": 4194304,
+      "sha256": "c1c7a7dbb2282ef934dafdf1d6657ff06cf20990e7f42939ae3d8100e001b3dd"
+    },
+    {
+      "file": "FREYA-Public-Lab-v37.tar.gz.part-027",
+      "bytes": 1304288,
+      "sha256": "2ee08558e11216c54c4cd6fe8e6bf93071e33cf90feffa4af652db1bde99e474"
+    }
+  ]
+}
