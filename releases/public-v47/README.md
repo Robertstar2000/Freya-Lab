@@ -1,0 +1,4 @@
+# FREYA public Lab v47
+This is the complete static release, identical to the archive used to publish the [live FREYA Mission Lab](https://freya-mars-mission-lab.tallman-equi-9130.chatgpt.site/).
+Keep all archive parts and `manifest.json` in this directory and run `python3 assemble.py`. The script verifies every part and the full archive before extracting to `site/dist/`. To open the interactive Lab locally, serve that directory over HTTP, for example `python3 -m http.server --directory site/dist 8000` and open `http://localhost:8000/lab/`.
+The deployment includes OpenSCAD and the CAD library under `site/dist/lab/r08/`, the bulk archive downloads, the mission and science animations, and the two new planetary protection references. It is a conceptual engineering and inert-prototype baseline, not a fabrication or flight release.
