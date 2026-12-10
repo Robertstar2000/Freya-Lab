@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState, useId } from 'react';
 import { useFreya } from '../context/FreyaContext';
 
 interface SliderRowProps {
@@ -22,20 +22,38 @@ export const ParamSlider: React.FC<SliderRowProps> = ({
   onChange,
   note,
 }) => {
+  const id = useId();
+  const formatValue = (v: number) => Number.isFinite(v) ? String(Number(v.toPrecision(5))) : '';
+  const [draft, setDraft] = useState(() => formatValue(value));
+  useEffect(() => setDraft(formatValue(value)), [value]);
+  const commit = () => {
+    const parsed = draft.trim() === '' ? NaN : Number(draft);
+    if (!Number.isFinite(parsed)) {
+      setDraft(formatValue(value));
+      return;
+    }
+    // Enforce both the allowed range and the slider's step grid.
+    const stepped = min + Math.round((parsed - min) / step) * step;
+    const next = Math.max(min, Math.min(max, Number(stepped.toPrecision(12))));
+    setDraft(formatValue(next));
+    if (next !== value) onChange(next);
+  };
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2 text-xs">
-        <label className="text-slate-700 font-medium truncate">{label}</label>
+        <label htmlFor={id} className="text-slate-700 font-medium truncate" title={label}>{label}</label>
         <div className="flex items-center gap-1 shrink-0">
           <input
             type="number"
             min={min}
             max={max}
             step={step}
-            value={Number.isFinite(value) ? Number(value.toPrecision(5)) : 0}
-            onChange={(e) => {
-              const v = parseFloat(e.target.value);
-              if (Number.isFinite(v)) onChange(v);
+            id={id}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
             }}
             className="w-20 px-1.5 py-0.5 text-right font-mono text-xs tabular-nums border border-slate-300 rounded bg-white text-slate-900 focus:outline-none focus:ring-1 focus:ring-sky-500"
           />
@@ -44,6 +62,7 @@ export const ParamSlider: React.FC<SliderRowProps> = ({
       </div>
       <input
         type="range"
+        aria-label={label}
         min={min}
         max={max}
         step={step}
@@ -65,7 +84,7 @@ export const ControlDeck: React.FC = () => {
       <div className="border-b border-slate-100 pb-2.5">
         <h3 className="text-sm font-semibold text-slate-900">Coupled Flight & Hardware Parameters</h3>
         <p className="text-xs text-slate-500 mt-0.5">
-          Adjusting any control propagates live through RK4 flight, TPS soak, penetration, and SRS compliance.
+          These inputs update the live flight, thermal and penetration models. Estimates are not hardware or requirements verification.
         </p>
       </div>
 

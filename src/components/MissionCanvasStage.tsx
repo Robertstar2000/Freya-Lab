@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, RotateCcw, SkipBack, SkipForward, ShieldCheck, Video, X } from 'lucide-react';
 import { useFreya } from '../context/FreyaContext';
-import { TIMELINE_PHASES, verifyCumulativeTelemetryEdac } from '../physics/flightEngine';
+import { describeGroundScience, GROUND_SCIENCE_CUES, GROUND_SCIENCE_JUMPS } from '../physics/groundSciencePlayback';
+import { drawGroundScienceScene } from '../utils/groundScienceScene';
+import { drawPenetrationPanel, drawProbeExterior } from '../utils/probePenetrationScene';
+import { MISSION_VIDEO_FPS, MISSION_VIDEO_FRAME_COUNT, missionVideoProgress, isPostPenetrationPhase, missionPhasePlaybackRate } from '../physics/missionPlayback';
+import { sampleTimelineFrame, TIMELINE_PHASES, verifyCumulativeTelemetryEdac } from '../physics/flightEngine';
 import { PowerPointVideoRecorder, triggerVideoDownload } from '../utils/simulationVideoExporter';
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
@@ -22,6 +26,14 @@ export const MissionCanvasStage: React.FC = () => {
     jumpToPhase,
   } = useFreya();
 
+  const deliveryClock = useMemo(() => {
+    const deliveryPhase = TIMELINE_PHASES.find(phase => phase.id === 'delivery')!;
+    const start = sampleTimelineFrame(sim, state, deliveryPhase.startNorm).physicalTimeSec;
+    return { start, duration: Math.max(5, sim.times.missionFlightEnd - start) };
+  }, [sim, state]);
+
+  const groundCue = frame.phase.id === 'science' ? describeGroundScience(frame.phaseProgress).cue : null;
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pulseRef = useRef<number>(0);
   const [edacTestMode, setEdacTestMode] = useState<'clean' | '1bit' | '2bit'>('clean');
@@ -30,6 +42,8 @@ export const MissionCanvasStage: React.FC = () => {
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [finishedVideo, setFinishedVideo] = useState<{url:string; filename:string}|null>(null);
+  useEffect(()=>()=>{if(finishedVideo)URL.revokeObjectURL(finishedVideo.url);},[finishedVideo]);
   const frameRenderedResolverRef = useRef<(() => void) | null>(null);
   const recorderRef = useRef<PowerPointVideoRecorder | null>(null);
   const captureAbortRef = useRef(false);
@@ -91,6 +105,18 @@ export const MissionCanvasStage: React.FC = () => {
 
     const phaseId = frame.phase.id;
     const p = frame.phaseProgress;
+    if (!sim.valid || (!sim.coast.reached && frame.phase.index >= 3)) {
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 23px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Mission trajectory unavailable', width / 2, height / 2 - 17);
+      ctx.font = '15px sans-serif';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText('Review the physics advisories and adjust the mission parameters.', width / 2, height / 2 + 16);
+      ctx.restore();
+      frameRenderedResolverRef.current?.();
+      return;
+    }
 
     // Helper: draw 70-deg sphere cone aeroshell + optional reentry module
     const drawCapsule = (
@@ -292,7 +318,7 @@ export const MissionCanvasStage: React.FC = () => {
           ctx.fill();
         }
 
-        // Canted ±30° RCS nozzles on outer truss corners + CW/CCW roll pod at center
+        // Side projection shows the firing groups; the installed concept calls for ten RCS thrusters.
         for (const side of [-1, 1]) {
           const rx = side * 33;
           ctx.fillStyle = '#38bdf8'; // +30 deg UP
@@ -312,6 +338,9 @@ export const MissionCanvasStage: React.FC = () => {
         }
         ctx.fillStyle = '#10b981'; // CW/CCW roll jet node
         ctx.fillRect(-3.5, -85.5, 7, 5);
+        // Projected centers of the additional shoulder pair. No firing law is implied.
+        ctx.fillStyle = '#88d5f2';
+        for (const sx of [-15, 15]) {ctx.beginPath();ctx.arc(sx, -95, 2.6, 0, 2*Math.PI);ctx.fill();}
 
         // Bell Nozzle pointing -Y (for retro burn when oriented retro-forward)
         ctx.fillStyle = '#94a3b8';
@@ -1208,7 +1237,6 @@ export const MissionCanvasStage: React.FC = () => {
       const mortarFlangeDiamM = sim.scadDerived.mortarFlangeOuterDiameterMm / 1000;
       const mainChuteDiamM = state.mission.pcmChuteM; // ~1.80-2.00 m (A) / 2.80 m (B)
       const probeLenM = (state.scad.probeLowerLengthMm + state.scad.probeUpperLengthMm) / 1000; // 0.30 m
-      const probeDiamM = state.scad.probeUpperDiameterMm / 1000; // 0.10 m
       const probeChuteDiamM = state.mission.probeChuteM; // 0.85 m
 
       // Keep full canopy + shrouds + carrier inside 520px viewport while preserving exact physical ratios
@@ -1222,7 +1250,6 @@ export const MissionCanvasStage: React.FC = () => {
       const mainCanopyR = (mainChuteDiamM * pxPerM) / 2;
       const mainShroudLen = mainCanopyR * 1.25;
       const probeLenPx = Math.max(18, probeLenM * pxPerM);
-      const probeW = Math.max(6, probeDiamM * pxPerM * 0.82);
       const probeDrogueR = (probeChuteDiamM * pxPerM) / 2;
       const probeDrogueShroudLen = probeDrogueR * 1.2;
 
@@ -1515,27 +1542,16 @@ export const MissionCanvasStage: React.FC = () => {
             );
           }
 
-          // True-scale Penetrator Probe body (30 cm tall)
-          const bodyH = probeLenPx * 0.72;
+          const dimensionsMm = state.scad.probeLowerLengthMm + state.scad.probeUpperLengthMm;
+          drawProbeExterior(ctx, state.scad, {
+            centerX: px, tipY: py + probeLenPx / 2, scale: probeLenPx / dimensionsMm,
+            selected: pr.id === selectedProbeId,
+          });
           ctx.save();
-          ctx.translate(px, py);
-          ctx.fillStyle = pr.id === selectedProbeId ? '#38bdf8' : '#e2e8f0';
-          ctx.strokeStyle = '#0f172a';
-          ctx.lineWidth = 0.8;
-          ctx.beginPath();
-          ctx.roundRect(-probeW / 2, -probeLenPx / 2, probeW, bodyH, 1.5);
-          ctx.fill();
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(-probeW / 2, -probeLenPx / 2 + bodyH);
-          ctx.lineTo(0, probeLenPx / 2);
-          ctx.lineTo(probeW / 2, -probeLenPx / 2 + bodyH);
-          ctx.closePath();
-          ctx.fill();
           ctx.fillStyle = pr.chuteOpen <= 0.02 ? '#fde68a' : '#f8fafc';
           ctx.font = '600 10.5px "IBM Plex Mono", monospace';
           ctx.textAlign = 'center';
-          ctx.fillText(`P${pr.id}`, 0, probeLenPx / 2 + 12);
+          ctx.fillText(`P${pr.id}`, px, py + probeLenPx / 2 + 12);
           ctx.restore();
         });
 
@@ -1612,246 +1628,102 @@ export const MissionCanvasStage: React.FC = () => {
       ctx.lineTo(520, 415);
       ctx.stroke();
 
-      // Probes landing across left field (proportional 0.85 m drogue vs 0.30 m probe)
+      // Preserve the physical touchdown gate. Before contact only the descent
+      // illustration moves; the adjacent soil section never shows a buried probe.
       const count = state.mission.count;
+      const surfaceY = 415;
       const p7Scale = 52;
+      const probeScale = p7Scale / 1000;
+      const probeLenPx = (state.scad.probeLowerLengthMm + state.scad.probeUpperLengthMm) * probeScale;
       const p7DrogueR = (state.mission.probeChuteM * p7Scale) / 2;
       const p7DrogueShroud = p7DrogueR * 1.2;
-      const p7ProbeH = 0.3 * p7Scale;
+      const duricrust = sim.penetration[1];
+      const modeledNoseDepthMm = duricrust.ponceletDepthM * 1000;
+      // Expand the modeled millisecond event to a short presentation transition.
+      // Compare only with actual touchdown telemetry; the simulated clock is unchanged.
+      const seatFraction = (pr: (typeof frame.probes)[number]) => {
+        if (pr.status !== 'landed') return 0;
+        const track = sim.descent?.probes.find(candidate => candidate.id === pr.id);
+        if (!track) return 1;
+        const contact = sim.times.descentStart + track.impactT;
+        const impactAt = clamp((contact - deliveryClock.start) / deliveryClock.duration, 0, 1);
+        const visualSpan = Math.min(.15, (1 - impactAt) * .72);
+        if (visualSpan <= 1e-6) return 1;
+        const progress = clamp((frame.physicalTimeSec - contact) / (deliveryClock.duration * visualSpan), 0, 1);
+        return 1 - (1 - progress) ** 2;
+      };
       frame.probes.forEach((pr, idx) => {
+        if (pr.status === 'stowed') return;
         const px = 70 + (idx * 380) / Math.max(1, count - 1);
-        const py = pr.status === 'landed' ? 415 : clamp(415 - (pr.altM / state.flight.releaseAltM) * 310, 75, 415);
-        if (pr.status !== 'landed') {
-          drawCanopy(px, py - p7ProbeH * 0.5 - p7DrogueShroud, p7DrogueR, pr.chuteOpen, '#bae6fd', p7DrogueShroud);
-        } else {
-          // 2× Coiled-to-Straight Rabbit-Ear Piano-Wire V-Dipole UHF Antenna standing on surface
+        const onSurface = pr.status === 'landed';
+        const seated = seatFraction(pr);
+        const tipY = onSurface ? surfaceY + modeledNoseDepthMm * seated * probeScale
+          : clamp(surfaceY - (pr.altM / Math.max(1, state.flight.releaseAltM)) * 310, 75, surfaceY);
+        const topY = tipY - probeLenPx;
+        if (!onSurface) {
+          drawCanopy(px, topY - p7DrogueShroud, p7DrogueR, pr.chuteOpen, '#bae6fd', p7DrogueShroud);
+        }
+        drawProbeExterior(ctx, state.scad, {
+          centerX: px, tipY, scale: probeScale, selected: pr.id === selectedProbeId,
+        });
+        if (seated >= 1) {
+          const antennaTopY = Math.min(surfaceY - 18, topY - 23);
           ctx.strokeStyle = '#c084fc';
           ctx.lineWidth = 1.8;
           ctx.beginPath();
-          ctx.moveTo(px - 2, 404);
-          ctx.lineTo(px - 15, 381);
-          ctx.moveTo(px + 2, 404);
-          ctx.lineTo(px + 15, 381);
+          ctx.moveTo(px - 2, topY);
+          ctx.lineTo(px - 15, antennaTopY);
+          ctx.moveTo(px + 2, topY);
+          ctx.lineTo(px + 15, antennaTopY);
           ctx.stroke();
-          // RF ripple
           const rWave = 8 + ((pulse * 6 + idx) % 16);
           ctx.strokeStyle = `rgba(56, 189, 248, ${1 - rWave / 24})`;
           ctx.beginPath();
-          ctx.arc(px, 382, rWave, Math.PI * 1.15, Math.PI * 1.85);
+          ctx.arc(px, antennaTopY, rWave, Math.PI * 1.15, Math.PI * 1.85);
           ctx.stroke();
         }
-        ctx.fillStyle = pr.id === selectedProbeId ? '#38bdf8' : '#e2e8f0';
-        ctx.beginPath();
-        ctx.roundRect(px - 4, py - p7ProbeH * 0.5, 8, p7ProbeH, 2);
-        ctx.fill();
         ctx.fillStyle = '#f8fafc';
         ctx.font = '11px "IBM Plex Mono", monospace';
-        ctx.fillText(`P${pr.id}`, px - 7, py + 24);
+        ctx.fillText(`P${pr.id}`, px - 7, onSurface ? surfaceY + 32 : tipY + 15);
       });
 
-      // Right Panel: Subsurface Penetration Cutaway (Duricrust / Hard Soil baseline)
-      ctx.fillStyle = '#09111f';
-      ctx.fillRect(520, 0, 440, height);
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(520, 0);
-      ctx.lineTo(520, height);
-      ctx.stroke();
-
-      const duricrust = sim.penetration[1];
-      const maxScaleCm = Math.max(25, Math.ceil(duricrust.ponceletDepthM * 100 + 8));
-      const surfY = 175;
-      const cmToPx = 280 / maxScaleCm;
-
-      // Sky above cutaway
-      ctx.fillStyle = '#3d1f18';
-      ctx.fillRect(520, 52, 440, surfY - 52);
-
-      // Soil strata
-      ctx.fillStyle = '#7c3f26';
-      ctx.fillRect(520, surfY, 440, height - surfY);
-      // 2 - 5 cm Benner sample zone highlight
-      ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
-      ctx.fillRect(520, surfY + 2 * cmToPx, 440, 3 * cmToPx);
-      ctx.strokeStyle = 'rgba(16, 185, 129, 0.7)';
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath();
-      ctx.moveTo(520, surfY + 2 * cmToPx);
-      ctx.lineTo(960, surfY + 2 * cmToPx);
-      ctx.moveTo(520, surfY + 5 * cmToPx);
-      ctx.lineTo(960, surfY + 5 * cmToPx);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = '#6ee7b7';
-      ctx.font = '10px "IBM Plex Mono", monospace';
-      ctx.fillText('BENNER 2–5 cm TARGET ZONE', 536, surfY + 3.8 * cmToPx);
-
-      // Probe penetration progress
-      const selProbe = frame.probes.find((x) => x.id === selectedProbeId) ?? frame.probes[0];
-      const penFrac = selProbe?.status === 'landed' ? 1 : clamp((p - 0.35) / 0.5, 0, 1);
-      const depthCm = duricrust.ponceletDepthM * 100 * penFrac;
-      const probeLenPx = state.soil.probeLengthM * 100 * cmToPx;
-      const tipY = surfY + depthCm * cmToPx;
-      const centerX = 740;
-
-      // Surface 2× Coiled-to-Straight Rabbit-Ear Piano-Wire V-Dipole Antenna (±38°)
-      const antTopY = Math.min(surfY, tipY - probeLenPx);
-      ctx.strokeStyle = '#c084fc';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(centerX - 7, antTopY);
-      ctx.lineTo(centerX - 38, antTopY - 48);
-      ctx.moveTo(centerX + 7, antTopY);
-      ctx.lineTo(centerX + 38, antTopY - 48);
-      ctx.stroke();
-      ctx.fillStyle = '#e879f9';
-      for (const s of [-1, 1]) {
-        ctx.beginPath();
-        ctx.arc(centerX + s * 38, antTopY - 48, 2.5, 0, Math.PI * 2);
-        ctx.fill();
+      const selProbe = frame.probes.find(pr => pr.id === selectedProbeId) ?? frame.probes[0];
+      const onSurface = selProbe?.status === 'landed';
+      const fraction = selProbe ? seatFraction(selProbe) : 0;
+      const settled = fraction >= 1;
+      const depthMm = onSurface ? modeledNoseDepthMm * fraction
+        : -34 * clamp((selProbe?.altM ?? 1.5) / 1.5, 0, 1);
+      drawPenetrationPanel(ctx, state.scad, {
+        x: 520, y: 0, width: 440, height,
+        depthMm, maxDepthMm: Math.max(250, modeledNoseDepthMm + 80),
+        probeId: selProbe?.id ?? selectedProbeId, settled,
+        detailLine: settled
+          ? `Shock ${duricrust.peakDecelG.toFixed(0)} g · stop ${duricrust.stoppingTimeMs.toFixed(2)} ms · Young ${(duricrust.youngDepthM * 100).toFixed(1)} cm`
+          : onSurface ? 'Illustrative slow motion · not physical duration'
+            : `Awaiting touchdown · predicted shock ${duricrust.peakDecelG.toFixed(0)} g`,
+      });
+      if (settled && p >= .8) {
+        ctx.fillStyle = '#102a37';
+        ctx.beginPath(); ctx.roundRect(27, 315, 427, 57, 8); ctx.fill();
+        ctx.fillStyle = '#8de6f3'; ctx.textAlign = 'left';
+        ctx.font = '700 15px system-ui, sans-serif'; ctx.fillText('PENETRATION COMPLETE', 43, 337);
+        ctx.fillStyle = '#e4f3fa'; ctx.font = '14px system-ui, sans-serif';
+        ctx.fillText('Next: probe science begins automatically.', 43, 358);
       }
-
-      // 200mm x 50mm Probe body + conical metal nose + axial auger + 3 spring anchor pins
-      ctx.save();
-      ctx.translate(centerX, tipY);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 1.4;
-      // Body cylinder
-      ctx.fillRect(-16, -probeLenPx, 32, probeLenPx - 20);
-      ctx.strokeRect(-16, -probeLenPx, 32, probeLenPx - 20);
-      // Metal nose cone
-      ctx.fillStyle = '#94a3b8';
-      ctx.beginPath();
-      ctx.moveTo(-16, -20);
-      ctx.lineTo(0, 0);
-      ctx.lineTo(16, -20);
-      ctx.closePath();
-      ctx.fill();
-      // Axial auger (FR-MIS-025)
-      if (penFrac > 0.9) {
-        ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(0, 22);
-        ctx.stroke();
-        // Spring anchor interlock pins (FR-MIS-026)
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(-16, -34);
-        ctx.lineTo(-32, -40);
-        ctx.moveTo(16, -34);
-        ctx.lineTo(32, -40);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      // Cutaway header & depth readout
-      ctx.fillStyle = '#38bdf8';
-      ctx.font = '600 12px "IBM Plex Mono", monospace';
-      ctx.fillText(`P${selectedProbeId} SUBSURFACE CUTAWAY (DURICRUST)`, 536, 30);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = '12px "IBM Plex Mono", monospace';
-      ctx.fillText(`NOSE DEPTH: ${depthCm.toFixed(1)} cm  (YOUNG: ${(duricrust.youngDepthM * 100).toFixed(1)} cm)`, 536, 482);
-      ctx.fillText(`PEAK SHOCK: ${duricrust.peakDecelG.toFixed(0)} g₀  |  STOP: ${duricrust.stoppingTimeMs.toFixed(2)} ms`, 536, 502);
     }
 
     // =========================================================================
-    // PHASE 08: SUBSURFACE ASSAY & SiPM PULSE READOUT
+    // PHASE 08: TWELVE-VIAL ASSAY & MEMS PRESSURE READOUT
     // =========================================================================
     else if (phaseId === 'science') {
-      ctx.fillStyle = '#07101c';
-      ctx.fillRect(0, 0, width, height);
-
-      const protoLabel =
-        state.science.protocol === 'gas-trap'
-          ? 'SLIDE 4 · SEALED GAS & TRAP ASSAY (³H₂ / ¹⁴CO, 0.25 cm³, -10..0 °C)'
-          : state.science.protocol === 'extract'
-            ? 'SLIDE 3 · INCUBATION & EXTRACTION (¹⁴CO₂ / ³H₂O, ~1 g, 0..5 °C)'
-            : '2028 ALTERNATE OXIDANT SCREEN (PEROXIDE / SUPEROXIDE / O₂)';
-
-      ctx.fillStyle = '#38bdf8';
-      ctx.font = '600 12px "IBM Plex Mono", monospace';
-      ctx.fillText(protoLabel, 28, 34);
-
-      // 4 sequential assay stations
-      const stages = [
-        { name: '01 · AUGER & CAROUSEL', sub: '7-tube ring + ultrasonic mass' },
-        { name: '02 · CONTROLS & BLANKS', sub: 'Test vs Heat-Killed vs No-Soil' },
-        { name: '03 · DOSE & INCUBATION', sub: `${state.science.enclosureTempC} °C thermal chamber` },
-        { name: '04 · SiPM & GAS READOUT', sub: sim.scienceEval.sipmName },
-      ];
-      const activeIdx = Math.min(3, Math.floor(p * 4));
-
-      stages.forEach((st, i) => {
-        const bx = 28 + i * 230;
-        const by = 64;
-        const active = i === activeIdx;
-        ctx.fillStyle = active ? 'rgba(14, 165, 233, 0.16)' : '#0f172a';
-        ctx.strokeStyle = active ? '#38bdf8' : '#334155';
-        ctx.lineWidth = active ? 2 : 1;
-        ctx.beginPath();
-        ctx.roundRect(bx, by, 212, 130, 8);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = active ? '#7dd3fc' : '#cbd5e1';
-        ctx.font = '600 11px "IBM Plex Mono", monospace';
-        ctx.fillText(st.name, bx + 14, by + 26);
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '11px "IBM Plex Sans", sans-serif';
-        ctx.fillText(st.sub, bx + 14, by + 48);
-
-        // Microfluidic flow particles
-        if (i <= activeIdx) {
-          for (let k = 0; k < 5; k++) {
-            const q = ((p * 4 + k * 0.2) % 1);
-            ctx.fillStyle = i === 1 ? '#fbbf24' : '#38bdf8';
-            ctx.beginPath();
-            ctx.arc(bx + 26 + q * 160, by + 95 + Math.sin(q * Math.PI * 2 + k) * 8, 3.5, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-      });
-
-      // SiPM Scintillation Pulse-Height & Dark-Noise Spectrum Box
-      ctx.fillStyle = '#0c1626';
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect(28, 224, 904, 240, 8);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = '600 12px "IBM Plex Mono", monospace';
-      ctx.fillText(
-        `ILLUSTRATIVE SiPM PULSE SPECTRUM · ${sim.scienceEval.sipmName.toUpperCase()} @ ${state.science.enclosureTempC} °C (DARK NOISE: ${(sim.scienceEval.sipmDarkCountHz / 1000).toFixed(0)} kHz)`,
-        46,
-        252
-      );
-
-      // Draw animated pulse spectrum bars (Dark pedestal + 3H 18.6 keV peak + 14C 156 keV shoulder)
-      const bars = 48;
-      const darkScale = clamp(sim.scienceEval.sipmDarkCountHz / 1.5e6, 0.1, 1.4);
-      for (let i = 0; i < bars; i++) {
-        const bx = 46 + i * 18;
-        const normX = i / bars;
-        const darkFloor = Math.exp(-normX * 11) * 95 * darkScale;
-        const h3Peak = Math.exp(-((normX - 0.28) ** 2) / 0.008) * 65 * (0.6 + 0.4 * Math.sin(pulse + i * 0.2));
-        const c14Peak = Math.exp(-((normX - 0.64) ** 2) / 0.025) * 48 * (0.7 + 0.3 * Math.cos(pulse + i * 0.1));
-        const bh = clamp(darkFloor + h3Peak + c14Peak, 4, 155);
-        ctx.fillStyle = normX < 0.16 ? '#f59e0b' : '#38bdf8';
-        ctx.fillRect(bx, 430 - bh, 12, bh);
+      drawGroundScienceScene(ctx, p, selectedProbeId);
+      if (p < .028) {
+        ctx.fillStyle = '#0c2634';
+        ctx.fillRect(29, 479, 906, 28);
+        ctx.textAlign = 'left'; ctx.font = '700 14px system-ui, sans-serif';
+        ctx.fillStyle = '#83ebde';
+        ctx.fillText('PROBE SEATED  →  SCIENCE ANIMATION STARTED', 42, 498);
       }
-
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = '11px "IBM Plex Mono", monospace';
-      ctx.fillText('NOTE: Illustrative detector response & thermal dark-count scaling; no flight biological detection claimed.', 46, 454);
     }
 
     // =========================================================================
@@ -1951,7 +1823,7 @@ export const MissionCanvasStage: React.FC = () => {
       frameRenderedResolverRef.current = null;
       resolve();
     }
-  }, [frame, sim, state, selectedProbeId]);
+  }, [frame, sim, state, selectedProbeId, deliveryClock]);
 
   const handleCancelExport = () => {
     captureAbortRef.current = true;
@@ -1962,15 +1834,16 @@ export const MissionCanvasStage: React.FC = () => {
     if (isExporting || !canvasRef.current) return;
     const prevPlaying = playing;
     const prevNormTime = normTime;
-    const totalFrames = 480; // 16 s @ 30 fps (16:9 1280x720 PowerPoint-ready HD)
+    const totalFrames = MISSION_VIDEO_FRAME_COUNT;
 
     captureAbortRef.current = false;
     setExportError(null);
+    setFinishedVideo(null);
     setIsExporting(true);
     setExportProgress(0);
     setPlaying(false);
 
-    const recorder = new PowerPointVideoRecorder(1280, 720, 30);
+    const recorder = new PowerPointVideoRecorder(1280, 720, MISSION_VIDEO_FPS, {requireMp4:true});
     recorderRef.current = recorder;
 
     try {
@@ -1979,7 +1852,7 @@ export const MissionCanvasStage: React.FC = () => {
 
       for (let i = 0; i < totalFrames; i++) {
         if (captureAbortRef.current) break;
-        const targetT = i / (totalFrames - 1);
+        const targetT = missionVideoProgress(i);
 
         if (Math.abs(targetT - currentT) < 1e-6) {
           await new Promise<void>((r) => requestAnimationFrame(() => r()));
@@ -1989,12 +1862,13 @@ export const MissionCanvasStage: React.FC = () => {
             const finish = () => {
               if (done) return;
               done = true;
+              window.clearTimeout(timeoutId);
               frameRenderedResolverRef.current = null;
               resolve();
             };
+            const timeoutId=window.setTimeout(finish, 180);
             frameRenderedResolverRef.current = finish;
             setNormTime(targetT);
-            window.setTimeout(finish, 180);
           });
           currentT = targetT;
         }
@@ -2013,10 +1887,10 @@ export const MissionCanvasStage: React.FC = () => {
 
       if (!captureAbortRef.current) {
         const result = await recorder.finish();
-        triggerVideoDownload(
-          result.blob,
-          `freya-mission-sim-config-${state.configKey}.${result.extension}`
-        );
+        const filename=`freya-mission-and-science-config-${state.configKey}.${result.extension}`;
+        // Keep a user-clickable copy available when the browser blocks a delayed automatic download.
+        setFinishedVideo({filename,url:URL.createObjectURL(result.blob)});
+        triggerVideoDownload(result.blob, filename);
       }
     } catch (err) {
       if (!captureAbortRef.current) {
@@ -2035,6 +1909,12 @@ export const MissionCanvasStage: React.FC = () => {
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2">
+        <div><h2 className="text-sm font-semibold text-slate-900">Mission + science animation</h2>
+         <p className="text-xs text-slate-600">Flight → penetration → science → Earth relay. One continuous playback.</p></div>
+        <button type="button" disabled={isExporting} onClick={()=>{setNormTime(0);setPlaying(true);}}
+          className="rounded border border-sky-700 px-3 py-1.5 text-xs font-semibold text-sky-800 hover:bg-sky-50 disabled:opacity-50">Play mission + science from start</button>
+      </div>
       {/* Phase timeline stepper ribbon */}
       <div className="flex items-center overflow-x-auto border-b border-slate-200 bg-slate-50 px-3 py-2 gap-1">
         {TIMELINE_PHASES.map((ph) => {
@@ -2043,6 +1923,7 @@ export const MissionCanvasStage: React.FC = () => {
             <button
               key={ph.id}
               type="button"
+              disabled={isExporting}
               onClick={() => jumpToPhase(ph.id)}
               className={`px-2.5 py-1.5 text-xs font-mono whitespace-nowrap shrink-0 rounded transition-colors ${
                 active
@@ -2061,11 +1942,11 @@ export const MissionCanvasStage: React.FC = () => {
         <canvas
           ref={canvasRef}
           className="w-full h-auto block aspect-[960/520]"
-          aria-label="FREYA Mars mission continuous 9-phase physics simulation canvas"
+          aria-label={groundCue ? `FREYA science illustration: ${GROUND_SCIENCE_CUES[groundCue][0]}` : "FREYA Mars mission continuous 9-phase physics simulation canvas"}
         />
 
         {/* Compact top-right live telemetry badge inside viewport */}
-        <div className="absolute top-3 right-3 bg-slate-950/85 border border-slate-700/80 rounded px-3 py-2 text-xs font-mono text-slate-200 tabular-nums pointer-events-none hidden sm:block">
+        {!groundCue && <div className={`absolute top-3 ${frame.phase.id==='delivery'?'left-3':'right-3'} bg-slate-950/85 border border-slate-700/80 rounded px-3 py-2 text-xs font-mono text-slate-200 tabular-nums pointer-events-none hidden sm:block`}>
           <div className="text-sky-400 font-semibold">{frame.phase.title}</div>
           <div className="mt-1 text-slate-300">
             T+{frame.physicalTimeSec.toFixed(1)} s · {frame.capsuleStatus}
@@ -2073,8 +1954,27 @@ export const MissionCanvasStage: React.FC = () => {
           <div className="mt-0.5 text-slate-400">
             N₂ Tank: {frame.gasRemainingBar.toFixed(1)} bar · Config {state.configKey}
           </div>
-        </div>
+        </div>}
       </div>
+      {groundCue && <section aria-label="Science illustration steps" className="border-t border-slate-700 bg-slate-950 p-4 text-slate-200">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h3 className="font-semibold">Science from the ground</h3>
+          <span className="sr-only" role="status">Science animation follows penetration automatically.</span>
+          <span className="text-sm text-slate-400">Select any step to pause and inspect its illustration.</span>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {GROUND_SCIENCE_JUMPS.map(({id, fraction},i)=><button key={id} type="button"
+            disabled={isExporting} aria-pressed={id===groundCue}
+            className={`rounded border px-2.5 py-1.5 text-xs ${id===groundCue?'border-teal-400 bg-teal-950 text-teal-200':'border-slate-700 text-slate-200 hover:border-sky-500'}`}
+            onClick={() => {
+              const { startNorm,endNorm }=frame.phase;
+              setPlaying(false);setNormTime(startNorm + fraction*(endNorm-startNorm));
+            }}>
+            {i+1}. {GROUND_SCIENCE_CUES[id][0]}
+          </button>)}
+        </div>
+        <p className="mt-2 text-sm text-slate-300">{GROUND_SCIENCE_CUES[groundCue][1]}</p>
+      </section>}
 
       {/* Playback controls & continuous scrubber */}
       <div className="p-4 border-t border-slate-200 bg-white space-y-3">
@@ -2082,7 +1982,7 @@ export const MissionCanvasStage: React.FC = () => {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setPlaying((v) => !v)}
+              disabled={isExporting} onClick={() => setPlaying((v) => !v)}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium bg-sky-600 text-white rounded hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0"
             >
               {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -2095,7 +1995,7 @@ export const MissionCanvasStage: React.FC = () => {
                 jumpToPhase(prev.id);
               }}
               className="p-1.5 text-slate-600 hover:text-slate-900 border border-slate-200 rounded hover:bg-slate-50"
-              aria-label="Previous phase"
+              disabled={isExporting} aria-label="Previous phase"
             >
               <SkipBack className="w-3.5 h-3.5" />
             </button>
@@ -2106,7 +2006,7 @@ export const MissionCanvasStage: React.FC = () => {
                 jumpToPhase(next.id);
               }}
               className="p-1.5 text-slate-600 hover:text-slate-900 border border-slate-200 rounded hover:bg-slate-50"
-              aria-label="Next phase"
+              disabled={isExporting} aria-label="Next phase"
             >
               <SkipForward className="w-3.5 h-3.5" />
             </button>
@@ -2114,7 +2014,7 @@ export const MissionCanvasStage: React.FC = () => {
               type="button"
               onClick={() => setNormTime(0)}
               className="p-1.5 text-slate-600 hover:text-slate-900 border border-slate-200 rounded hover:bg-slate-50"
-              aria-label="Restart timeline"
+              disabled={isExporting} aria-label="Restart timeline"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -2124,7 +2024,7 @@ export const MissionCanvasStage: React.FC = () => {
                 <button
                   key={sp}
                   type="button"
-                  onClick={() => setSpeed(sp)}
+                  disabled={isExporting} onClick={() => setSpeed(sp)}
                   className={`px-2 py-1 text-xs font-mono rounded transition-colors ${
                     speed === sp ? 'bg-white text-slate-900 shadow-sm font-semibold' : 'text-slate-600 hover:text-slate-900'
                   }`}
@@ -2133,6 +2033,10 @@ export const MissionCanvasStage: React.FC = () => {
                 </button>
               ))}
             </div>
+            <span className="ml-2 text-xs text-slate-600" aria-label="Current phase playback speed">
+              Phase speed: {missionPhasePlaybackRate(frame.phase.id, speed)}×
+              {isPostPenetrationPhase(frame.phase.id) ? ' (20% of previous pace)' : ''}
+            </span>
           </div>
 
           {/* Probe Focus Selector + PowerPoint Video Export */}
@@ -2179,14 +2083,18 @@ export const MissionCanvasStage: React.FC = () => {
                 type="button"
                 onClick={handleDownloadVideo}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-900 text-white rounded hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
-                title="Record full mission simulation as a 16:9 HD PowerPoint-compatible MP4 video"
+                title="Download one PowerPoint-compatible MP4: flight, penetration, science and Earth relay"
               >
                 <Video className="w-3.5 h-3.5 text-sky-400" />
-                Download Video (MP4)
+                Download mission + science (MP4)
               </button>
             )}
           </div>
         </div>
+        {finishedVideo && <div className="rounded border border-emerald-200 bg-emerald-50 p-2 text-xs text-emerald-950" role="status">
+          Combined video ready. <a href={finishedVideo.url} download={finishedVideo.filename}
+            className="font-semibold underline">Save the finished mission + science MP4</a>
+        </div>}
         {exportError && (
           <div className="text-xs font-mono text-rose-700 bg-rose-50 border border-rose-200 rounded px-3 py-1.5">
             Video export error: {exportError}
@@ -2206,17 +2114,16 @@ export const MissionCanvasStage: React.FC = () => {
             value={normTime}
             onChange={(e) => setNormTime(parseFloat(e.target.value))}
             className="freya-slider flex-1"
-            aria-label="Continuous mission timeline scrubber"
+            disabled={isExporting} aria-label="Continuous mission timeline scrubber"
           />
           <span className="text-xs font-mono text-slate-700 tabular-nums w-24 text-right">
             T+{frame.physicalTimeSec.toFixed(0)} s
           </span>
         </div>
 
-        {/* Phase explanation & heritage reference */}
+        {/* Phase explanation */}
         <div className="flex flex-wrap items-baseline justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
           <p className="text-slate-700 leading-relaxed max-w-3xl">{frame.phase.summary}</p>
-          <span className="text-slate-500 font-mono">Heritage: {frame.phase.heritageRef}</span>
         </div>
 
         {/* Cumulative Telemetry Status Word + SECDED Hamming & CRC-4 Error Detection/Correction Bits */}

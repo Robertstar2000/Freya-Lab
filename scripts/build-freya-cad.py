@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Publish matching native OpenSCAD baseline, STL meshes and geometry-derived orthographic sheets.
+
+Dependencies: OpenSCAD CLI, NumPy, Pillow and ReportLab.
+1. node --import tsx scripts/freya-cad-sources.ts /tmp/freya-baseline-cad
+2. python scripts/build-freya-cad.py /tmp/freya-baseline-cad
+Use --existing to package validated .stl/.svg and associated .log files from a prior build
+of the same sources. Native SVG-only scenes have no 3D mesh.
+"""
+from argparse import ArgumentParser
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
+from hashlib import sha256
+from io import BytesIO
+from pathlib import Path
+import json, shutil, struct, subprocess
+import numpy as np
+from PIL import Image
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen import canvas
+from reportlab.lib.colors import HexColor
+from reportlab.lib.pagesizes import landscape, A4
+
+TARGETS={
+    'probe': 'Probe assembly cutaway',
+    'probe_mech': 'Probe internal mechanisms',
+    'probe_plan': 'Twelve-vial carousel bore plan',
+    'carrier_release': 'Carrier and release detail',
+    'mortar_cutaway': 'Parachute mortar cutaway',
+    'reentry2d': 'Orbital reentry schematic',
+    'reentry_rcs': 'Reentry module ten-nozzle detail',
+    'reentry_module': 'Detached reentry module assembly',
+    'capsule': 'Full capsule assembly',
+}
+FRONT=(np.array([-1,0,0]),np.array([0,0,1]),np.array([0,1,0]))
+RIGHT=(np.array([0,1,0]),np.array([0,0,1]),np.array([1,0,0]))
+TOP=(np.array([1,0,0]),np.array([0,1,0]),np.array([0,0,1]))
+ax=np.array([-1.,1,0]); ax/=np.linalg.norm(ax)
+look=np.array([1.,1,1]);look/=np.linalg.norm(look)
+ISOMETRIC=(ax,np.cross(look,ax),look)
+STL_DTYPE=np.dtype([('normal','<f4',(3,)),('vertex','<f4',(3,3)),('attribute','<u2')])
+
+def digest(path):
+    return sha256(path.read_bytes()).hexdigest()
+
+def load_mesh(path):
+    raw=path.read_bytes()
+    n=struct.unpack_from('<I',raw,80)[0]
+    if not n or len(raw)!=84+n*50:
+        raise ValueError('expected a nonempty binary STL')
+    tri=np.frombuffer(raw,dtype=STL_DTYPE,offset=84,count=n)['vertex'].astype(float)
+    if not np.isfinite(tri).all():
+        raise ValueError('non-finite mesh coordinates')
+    return tri
+
+def prepare_mesh(tri):
+    uv,faces=np.unique(tri.reshape(-1,3),axis=0,return_inverse=True)
+    normals=np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
+    norm=np.linalg.norm(normals,axis=1);norm[norm<1e-12]=1
+    normals/=norm[:,None]
+    faces=faces.reshape(-1,3)
+    edges=np.concatenate([faces[:,[0,1]],faces[:,[1,2]],faces[:,[2,0]]])
+    edges.sort(axis=1)
+    face_ids=np.tile(np.arange(len(faces)),3)
+    order=np.lexsort((edges[:,1],edges[:,0]))
+    sedges=edges[order]
+    cuts=np.r_[0,np.flatnonzero(np.any(sedges[1:]!=sedges[:-1],axis=1))+1,len(sedges)]
+    visible_edges=[]
+    for i,j in zip(cuts[:-1],cuts[1:]):
+        if j-i!=2 or np.dot(normals[face_ids[order[i]]],normals[face_ids[order[i+1]]])<.965:
+            visible_edges.append(sedges[i])
+    counts=np.diff(cuts)
+    return uv,faces,normals,np.array(visible_edges),bool(np.all(counts==2))
+
+def raster_view(mesh,axes,common,show_lines,shape=(1024,730)):
+    verts,faces,normals,edges,_=mesh
+    u,v,w=axes
+    width,height=shape
+    uv=verts@np.stack([u,-v,w],axis=1)
+    bounds=uv.min(axis=0),uv.max(axis=0)
+    scale=min((width-76)/common,(height-65)/common)
+    uv[:,:2]=(uv[:,:2]-(bounds[0][:2]+bounds[1][:2])/2)*scale + np.array([width/2,height/2])
+    zbuffer=np.full((height,width),-np.inf,dtype=np.float32)
+    img=np.empty((height,width,3),dtype=np.uint8);img[:]=[245,249,251]
+    # Geometric z-buffer: every source facet projects, with hidden surfaces occluded.
+    shades=135+np.clip(normals@(w*.58+v*.34-u*.18),0,1)*77
+    palette=np.stack([shades*.77,shades*.89,shades*.99],axis=1).astype(np.uint8)
+    for i,indices in enumerate(faces):
+        a,b,c=uv[indices]
+        den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1])
+        if abs(den)<1e-8: continue
+        lo=np.ceil(np.minimum(np.minimum(a[:2],b[:2]),c[:2])).astype(int)
+        hi=np.floor(np.maximum(np.maximum(a[:2],b[:2]),c[:2])).astype(int)
+        x0,y0=np.maximum(lo,0);x1,y1=np.minimum(hi,[width-1,height-1])
+        if x1<x0 or y1<y0:continue
+        X=np.arange(x0,x1+1)[None,:]-c[0];Y=np.arange(y0,y1+1)[:,None]-c[1]
+        A=((b[1]-c[1])*X+(c[0]-b[0])*Y)/den
+        B=((c[1]-a[1])*X+(a[0]-c[0])*Y)/den
+        C=1-A-B
+        z=A*a[2]+B*b[2]+C*c[2]
+        zp=zbuffer[y0:y1+1,x0:x1+1]
+        mask=(A>=-1e-6)&(B>=-1e-6)&(C>=-1e-6)&(z>zp)
+        zp[mask]=z[mask];img[y0:y1+1,x0:x1+1][mask]=palette[i]
+    if show_lines:
+        for edge in edges:
+            a,b=uv[edge]; length=np.max(np.abs(b[:2]-a[:2]))
+            dots=a+np.linspace(0,1,max(2,int(length*1.4)))[:,None]*(b-a)
+            xx=np.clip(np.rint(dots[:,0]).astype(int),0,width-1);yy=np.clip(np.rint(dots[:,1]).astype(int),0,height-1)
+            show=dots[:,2]>=zbuffer[yy,xx]-(1.4/scale)
+            img[yy[show],xx[show]]=[30,66,87]
+    return Image.fromarray(img)
+
+def make_pdf(destination,key,title,source_sha,mesh_sha,tri,engine):
+    mesh=prepare_mesh(tri)
+    common=max(float(np.ptp(mesh[0]@basis[i])) for basis in (FRONT,RIGHT,TOP,ISOMETRIC) for i in [0,1])
+    views=[('FRONT','view from +Y',FRONT),('RIGHT','view from +X',RIGHT),
+           ('TOP','view from +Z',TOP),('ISOMETRIC','illustrative 3-axis view',ISOMETRIC)]
+    dims=np.ptp(mesh[0],axis=0)
+    pdf=canvas.Canvas(str(destination),pagesize=landscape(A4),invariant=True)
+    W,H=landscape(A4)
+    pdf.setTitle(f'FREYA {key} — {title} / OpenSCAD-derived drawing')
+    pdf.setFillColor(HexColor('#10263a'));pdf.rect(0,H-83,W,83,fill=1,stroke=0)
+    pdf.setFillColor(HexColor('#83e0e4'));pdf.setFont('Helvetica-Bold',10)
+    pdf.drawString(28,H-25,f'FREYA   /   CONFIGURATION {key}   /   BASELINE CONCEPT CAD')
+    pdf.setFillColor(HexColor('#ffffff'));pdf.setFont('Helvetica-Bold',22)
+    pdf.drawString(28,H-57,title)
+    for i,(name,direction,basis) in enumerate(views):
+        x=26+(i%2)*(W-43)/2;y=H-112-(i//2)*196
+        image=raster_view(mesh,basis,common,True,(920,640))
+        buff=BytesIO();image.save(buff,format='PNG');buff.seek(0)
+        pdf.setFillColor(HexColor('#123549'));pdf.setFont('Helvetica-Bold',10);pdf.drawString(x,y,name)
+        pdf.setFont('Helvetica',9);pdf.drawString(x+82,y,direction)
+        # The same common projection scale is retained in each frame.
+        pdf.drawImage(ImageReader(buff),x,y-178,width=256,height=178)
+    pdf.setFillColor(HexColor('#123549'));pdf.setFont('Helvetica-Bold',9)
+    pdf.drawString(28,65,'Source-identical visible projection; occluded features remain in the linked SCAD and STL. Concept only; not release for fabrication.')
+    pdf.setFont('Helvetica',8)
+    pdf.drawString(28,50,f'{engine}   |   X × Y × Z extent: '+' × '.join(f'{d:.2f}' for d in dims)+f' mm   |   {len(tri):,} triangles   |   '+('Closed 2-manifold edge count' if mesh[-1] else 'Non-manifold edges: inspect before manufacturing'))
+    pdf.setFont('Courier',7);pdf.drawString(28,36,'SCAD SHA-256: '+source_sha);pdf.drawString(28,24,' STL SHA-256: '+mesh_sha)
+    pdf.showPage();pdf.save()
+    raster_view(mesh,ISOMETRIC,common,True,(900,650)).save(destination.with_suffix('.png'),optimize=True)
+    return list(map(float,dims)),mesh[-1]
+
+def build_one(src,out,engine,existing, item):
+    cfg,target=item
+    src_dir=src/cfg
+    origin=src_dir/(target+'.scad');target_dir=out/cfg
+    target_dir.mkdir(exist_ok=True,parents=True)
+    source=target_dir/(target+'.scad');shutil.copyfile(origin,source)
+    source_sha=digest(source)
+    info={'id':target,'title':TARGETS[target],'source':source.name,'sourceSha256':source_sha}
+    ext='svg' if target in ('reentry2d','probe_plan') else 'stl'
+    output=target_dir/f'{target}.{ext}'
+    ready=src_dir/f'{target}.{ext}'
+    compiler_log=src_dir/f'{target}.log'
+    log=''
+    try:
+        if existing:
+            if not ready.exists():
+                failure=compiler_log.read_text(errors='replace') if compiler_log.exists() else 'No verified compiled output was produced.'
+                reason=next((s for s in failure.splitlines() if s.startswith(('ERROR','WARNING'))), 'Baseline compile did not complete.')
+                raise ValueError(reason)
+            if compiler_log.exists(): log=compiler_log.read_text(errors='replace')
+            shutil.copyfile(ready,output)
+        else:
+            args=['openscad','--hardwarnings']
+            if ext=='stl': args += ['--export-format','binstl']
+            r=subprocess.run(args+['-o',str(output),str(source)],capture_output=True,text=True,timeout=220)
+            log=r.stdout+r.stderr
+            if r.returncode:
+                raise ValueError(next((l for l in r.stderr.splitlines() if l.startswith(('ERROR','WARNING'))),'Baseline compile did not complete.'))
+        if ext=='svg':
+            if '<path' not in output.read_text():raise ValueError('No projected paths produced.')
+            info.update(vector=output.name,vectorSha256=digest(output))
+        else:
+            tri=load_mesh(output)
+            model_sha=digest(output)
+            pdf=target_dir/(target+'.pdf')
+            dims,manifold=make_pdf(pdf,cfg,TARGETS[target],source_sha,model_sha,tri,engine)
+            export_warning=not manifold or 'not be a valid 2-manifold' in log
+            info.update(mesh=output.name,meshSha256=model_sha,pdf=pdf.name,pdfSha256=digest(pdf),preview=pdf.with_suffix('.png').name,
+                        triangles=len(tri),boundsMm=[round(d,3) for d in dims],closedEdgeTopology=not export_warning)
+    except (OSError,subprocess.TimeoutExpired,ValueError) as error:
+        output.unlink(missing_ok=True)
+        info.update(unavailable=str(error)[:300])
+    return cfg,info
+
+def main():
+    p=ArgumentParser();p.add_argument('sources',type=Path);p.add_argument('--output',type=Path,default=Path('public/assets/current-cad'))
+    p.add_argument('--existing',action='store_true');p.add_argument('--workers',type=int,default=3);args=p.parse_args()
+    out=args.output.resolve();src=args.sources.resolve()
+    process=subprocess.run(['openscad','--version'],capture_output=True,text=True,check=True);engine=(process.stdout+process.stderr).strip()
+    records={'engine':engine,'baseline':'December 10 governing mission concept','designNotes':[
+        {'title':'Ten attitude-control thrusters',
+         'reason':'The nozzle count is confirmed. The two additional mirrored nozzle stations are provisional geometry; installation, clearances, plume, valve allocation and attitude-control verification remain open.'}
+    ],'configurations':{'A':[],'B':[]}}
+    with ProcessPoolExecutor(max_workers=args.workers) as pool:
+        for cfg,info in pool.map(partial(build_one,src,out,engine,args.existing),[(c,t) for c in ['A','B'] for t in TARGETS]):
+            records['configurations'][cfg].append(info)
+            print(cfg,info['id'],info.get('triangles','SVG' if 'vector' in info else info.get('unavailable')),flush=True)
+    (out/'manifest.json').write_text(json.dumps(records,indent=2)+'\n')
+
+if __name__=='__main__': main()

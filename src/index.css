@@ -55,3 +55,23 @@ input[type="range"].freya-slider {
     color: #fde047 !important;
   }
 }
+
+/* Compatibility branch review: keep documents and their anchor targets readable on mobile. */
+.branch-document { font-size: 1rem; line-height: 1.55; overflow-wrap: anywhere; }
+.branch-document [id] { scroll-margin-top: 7rem; }
+.branch-document h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.2; font-weight: 750; margin: .5rem 0 .85rem; }
+.branch-document h2 { font-size: 1.45rem; line-height: 1.3; font-weight: 700; margin: 1.45rem 0 .55rem; }
+.branch-document h3, .branch-document h4 { font-size: 1.08rem; font-weight: 660; margin: .9rem 0 .3rem; }
+.branch-document p, .branch-document figure { margin: .5rem 0; }
+.branch-document section, .branch-document article { border-top: 1px solid #e2e8f0; margin: 1.1rem 0; padding-top: .6rem; }
+.branch-document a { color: #075985; text-decoration: underline; text-underline-offset: .2em; }
+.branch-document nav { display: flex; flex-wrap: wrap; gap: .6rem 1rem; margin: .8rem 0; }
+.branch-document ul, .branch-document ol { padding-left: 1.5rem; margin: .55rem 0; }
+.branch-document ul { list-style: disc; }
+.branch-document ol { list-style: decimal; }
+.branch-document li { margin-bottom: .45rem; }
+.branch-document img { max-width: 100%; height: auto; border-radius: .4rem; }
+.branch-document table { display: block; overflow-x: auto; max-width: 100%; margin: .75rem 0; }
+.branch-document th, .branch-document td { text-align: left; vertical-align: top; padding: .45rem; border: 1px solid #e2e8f0; }
+.branch-document details { margin: .55rem 0; }
+.branch-document summary { cursor: pointer; font-weight: 650; }

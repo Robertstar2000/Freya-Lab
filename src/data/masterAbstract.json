@@ -1,0 +1,36 @@
+{
+  "title": "FREYA Mars precursor: A twelve-vial test for a handed gas-release response",
+  "subtitle": "Extended scientific abstract · Planned 2029 precursor · December 10 design baseline",
+  "lead": "FREYA asks whether shallow Martian regolith produces a different gas-release response when presented with the two mirror-image forms of the same organic compound. It is a targeted follow-up to the Viking Labeled Release observations, which reported gas evolution after adding organics but did not settle whether the cause was biological. FREYA changes the question: does the response consistently favor one molecular handedness under matched conditions?",
+  "sections": [
+    {
+      "id": "abstract-1",
+      "title": "Mission and sampling",
+      "paragraphs": [
+        "The proposed 2029 precursor uses one 0.8 m entry capsule, with a 20 kg design allocation at retro burn, carrying three identical 2 kg probes. After a candidate rideshare delivers FREYA to Mars, the capsule would orient for deorbit, shed the expendable module, make a passive atmospheric entry, and extract the carrier on a nominal 1.5 m chute. The carrier releases probes one at a time. Each probe descends under its own chute, impacts at roughly 50 m/s in the current concept, and targets regolith from at least 5 cm below the surface. Those values are design targets, not demonstrated flight performance.",
+        "A centerline auger and scraper distribute acquired material to a bottom-driven carousel. The lifting top opens for filling, the carousel indexes one vial at a time and rotates to brush the sealing interface clean, then the top closes to seal each vial separately. The design aims to return pressure and temperature histories within one Martian sol. Two 600 mm rabbit-ear antennas are part of the proposed relay path; no relay service is yet confirmed. The proposed 2031 follow-on would expand the range of payloads and sampled locations after precursor lessons are available."
+      ]
+    },
+    {
+      "id": "abstract-2",
+      "title": "Chemistry and measurement",
+      "paragraphs": [
+        "Ten of the twelve nominal 4 cc vials form five matched D/L pairs: glucose, ribose, glyceraldehyde, lactate and alanine. The set spans sugars, an organic acid and an amino acid. D and L refer to mirror-image forms. Within a pair the intended comparison is the same molecule with opposite handedness, rather than two different foods. A reproducible preference can be consistent with selective metabolism, but chiral mineral surfaces or other asymmetric chemistry may also affect the result. The eleventh vial is formate, a small achiral comparison substrate, not a positive biological control. The twelfth is a null comparator; its precise composition and validity criteria still need approval.",
+        "During filling, the piezoelectric transducer under each vial estimates added regolith mass from its resonance shift against a medium-only reference. A calibrated cutoff prevents overfill. After resealing, the same transducer mixes each vial in turn. A different MEMS sensor tracks pressure in each sealed headspace. With headspace volume fixed and temperature measured or controlled, a rise in pressure can indicate net gas accumulation. The observable is net pressure change, not gas identity: release and uptake, dissolution, wetting, mineral reactions, leaks and temperature drift can all affect it. The current precursor does not use an isotope tracer or an optical chip."
+      ]
+    },
+    {
+      "id": "abstract-3",
+      "title": "Why the design is likely to be informative",
+      "paragraphs": [
+        "Three independent probes provide multiple chances to acquire usable material and return the same comparison; they do not eliminate common-mode delivery, contamination or relay failures. Five pairs test whether a result is limited to one compound, and separate seals, matched sample-mass estimates, and full pressure and temperature histories give investigators more ways to reject artifacts than a single endpoint reading. Formate and the null comparator help interpret whether a response depends on substrate or is also present in the comparison channel. A valid, sensitivity-bounded non-detection can still constrain this specific assay at the sampled sites; a leaky or missing record cannot.",
+        "The strongest result would be a repeatable paired difference that clears predeclared limits and survives checks for variable sample context, contamination, thermal drift, leakage and abiotic explanations. Phoenix measured perchlorate at its landing site, and laboratory work has demonstrated that irradiation products of perchlorate can create reactive species. These precedents motivate abiotic comparators; they do not establish what chemistry will occur at FREYA’s site. A robust response would justify follow-up, not prove life. The probability of detecting life cannot be estimated from current evidence. The nearest measures of mission success are verified sample recovery, calibrated sensors, intact and isolated vials, and complete delivery of interpretable records to Earth."
+      ]
+    }
+  ],
+  "references": [
+    {"label":"Levin & Straat, Viking Labeled Release experiment: interim results (Science, 1976)","url":"https://pubmed.ncbi.nlm.nih.gov/17797094/"},
+    {"label":"Hecht et al., Phoenix soluble chemistry and perchlorate (Science, 2009)","url":"https://pubmed.ncbi.nlm.nih.gov/19574385/"},
+    {"label":"Quinn et al., Perchlorate radiolysis and Martian soil reactivity (Astrobiology, 2013)","url":"https://doi.org/10.1089/ast.2013.0999"}
+  ]
+}

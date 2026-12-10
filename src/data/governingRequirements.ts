@@ -1,0 +1,131 @@
+export type RequirementScope = 'Both missions' | '2029 precursor' | '2031 follow-on';
+export type RequirementGroup = 'Mission & delivery' | 'Probe & sampling' | 'Science & assay' | 'Relay & assurance';
+export interface CurrentRequirement {
+  id: string;
+  group: RequirementGroup;
+  scope: RequirementScope;
+  requirement: string;
+  source: string;
+  evidence: string;
+  verification: string;
+}
+export const REQUIREMENTS_REVISION = 'FREYA governing requirements · 10 Dec 2026 baseline';
+export const REQUIREMENT_GROUPS: RequirementGroup[] = ['Mission & delivery','Probe & sampling','Science & assay','Relay & assurance'];
+export const CURRENT_MISSION_BASELINES = [
+  {config:'A',year:2029,capsules:1,capsuleDiameterM:0.8,retroBurnAllocationKg:20,probesPerCapsule:3,probeDesignMassKg:2,carrierChuteDiameterM:1.5},
+  {config:'B',year:2031,capsules:2,capsuleDiameterM:1.1,retroBurnAllocationKg:40,probesPerCapsule:7,probeDesignMassKg:null,carrierChuteDiameterM:2},
+] as const;
+
+export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
+  {
+    id:'M-01',group:'Mission & delivery',scope:'2029 precursor',
+    requirement:'Deliver three identical 2 kg probes in one Ø0.8 m entry capsule. Allocate 20 kg at retro burn for the module, capsule and probes. Use a nominal Ø1.5 m carrier chute.',
+    source:'December 10 pitch, slides 4, 7, 8',
+    evidence:'Configuration A manifest and coupled mass and descent models.',
+    verification:'Check as-built mass, stowed clearance, carrier extraction and sequential release.',
+  },{
+    id:'M-02',group:'Mission & delivery',scope:'2031 follow-on',
+    requirement:'Plan two Ø1.1 m capsules at 40 kg each, seven probes per capsule, and a nominal Ø2.0 m carrier chute. Carry one payload set in three probes and a different set in the other four on each capsule.',
+    source:'December 10 pitch, slides 4, 7',
+    evidence:'Configuration B is an allocation and delivery model, not a settled payload design.',
+    verification:'Freeze science payload sets, per-probe masses, packaging and qualification after precursor results.',
+  },{
+    id:'M-03',group:'Mission & delivery',scope:'Both missions',
+    requirement:'Sequence rideshare separation, orientation, retro burn and module detach, passive entry, cover release and carrier extraction, one-at-a-time probe release, and nose-first delivery. Maintain delivery telemetry and hand over from capsule to probes during extraction.',
+    source:'December 10 pitch, slide 6',
+    evidence:'Mission Sim exercises event ordering and deployment timing.',
+    verification:'Verify the full sequence with real trigger and fault cases, including missed delivery and telemetry handoff.',
+  },{
+    id:'M-04',group:'Mission & delivery',scope:'Both missions',
+    requirement:'Use a 400 km parking orbit for the orbital scenario; compute and confirm attitude and the deorbit burn before ignition. Use optical navigation and a MEMS IMU. The 2029 baseline shows a solid retro motor; the 2031 concept shows hybrid propulsion.',
+    source:'400 km lab baseline; December 10 pitch, slides 6–7',
+    evidence:'Mission Sim models orbit, burn and the entry interface. Host and navigation readiness are unconfirmed.',
+    verification:'Confirm rideshare interfaces and verify attitude estimation, deorbit targeting, maneuver authority and hot/cold ignition.',
+  },{
+    id:'M-05',group:'Mission & delivery',scope:'Both missions',
+    requirement:'Provide passive atmospheric entry using an ablative heat shield and low center of gravity; verify cover release, carrier and chute deployment after the entry gate.',
+    source:'December 10 pitch, slides 6–7',
+    evidence:'Entry and descent models only; not qualification evidence.',
+    verification:'Validate center of gravity, aerothermal margins, heat shield materials and deployment under representative loading.',
+  },{
+    id:'M-06',group:'Mission & delivery',scope:'Both missions',
+    requirement:'Use ten cold-gas thrusters for full attitude control on each mission configuration.',
+    source:'December 10 pitch, slide 7; owner-confirmed ten-thruster requirement',
+    evidence:'The approved count is ten. OpenSCAD mounting positions are a design concept; layout approval and all-axis control authority remain open.',
+    verification:'Verify the ten-thruster layout, axis authority, packaging, plumbing and control allocation before hardware release.',
+  },{
+    id:'P-01',group:'Probe & sampling',scope:'2029 precursor',
+    requirement:'Use a nominal 298 mm penetrator concept with a Ø100 mm top hat, Ø65 mm lower barrel, tapered nose and three fixed harpoon fins at 120° around the nose shoulder. Target approximately 50 m/s impact and acquire regolith from at least 5 cm below the surface.',
+    source:'December 10 pitch, slides 8 and 12; approved CAD/visual baseline',
+    evidence:'Probe OpenSCAD describes nominal geometry; penetration model predicts nose depth, not recovered sample depth.',
+    verification:'Measure chute-stabilized impact, hardware survival and actual acquisition depth across representative terrain.',
+  },{
+    id:'P-02',group:'Probe & sampling',scope:'2029 precursor',
+    requirement:'Run the auger through the carousel center. At the top, a fixed scraper releases regolith from the auger so the material slides directly into only the open vial at the filling position.',
+    source:'December 10 pitch, slide 8; current probe sequence',
+    evidence:'Probe animation demonstrates the intended transfer path; OpenSCAD shows nominal position.',
+    verification:'Demonstrate successful transfer without spillage or cross-feed under representative conditions.',
+  },{
+    id:'P-03',group:'Probe & sampling',scope:'2029 precursor',
+    requirement:'Lift the common lid to unseal twelve individually identified sterile vials. Bottom-drive the carousel in 30° increments, presenting one nominal 4 cc vial at a time. Advance only after the resonant mass check permits dosing to stop.',
+    source:'December 10 pitch, slide 8; current per-vial fill sequence',
+    evidence:'Nominal twelve-position geometry; Science Sim exercises sequential dosing and indexing.',
+    verification:'Inspect twelve stations, confirm capacity and headspace, and verify indexing repeatability and fill/rotation interlocks.',
+  },{
+    id:'P-04',group:'Probe & sampling',scope:'2029 precursor',
+    requirement:'After filling, rotate all rims past the fixed cleaning brush. Lower the common lid and seal each vial independently before mixing.',
+    source:'December 10 pitch, slide 8; current brush and seal sequence',
+    evidence:'Animated sequence and nominal fit only.',
+    verification:'Validate brushing, debris tolerance, seal wear and leak/cross-talk limits after representative impact.',
+  },{
+    id:'S-01',group:'Science & assay',scope:'2029 precursor',
+    requirement:'Use five matched D/L pairs (glucose, ribose, glyceraldehyde, lactate and alanine), one formate vial and one null-control vial. Maintain sterile preloads and individual vial identities. The precursor readout is pressure, without an isotope tracer or an optical assay chip.',
+    source:'December 10 pitch, slides 3, 5 and 8',
+    evidence:'Twelve-vial manifest and simulation channel mapping. Null composition and acceptance limits remain open.',
+    verification:'Verify formulation, identity, compatibility, sterility, controls and acceptance limits before qualification.',
+  },{
+    id:'S-02',group:'Science & assay',scope:'2029 precursor',
+    requirement:'During filling, use each vial’s piezoelectric transducer to estimate added regolith mass from resonance against the preloaded medium’s baseline. Inhibit dosing at a calibrated limit that preserves headspace.',
+    source:'December 10 pitch, slide 8; current mass-before-mix operating decision',
+    evidence:'Science Sim illustrates the dose-to-resonance cutoff. No flight calibration is available.',
+    verification:'Calibrate mass-to-resonance response, estimator drift and overfill prevention with independent measured masses and headspace checks.',
+  },{
+    id:'S-03',group:'Science & assay',scope:'2029 precursor',
+    requirement:'After all vials have been sealed, switch the same piezoelectric transducer from resonance readout to sonic drive and mix each vial individually.',
+    source:'December 10 pitch, slide 8; current per-vial mix sequence',
+    evidence:'The live operating sequence models sealed, one-vial-at-a-time mixing.',
+    verification:'Verify mix repeatability, energy and heat input, carryover and independent vial containment.',
+  },{
+    id:'S-04',group:'Science & assay',scope:'2029 precursor',
+    requirement:'Use separate MEMS sensors to establish pressure baselines and record each sealed vial by probe and vial identity. Record or control temperature and characterize headspace volume. Target interpretable results within one Martian sol.',
+    source:'December 10 pitch, slides 5 and 8',
+    evidence:'Science Sim uses synthetic pressure and leakage scenarios, not observations from Mars.',
+    verification:'Qualify sensitivity, drift, temperature compensation, leakage and time-series completeness in representative conditions.',
+  },{
+    id:'S-05',group:'Science & assay',scope:'2029 precursor',
+    requirement:'Compare paired D/L pressure trajectories against formate and null controls. Report uncertainty, temperature, leaks, mass asymmetry and invalid or missing records. A pressure difference is not itself proof of life.',
+    source:'December 10 pitch, science objective; current extended abstract interpretation limits',
+    evidence:'Current lab distinguishes synthetic paired asymmetry from qualified evidence and from proof of biological origin.',
+    verification:'Set analysis, validity and non-detection thresholds before evaluating blinded controls.',
+  },{
+    id:'C-01',group:'Relay & assurance',scope:'2029 precursor',
+    requirement:'Use the conceptual two-antenna, 600 mm rabbit-ear layout. Continue logging, buffer pressure summaries when unavailable, and relay current summaries when a Mars-orbiter-to-Earth opportunity opens.',
+    source:'December 10 pitch, slide 6; current relay-window operating decision',
+    evidence:'Link calculations and illustrative window playback only; no relay service or Earth-contact schedule confirmed.',
+    verification:'Qualify antenna deployment, radio link, relay partner compatibility, buffering, time tags and end-to-end delivery.',
+  },{
+    id:'Q-01',group:'Relay & assurance',scope:'Both missions',
+    requirement:'Track configuration identity and valid telemetry. Demonstrate energy and thermal budgets plus probe survival and safe containment before flight.',
+    source:'December 10 pitch, slides 4–8; engineering verification gates',
+    evidence:'Model and conceptual CAD results do not qualify flight hardware.',
+    verification:'Close coupled system, environmental, shock, radio and planetary-protection evidence before flight release.',
+  },
+];
+
+export const CURRENT_REQUIREMENTS_DOCUMENT = {
+  revision: REQUIREMENTS_REVISION,
+  authority: 'FREYA Mission Pitch (12-10), slides 4–8 and 12, plus subsequent user-approved operating details.',
+  qualification: 'Design baseline. No flight hardware requirement is qualified by this register.',
+  baselines: CURRENT_MISSION_BASELINES,
+  requirements: CURRENT_REQUIREMENTS,
+};

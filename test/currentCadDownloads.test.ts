@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {createDefaultState, runFreyaSimulation} from '../src/physics/flightEngine';
+import {generateLiveScadSource, type ScadExportTarget} from '../src/physics/scadModel';
+
+const assetDir=resolve('public/assets/current-cad');
+const manifest=JSON.parse(readFileSync(resolve(assetDir,'manifest.json'),'utf8')) as {
+ engine:string;
+ configurations:Record<'A'|'B',Array<{id:string;source:string;sourceSha256:string;
+ mesh?:string;meshSha256?:string;triangles?:number;pdf?:string;pdfSha256?:string;
+ preview?:string;vector?:string;vectorSha256?:string;unavailable?:string}>>;
+ designNotes:Array<{title:string;reason:string}>;
+};
+
+const digest=(file:Buffer)=>createHash('sha256').update(file).digest('hex');
+test('every current CAD download is bound to the exact baseline OpenSCAD source and labeled geometry type',()=>{
+ assert.match(manifest.engine,/OpenSCAD/);
+ assert.match(manifest.designNotes.map(x=>x.reason).join(' '),/provisional geometry/);
+ for(const config of ['A','B'] as const) {
+  const state=createDefaultState(config),sim=runFreyaSimulation(state);
+  const read=(name:string)=>readFileSync(resolve(assetDir,config,name));
+  const models=manifest.configurations[config];
+  for(const record of models) {
+   const {id,source,sourceSha256,mesh,pdf,vector}=record;
+   const src=read(source);
+   assert.equal(digest(src),sourceSha256);
+   if(id==='probe_plan') {
+    assert.equal(src.toString(),generateLiveScadSource(state,sim.scadDerived,'probe',sim).replace('view="section";','view="plan";'));
+   } else {
+    assert.equal(src.toString(),generateLiveScadSource(state,sim.scadDerived,id as ScadExportTarget,sim));
+   }
+   if(vector) {
+    assert.equal(digest(read(vector)),record.vectorSha256);
+    assert.match(read(vector).toString(),/<path/);
+    if (id==='probe_plan') assert.equal((read(vector).toString().match(/^M /gm)??[]).length,24,'Twelve annular vial bores: twelve outer and twelve inner contours');
+    assert.equal(mesh,undefined);
+   } else if(mesh && pdf) {
+    const solid=read(mesh);
+    assert.equal(digest(solid),record.meshSha256);
+    assert.ok(solid.readUInt32LE(80)>0);
+    assert.equal(solid.readUInt32LE(80),record.triangles);
+    assert.equal(solid.length,84+50*record.triangles!);
+    const views=read(pdf);
+    assert.equal(digest(views),record.pdfSha256);
+    assert.equal(views.subarray(0,4).toString(),'%PDF');
+    assert.ok(record.preview && read(record.preview).subarray(1,4).toString()==='PNG');
+   } else {
+    assert.ok(record.unavailable,`Missing status for ${config} ${id}`);
+   }
+  }
+  assert.ok(models.find(row=>row.id==='probe')?.mesh,'Primary probe CAD must have the exact STL');
+  assert.ok(models.find(row=>row.id==='probe_mech')?.mesh,'Mechanisms must have the exact STL');
+  assert.ok(models.find(row=>row.id==='probe_plan')?.vector,'Vial count must have the native bore plan');
+  assert.ok(models.find(row=>row.id==='carrier_release')?.mesh,'Carrier CAD must have the exact STL');
+  assert.ok(models.find(row=>row.id==='reentry2d')?.vector,'Current reentry 2D source must have the exact native SVG');
+  for(const id of ['reentry_rcs','reentry_module','capsule']) {
+   const record=models.find(row=>row.id===id);
+   assert.ok(record, 'Updated ten-nozzle source: '+id);
+   assert.match(read(record.source).toString(),/rcs_nozzle_count = 10;/);
+   assert.match(read(record.source).toString(),/Nozzles 9–10: provisional mirrored upper shoulders/);
+   assert.doesNotMatch(read(record.source).toString(),/rcs_8jet|8x Cold-Gas/i);
+  }
+  assert.ok(models.find(row=>row.id==='reentry_rcs')?.mesh,'Ten-nozzle detail must have the exact STL');
+  assert.ok(!models.find(row=>row.id==='loc_chip'));
+ }
+});

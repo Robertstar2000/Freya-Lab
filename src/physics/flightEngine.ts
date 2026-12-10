@@ -1,3 +1,4 @@
+import { describeGroundScience } from './groundSciencePlayback';
 import defaultBaseline from '../data/default-baseline.json';
 import type {
   BurnRow,
@@ -14,8 +15,6 @@ import type {
   MissionInputs,
   PenetrationCaseResult,
   ProbeDescentResult,
-  ScienceEvaluationResult,
-  ScienceInputs,
   SoilCaseId,
   SoilParams,
   TargetCandidate,
@@ -24,7 +23,7 @@ import type {
   ThermalSoakResult,
   TimelinePhaseWindow,
 } from '../types/freya';
-import { DGB_CHUTE_ENVELOPE, SIPM_CATALOG } from './heritageMissions';
+import { DGB_CHUTE_ENVELOPE } from './heritageMissions';
 import { computeCoupledMassBudget, computeRightSizedNitrogen } from './massBudget';
 import { createDefaultScad, evaluateScadGeometry } from './scadModel';
 
@@ -48,7 +47,7 @@ export const TIMELINE_PHASES: TimelinePhaseWindow[] = [
     title: '01 · Host Stage 2 & Cold-Gas Separation',
     shortTitle: '01 Stage 2 Sep',
     heritageRef: 'Host Launch Vehicle Stage 2 (fairing jettisoned) + N₂ separation',
-    summary: 'FREYA arrives in Mars parking orbit mated to the exposed host second stage (outer payload fairing already jettisoned during Earth ascent); clamp-band opens and N₂ cold-gas jets separate FREYA 20 m clear.',
+    summary: 'FREYA arrives in Mars parking orbit mated to the exposed host second stage (outer payload fairing already jettisoned during Earth ascent); clamp-band opens and N₂ cold-gas jets separate FREYA 20 m clear and begin relay telemetry.',
     startNorm: 0.0,
     endNorm: 0.14,
   },
@@ -58,7 +57,7 @@ export const TIMELINE_PHASES: TimelinePhaseWindow[] = [
     title: '02 · Retro Attitude Acquisition',
     shortTitle: '02 Orient',
     heritageRef: 'Pathfinder optical/MEMS Sun + star attitude gating',
-    summary: 'Optical/MEMS attitude estimation commands paired N₂ cold-gas jets to slew 90° to the retrograde burn attitude.',
+    summary: 'Camera, IMU and ML navigation estimate attitude and command paired N₂ cold-gas jets to slew 90° to the retrograde burn attitude.',
     startNorm: 0.14,
     endNorm: 0.22,
   },
@@ -79,7 +78,7 @@ export const TIMELINE_PHASES: TimelinePhaseWindow[] = [
     shortTitle: '04 Entry',
     heritageRef: 'Viking / Pathfinder / MSL 70° sphere-cone + SLA-561V',
     summary: '70° sphere-cone passively stabilizes with low CG/D margin; Sutton-Graves convective + CO₂ radiative heating peaks while SLA-561V chars and insulates.',
-    startNorm: 0.34,
+    startNorm: 0.35,
     endNorm: 0.5,
   },
   {
@@ -88,7 +87,7 @@ export const TIMELINE_PHASES: TimelinePhaseWindow[] = [
     title: '05 · Simultaneous Cover Eject & DGB Extraction',
     shortTitle: '05 Extraction',
     heritageRef: 'Pathfinder / MER / Phoenix supersonic DGB deployment',
-    summary: 'At the extraction gate, the DGB parachute mortar fires simultaneously with top-cover ejection; the inflating canopy extracts the probe carrier and integrated mortar cleanly through the top ring as the spent aeroshell falls away.',
+    summary: 'At the extraction gate, the DGB parachute mortar fires simultaneously with top-cover ejection; the inflating canopy extracts the probe carrier and integrated mortar cleanly through the top ring as the spent aeroshell falls away; telemetry switches from capsule to probes.',
     startNorm: 0.5,
     endNorm: 0.62,
   },
@@ -108,17 +107,17 @@ export const TIMELINE_PHASES: TimelinePhaseWindow[] = [
     title: '07 · Terminal Descent & Subsurface Impact',
     shortTitle: '07 Impact',
     heritageRef: 'InSight duricrust & IMPRESS / DS2 cautionary lessons',
-    summary: 'Probes stabilize nose-first under drogues, penetrate Martian regolith (Sand / Duricrust / Sandstone), and retain shroud-integrated UHF antennas at the surface.',
+    summary: 'Probes stabilize nose-first under drogues, penetrate Martian regolith (Sand / Duricrust / Sandstone), and relay via two 600 mm rabbit-ear antennas.',
     startNorm: 0.74,
     endNorm: 0.84,
   },
   {
     id: 'science',
     index: 7,
-    title: '08 · Subsurface Assay & SiPM Readout',
+    title: '08 · Twelve-vial MEMS pressure assay',
     shortTitle: '08 Science',
-    heritageRef: 'Viking LR/GEx + Phoenix perchlorate + Benner Nov 12 outline',
-    summary: 'Test, killed, and matrix blanks run under sealed gas-trap, wet extraction, or oxidant-screen protocols with SiPM scintillation pulse readout.',
+    heritageRef: 'December 10 master pitch, slides 5 and 8',
+    summary: 'After penetration, unseal and fill twelve indexed vials one at a time, checking mass by piezoelectric resonance to prevent overfill. Brush the rims, reseal, mix each vial, and relay MEMS pressure summaries at open windows.',
     startNorm: 0.84,
     endNorm: 0.93,
   },
@@ -145,8 +144,8 @@ export function createDefaultState(configKey: ConfigKey = 'A'): FreyaSimulationS
   const f = cfg.flight;
   const scad = createDefaultScad(configKey);
 
-  // Hold Total FREYA wet mass constant (20 kg A, 50 kg B) and Individual Probe constant (2.000 kg)
-  const wetKg = configKey === 'A' ? 20.0 : 50.0;
+  // Hold Total FREYA wet mass constant (20 kg A, 40 kg B) and Individual Probe constant (2.000 kg)
+  const wetKg = configKey === 'A' ? 20.0 : 40.0;
   const probeKg = 2.0;
 
   const flightDraft: FlightOptions = {
@@ -225,7 +224,7 @@ export function createDefaultState(configKey: ConfigKey = 'A'): FreyaSimulationS
       probeKg,
       diameterM: m.diameterM,
       heightM: Number((m.diameterM * 0.75).toFixed(3)),
-      pcmChuteM: configKey === 'A' ? 1.8 : 2.8,
+      pcmChuteM: configKey === 'A' ? 1.5 : 2.0,
       probeChuteM: 0.85, // Sized for 65 mm SCAD barrel: ~18 cm duricrust, < 900 g0 shock
       orbitKm: 400,
       periapsisKm: 35,
@@ -270,7 +269,7 @@ export function createDefaultState(configKey: ConfigKey = 'A'): FreyaSimulationS
       surfaceLimitC: 1500,
     },
     soil: {
-      probeLengthM: scad.probeLowerLengthMm / 1000, // Coupled to freya-probe.scad lower_length (200 mm)
+      probeLengthM: 0.298, // Master pitch nominal probe length
       bodyDiameterM: scad.probeLowerDiameterMm / 1000, // Coupled to freya-probe.scad lower_diameter (65 mm)
       obliquityDeg: 5,
       sandResistanceMPa: 0.45,
@@ -285,14 +284,6 @@ export function createDefaultState(configKey: ConfigKey = 'A'): FreyaSimulationS
       sandstoneDensityKgm3: 2200,
       sandstoneDragCoeff: 1.2,
       sandstoneSNumber: 1.2,
-    },
-    science: {
-      protocol: 'gas-trap',
-      sipmId: 'microfc-60035',
-      enclosureTempC: -10,
-      sampleDepthTargetCm: 3.5,
-      heaterDutyPct: 8,
-      solsPlanned: 2.9,
     },
     scad,
   };
@@ -1077,47 +1068,9 @@ export function computePenetrationCases(
       stoppingTimeMs,
       kineticEnergyJ: 0.5 * probeKg * normalSpeed * normalSpeed,
       exceedsProbeLength: ponceletDepthM > soil.probeLengthM,
-      reachesSampleZone2to5Cm: ponceletDepthM >= 0.02,
+      reachesSampleZone2to5Cm: ponceletDepthM >= 0.05,
     };
   });
-}
-
-export function computeScienceEval(m: MissionInputs, sci: ScienceInputs): ScienceEvaluationResult {
-  const solHours = MARS.solSec / 3600;
-  const availableSols = m.operationHours / solHours;
-  const coversOneSol = m.operationHours >= solHours;
-  const coversFiveSols = m.operationHours >= 5 * solHours;
-  const screenLoadWh = m.averageW * m.operationHours;
-  // Additional thermal control heater estimate when enclosure is kept above -5 °C against -60 °C Martian soil
-  const deltaT = Math.max(0, sci.enclosureTempC - -60);
-  const heaterPowerW = (sci.heaterDutyPct / 100) * (0.012 * deltaT);
-  const heaterLoadWh = heaterPowerW * m.operationHours;
-  const totalEnergyRequiredWh = screenLoadWh + heaterLoadWh;
-  const residualEnergyWh = m.energyWh - totalEnergyRequiredWh;
-  const averagePowerCeilingW = m.operationHours > 0 ? m.energyWh / m.operationHours : 0;
-
-  const sipm = SIPM_CATALOG.find((s) => s.id === sci.sipmId) ?? SIPM_CATALOG[0];
-  // SiPM dark count doubles roughly every 8 K from 21 °C reference
-  const dcrScale = Math.pow(2, (sci.enclosureTempC - 21) / 8);
-  const sipmDarkCountHz = sipm.darkCount21CKhz * 1000 * dcrScale;
-  const sipmGainStabilityOk =
-    sci.enclosureTempC >= sipm.operatingTempC[0] && sci.enclosureTempC <= sipm.operatingTempC[1];
-
-  return {
-    solHours,
-    availableSols,
-    coversOneSol,
-    coversFiveSols,
-    screenLoadWh,
-    heaterLoadWh,
-    totalEnergyRequiredWh,
-    residualEnergyWh,
-    averagePowerCeilingW,
-    sipmName: `${sipm.vendor} ${sipm.partNumber}`,
-    sipmDarkCountHz,
-    sipmGainStabilityOk,
-    sipmThermalLimitC: sipm.operatingTempC,
-  };
 }
 
 export function computeLinkBudget(m: MissionInputs): LinkBudgetResult {
@@ -1151,7 +1104,7 @@ export function computeLinkBudget(m: MissionInputs): LinkBudgetResult {
 }
 
 export function runFreyaSimulation(state: FreyaSimulationState): FlightSimulationResult {
-  const { configKey, mission: m, flight: o, entryDesign, soil, science } = state;
+  const { configKey, mission: m, flight: o, entryDesign, soil } = state;
   const warnings: string[] = [];
 
   try {
@@ -1208,7 +1161,6 @@ export function runFreyaSimulation(state: FreyaSimulationState): FlightSimulatio
     const bOxidizerKg = configKey === 'B' ? (burn.propellant * opts.BoxidizerFuel) / (1 + opts.BoxidizerFuel) : null;
 
     const cgStability = computeCgStability(m.diameterM, entryDesign);
-    const scienceEval = computeScienceEval(m, science);
     const linkEval = computeLinkBudget(m);
 
     const terminalFn = (mass: number, diam: number) =>
@@ -1270,7 +1222,6 @@ export function runFreyaSimulation(state: FreyaSimulationState): FlightSimulatio
         },
         cgStability,
         penetration: computePenetrationCases(screening.probeTerminalMps, m.probeKg, soil),
-        scienceEval,
         linkEval,
         screening,
       };
@@ -1280,7 +1231,7 @@ export function runFreyaSimulation(state: FreyaSimulationState): FlightSimulatio
     const thermalSoak = computeThermalSoak(entry.rows, opts, entryDesign);
 
     if (!entry.reached) {
-      warnings.push('Capsule skips out or fails to descend to the carrier extraction altitude.');
+      throw new Error('Capsule skips out or fails to descend to the carrier extraction altitude; deployment cannot be simulated.');
     }
 
     const descent = integrateLowAltDescent(entry.last, m.count, m.probeKg, m.pcmChuteM, m.probeChuteM, carrierDryKg, m.cd, opts);
@@ -1399,7 +1350,6 @@ export function runFreyaSimulation(state: FreyaSimulationState): FlightSimulatio
       thermalSoak,
       cgStability,
       penetration,
-      scienceEval,
       linkEval,
       screening,
     };
@@ -1458,7 +1408,6 @@ export function runFreyaSimulation(state: FreyaSimulationState): FlightSimulatio
       },
       cgStability: computeCgStability(m.diameterM, entryDesign),
       penetration: computePenetrationCases(80, Math.max(0.5, m.probeKg), soil),
-      scienceEval: computeScienceEval(m, science),
       linkEval: computeLinkBudget(m),
       screening: {
         circularV: 3360,
@@ -1506,7 +1455,7 @@ export function sampleTimelineFrame(
   normTime: number
 ): TelemetryFrame {
   const u = clamp(normTime, 0, 1);
-  const phase = TIMELINE_PHASES.find((p) => u >= p.startNorm && u <= p.endNorm) ?? TIMELINE_PHASES[TIMELINE_PHASES.length - 1];
+  const phase = TIMELINE_PHASES.find((p) => u >= p.startNorm && u < p.endNorm) ?? TIMELINE_PHASES[TIMELINE_PHASES.length - 1];
   const phaseProgress = clamp((u - phase.startNorm) / Math.max(1e-6, phase.endNorm - phase.startNorm), 0, 1);
 
   const t = sim.times;
@@ -1545,11 +1494,12 @@ export function sampleTimelineFrame(
     const startT = t.descentStart + startRelAfter;
     physicalTimeSec = startT + phaseProgress * Math.max(5, t.missionFlightEnd - startT);
   } else if (phase.id === 'science') {
-    physicalTimeSec = t.missionFlightEnd + phaseProgress * 600;
+    physicalTimeSec = t.missionFlightEnd + describeGroundScience(phaseProgress).elapsedSec;
   } else {
-    physicalTimeSec = t.missionFlightEnd + 600 + phaseProgress * 600;
+    physicalTimeSec = t.missionFlightEnd + describeGroundScience(1).elapsedSec + phaseProgress * 600;
   }
 
+  const deliveryAvailable = sim.valid && sim.coast.reached && Boolean(sim.entry?.reached && sim.descent);
   let capsuleStatus = 'Parking Orbit';
   if (phase.id === 'rideshare') {
     if (phaseProgress < 0.24) capsuleStatus = 'Mated to Host Stage 2 (Fairing Jettisoned)';
@@ -1617,7 +1567,19 @@ export function sampleTimelineFrame(
     heatFluxWm2 = null;
   }
 
-  const dtDescent = physicalTimeSec - t.descentStart;
+  if (!sim.valid || (!sim.coast.reached && phase.index >= 3)) {
+    capsuleStatus = !sim.valid ? 'Invalid simulation inputs or trajectory — see advisories' : 'Entry interface not reached — downstream phases not executed';
+    altM = null;
+    speedMps = null;
+    mach = null;
+    loadG = null;
+    qPa = null;
+    heatFluxWm2 = null;
+    centerTempC = null;
+    shoulderTempC = null;
+    remainingTpsMm = null;
+  }
+  const dtDescent = deliveryAvailable ? physicalTimeSec - t.descentStart : -1;
   let carrierStatus: 'stowed' | 'descending' | 'landed' = 'stowed';
   let carrierAltM = state.flight.extractionAltM;
   let carrierSpeedMps = 0;
@@ -1704,7 +1666,7 @@ export function sampleTimelineFrame(
   if (phase.id !== 'rideshare' || phaseProgress > 0.55) statusBits[1] = 1; // Bit 1: Host Stage 2 cold-gas separation
   if (u > 0.19) statusBits[2] = 1; // Bit 2: Retro burn attitude established
   if (u > 0.29) statusBits[3] = 1; // Bit 3: Retrograde burn confirmed
-  if (u > 0.54) statusBits[4] = 1; // Bit 4: Carrier extracted
+  if (deliveryAvailable && (phase.index > 4 || (phase.id === 'extraction' && phaseProgress >= 0.34))) statusBits[4] = 1; // Bit 4: Carrier extracted
   probes.forEach((p, idx) => {
     const bitIdx = idx < 3 ? 5 + idx : 6 + idx;
     if (p.status !== 'stowed' && bitIdx < bitCount) statusBits[bitIdx] = 1;
@@ -1732,7 +1694,7 @@ export function sampleTimelineFrame(
     gasConsumedKg,
     jetsActive,
     moduleAttached: physicalTimeSec < t.moduleDetached,
-    coverEjected: phase.id === 'extraction' ? phaseProgress >= 0.14 : u > 0.62,
+    coverEjected: deliveryAvailable && (phase.id === 'extraction' ? phaseProgress >= 0.14 : phase.index > 4),
     carrierStatus,
     carrierAltM,
     carrierSpeedMps,

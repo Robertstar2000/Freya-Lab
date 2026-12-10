@@ -5,7 +5,7 @@ import type {
   ScadDerivedGeometry,
   ScadGeometryParams,
 } from '../types/freya';
-import { getAppendixALocScadSource } from './labOnChipModel';
+import { getMasterProbeGeometry, MASTER_PROBE, masterProbeScad } from './masterProbeGeometry';
 
 export function createDefaultScad(configKey: ConfigKey): ScadGeometryParams {
   const isB = configKey === 'B';
@@ -28,18 +28,18 @@ export function createDefaultScad(configKey: ConfigKey): ScadGeometryParams {
     probeUpperDiameterMm: 100,
     probeLowerDiameterMm: 65,
     probeLowerLengthMm: 200,
-    probeUpperLengthMm: 100,
+    probeUpperLengthMm: MASTER_PROBE.length - 200,
     probeNoseLengthMm: 42,
     augerDiameterMm: 10,
     augerStrokeMm: 50,
     augerLengthMm: 252,
     driveHubZMm: 186,
     driveHubHeightMm: 16,
-    tubeDiameterMm: 10,
-    tubeCircleRadiusMm: 24,
-    tubeBottomMm: 130,
-    tubeHeightMm: 32,
-    scraperZMm: 167,
+    tubeDiameterMm: MASTER_PROBE.vialOD,
+    tubeCircleRadiusMm: MASTER_PROBE.pitchRadius,
+    tubeBottomMm: MASTER_PROBE.vialBottom,
+    tubeHeightMm: MASTER_PROBE.vialDepth + MASTER_PROBE.vialFloor,
+    scraperZMm: MASTER_PROBE.vialBottom + MASTER_PROBE.vialDepth + MASTER_PROBE.vialFloor + 1,
     locViewMode: 'exploded',
     probeKinematicState: 'transfer',
     carouselIndex: 0,
@@ -274,7 +274,7 @@ export function evaluateScadGeometry(
   });
 
   // 7. Probe Rev C fits inside proportionally taller carrier pocket depth (FR-CAR-HW-001)
-  const activeProbeEnvelopeLenMm = configKey === 'A' ? Math.min(probeTotalLengthMm, 255) : probeTotalLengthMm;
+  const activeProbeEnvelopeLenMm = probeTotalLengthMm;
   const pocketDepthMarginMm = carrierPocketDepthMm - (activeProbeEnvelopeLenMm + 2);
   assertions.push({
     id: 'SCAD-07',
@@ -320,83 +320,23 @@ export function evaluateScadGeometry(
     passed: augerTailClearMm >= 0,
   });
 
-  // 10. Probe Rev C: 7-tube carousel inner clearance around auger sleeve (FR-MIS-027)
-  const tubeInnerClearMm = scad.tubeCircleRadiusMm - scad.tubeDiameterMm / 2 - 16;
-  assertions.push({
-    id: 'SCAD-10',
-    file: 'freya-probe.scad',
-    requirementId: 'FR-MIS-027',
-    label: 'Carousel 7-Tube Ring Clears Central Auger Sleeve',
-    expression: 'tube_circle_radius - tube_diameter/2 > 16 mm',
-    measuredText: `${(scad.tubeCircleRadiusMm - scad.tubeDiameterMm / 2).toFixed(1)} mm`,
-    limitText: '> 16.0 mm',
-    marginMm: tubeInnerClearMm,
-    passed: tubeInnerClearMm > 0,
-  });
-
-  // 11. Probe Rev C: 7-tube carousel fits inside lower CFRP barrel wall (FR-MIS-027 / FR-MIS-031)
-  const tubeOuterClearMm = (scad.probeLowerDiameterMm - 4) / 2 - (scad.tubeCircleRadiusMm + scad.tubeDiameterMm / 2);
-  assertions.push({
-    id: 'SCAD-11',
-    file: 'freya-probe.scad',
-    requirementId: 'FR-MIS-031',
-    label: 'Carousel 7-Tube Ring Fits Inside Probe CFRP Wall',
-    expression: 'tube_circle_radius + tube_diameter/2 < (lower_diameter - 4)/2',
-    measuredText: `${(scad.tubeCircleRadiusMm + scad.tubeDiameterMm / 2).toFixed(1)} mm`,
-    limitText: `< ${((scad.probeLowerDiameterMm - 4) / 2).toFixed(1)} mm`,
-    marginMm: tubeOuterClearMm,
-    passed: tubeOuterClearMm > 0,
-  });
-
-  // 12. Probe Rev C: Scraper clears sample tube rims (FR-MIS-029)
-  const scraperClearMm = scad.scraperZMm - (scad.tubeBottomMm + scad.tubeHeightMm);
-  assertions.push({
-    id: 'SCAD-12',
-    file: 'freya-probe.scad',
-    requirementId: 'FR-MIS-029',
-    label: 'Auger Scraper Clears Sample Tube Rims',
-    expression: 'scraper_z > tube_bottom + tube_height',
-    measuredText: `${scad.scraperZMm.toFixed(1)} mm`,
-    limitText: `> ${(scad.tubeBottomMm + scad.tubeHeightMm).toFixed(1)} mm`,
-    marginMm: scraperClearMm,
-    passed: scraperClearMm > 0,
-  });
-
-  // 13. Probe Rev C: 5-Chip Lab-on-Chip Assay Ring (w/ Digital Scintillator & 3D-CF SiPM Clamps, 9.2 mm stack)
-  const locRingRadiusMm = 33.5;
-  const locThicknessHalfMm = 9.2 / 2; // 4.6 mm (7.5 mm cartridge + 1.7 mm digital scintillator & 3D-printed CF-PEEK SiPM clamp)
-  const locWidthHalfMm = 12.0 / 2; // 6.0 mm
-  const locInnerR = locRingRadiusMm - locThicknessHalfMm; // 28.90 mm vs 16.0 mm stepper radius
-  const locOuterCornerR = Math.hypot(locRingRadiusMm + locThicknessHalfMm, locWidthHalfMm); // 38.57 mm
-  const upperInnerR = (scad.probeUpperDiameterMm - 5.0) / 2; // 47.5 mm (2.5 mm CFRP wall)
-  const locRadialClearMm = Math.min(locInnerR - 16.0, upperInnerR - locOuterCornerR);
-  assertions.push({
-    id: 'SCAD-13',
-    file: 'freya-probe.scad',
-    requirementId: 'FR-MIS-029',
-    label: '5-Chip LoC + Digital Scintillator & 3D-CF SiPM Clamps Radial Fit',
-    expression: 'R_loc - 4.6 > 16 mm && hypot(R_loc + 4.6, 6) < (upper_d - 5)/2',
-    measuredText: `R ${locInnerR.toFixed(1)}..${locOuterCornerR.toFixed(1)} mm (9.2 mm 3D-CF clamped)`,
-    limitText: `16.0..${upperInnerR.toFixed(1)} mm bay`,
-    marginMm: locRadialClearMm,
-    passed: locInnerR > 16.0 && locOuterCornerR < upperInnerR,
-  });
-
-  // 14. Probe Rev C: Lab-on-Chip 30 mm axial stack clears 3D-CF upper bulkhead & drogue floor (FR-MIS-029 / FR-BIO-001)
-  const locZBottomMm = scad.probeLowerLengthMm + 8; // z = 208 mm (above z=202 mm 3D-printed CF-PEEK cutout bulkhead + 4 mm manifold)
-  const locZTopMm = locZBottomMm + 30.0; // 30 mm chip length vertical -> z = 238 mm
-  const locAxialClearMm = drogueBayFloorZMm - locZTopMm;
-  assertions.push({
-    id: 'SCAD-14',
-    file: 'freya-probe.scad',
-    requirementId: 'FR-BIO-001',
-    label: 'Lab-on-Chip 30 mm Stack Clears Bulkhead & Drogue Floor',
-    expression: 'lower_length + 8 + 30 <= drogue_bay_floor_z && L=30 > 25 && W=12 > 10',
-    measuredText: `z ${locZBottomMm.toFixed(0)}..${locZTopMm.toFixed(0)} mm`,
-    limitText: `<= ${drogueBayFloorZMm.toFixed(0)} mm drogue floor`,
-    marginMm: locAxialClearMm,
-    passed: locAxialClearMm >= 0,
-  });
+  const probe = getMasterProbeGeometry(scad);
+  const rotorRadius = probe.pitchRadius + probe.vialOD / 2 + 1;
+  const inner = probe.pitchRadius - probe.vialOD / 2 - 16;
+  const wall = (probe.lowerOD - 4) / 2 - rotorRadius;
+  const scraper = scad.scraperZMm - probe.vialTop;
+  const lidToBoard = probe.avionicsZ - (probe.vialTop + probe.sealLift + 4.6);
+  const checks = [
+    ['SCAD-10','FR-MIS-027','Twelve-vial ring clears center sleeve','pitch_radius − vial_od/2 − sleeve_radius',inner],
+    ['SCAD-11','FR-MIS-031','Dry rotor clears lower clamshell','inner_shell_radius − dry_rotor_radius',wall],
+    ['SCAD-12','FR-MIS-029','Scraper clears the upper vial rim','scraper_z − vial_rim_z',scraper],
+    ['SCAD-13','FR-MIS-027','Twelve adjacent vial bodies do not overlap','2r × sin(15°) − vial_od',probe.adjacentGap],
+    ['SCAD-14','FR-MIS-029','Lifted lid and MEMS envelope clear avionics','avionics_z − lifted_MEMS_top_z',lidToBoard],
+  ] as const;
+  for (const [id, requirementId, label, expression, marginMm] of checks) {
+    assertions.push({id,file:'freya-probe.scad',requirementId,label,expression,
+      measuredText:`${marginMm.toFixed(2)} mm (nominal dry)`,limitText:'> 0 mm',marginMm,passed:marginMm>0});
+  }
 
   // 15. Low-CG Carrier Base Recessed Clearance to Heat Shield <= 35 mm (FR-CAP-HW-011)
   const carrierGapMarginMm = 35.0 - carrierHeatShieldGapMm;
@@ -462,14 +402,46 @@ export function evaluateScadGeometry(
   };
 }
 
+// Shared nozzle geometry keeps the integrated capsule and detached module aligned.
+function reentryRcsScad(): string {
+  return `
+// Ten cold-gas attitude-control nozzle envelopes. Count is the governing baseline.
+// Positions/orientations of the two additional nozzles are provisional; no
+// clearance, plume, valve allocation or three-axis performance is certified.
+rcs_nozzle_count = 10;
+module rcs_10jet_attitude_system(module_d, module_h) {
+  // Nozzles 1–6: three two-nozzle corner stations with opposite cant.
+  for (a = [0 : 120 : 240]) rotate([0, 0, a]) {
+    translate([module_d / 2 - 2, -10, module_h * 0.44]) cube([10, 20, 34]);
+    translate([module_d / 2 + 6, 0, module_h * 0.58])
+      rotate([0, 60, 0]) cylinder(d1 = 4, d2 = 11, h = 15, $fn = 48);
+    translate([module_d / 2 + 6, 0, module_h * 0.48])
+      rotate([0, 120, 0]) cylinder(d1 = 4, d2 = 11, h = 15, $fn = 48);
+  }
+  // Nozzles 7–8: existing mirrored tangential stations.
+  for (s = [-1, 1])
+    translate([0, s * (module_d / 2 + 2), module_h * 0.53]) {
+      translate([-8, -5, -8]) cube([16, 10, 16]);
+      rotate([0, -90, 0]) translate([0, 0, 6]) cylinder(d1 = 4, d2 = 11, h = 15, $fn = 48);
+    }
+  // Nozzles 9–10: provisional mirrored upper shoulders, axes parallel to +Z.
+  for (s = [-1, 1])
+    translate([0, s * (module_d / 2 + 2), module_h * 0.78]) {
+      translate([-7, -6, -7]) cube([14, 12, 9]);
+      cylinder(d1 = 4, d2 = 11, h = 15, $fn = 48);
+    }
+}
+`;
+}
+
 export type ScadExportTarget =
   | 'capsule'
   | 'probe'
   | 'reentry_module'
+  | 'reentry_rcs'
   | 'carrier_release'
   | 'mortar_cutaway'
   | 'probe_mech'
-  | 'loc_chip'
   | 'reentry2d';
 
 export function generateLiveScadSource(
@@ -479,9 +451,6 @@ export function generateLiveScadSource(
   sim?: import('../types/freya').FlightSimulationResult
 ): string {
   const { configKey, mission: m, flight: f, entryDesign: ed, soil, scad } = state;
-  if (target === 'loc_chip') {
-    return getAppendixALocScadSource(scad.locViewMode ?? 'exploded');
-  }
   const effTankL = sim?.gas.effectiveTankLitres ?? f.tankLitres;
   const n2TotalG = (sim?.massBudget.n2TotalRequiredKg ?? 0.022) * 1000;
   const n2RawG = (sim?.massBudget.n2NeededManeuverKg ?? 0.017) * 1000;
@@ -679,6 +648,13 @@ difference() {
 `;
   }
 
+  if (target === 'reentry_rcs') {
+    return `// FREYA · Ten-nozzle reentry-module geometry detail · Config ${configKey}
+${reentryRcsScad()}
+rcs_10jet_attitude_system(${scad.reentryModuleDiameterMm}, ${scad.reentryModuleHeightMm});
+`;
+  }
+
   if (target === 'reentry_module') {
     const latchBcd = scad.reentryModuleDiameterMm.toFixed(1);
     return `// ============================================================================
@@ -821,26 +797,12 @@ module dual_copv_saddles_and_manifold() {
   }
 }
 
-module rcs_8jet_attitude_system() {
-  // 8x Cold-Gas N2 Thrusters integrated with corner gusset struts:
-  // - 6x canted pitch/yaw jets @ 120 deg triangle vertices (3x +30 deg UP, 3x -30 deg DOWN)
-  // - 2x opposing tangential roll jets (1 CW @ 90 deg, 1 CCW @ 270 deg)
-  for (a = [0 : 120 : 240]) rotate([0, 0, a]) {
-    translate([mod_d / 2 - 2, -10, mod_h * 0.44]) cube([10, 20, 34]); // Dual-nozzle Al gusset bracket
-    strut_between([mod_d / 2, 0, mod_h * 0.34], [mod_d / 2 + 6, 0, mod_h * 0.46], 5);
-    strut_between([mod_d / 2, 0, mod_h * 0.68], [mod_d / 2 + 6, 0, mod_h * 0.58], 5);
-    translate([mod_d / 2 + 6, 0, mod_h * 0.58])
-      rotate([0, 60, 0]) cylinder(d1 = 4, d2 = 11, h = 15);  // +30 deg UP
-    translate([mod_d / 2 + 6, 0, mod_h * 0.48])
-      rotate([0, 120, 0]) cylinder(d1 = 4, d2 = 11, h = 15); // -30 deg DOWN
-  }
-  // Roll Jet #7 (CW @ 90 deg) & Roll Jet #8 (CCW @ 270 deg)
-  for (s = [-1, 1])
-    translate([0, s * (mod_d / 2 + 2), mod_h * 0.53]) {
-      translate([-8, -5, -8]) cube([16, 10, 16]);
-      rotate([0, -90, 0]) translate([0, 0, 6]) cylinder(d1 = 4, d2 = 11, h = 15);
-    }
+// Existing gusset supports remain on the detached module.
+for (a = [0 : 120 : 240]) rotate([0, 0, a]) {
+  strut_between([mod_d / 2, 0, mod_h * 0.34], [mod_d / 2 + 6, 0, mod_h * 0.46], 5);
+  strut_between([mod_d / 2, 0, mod_h * 0.68], [mod_d / 2 + 6, 0, mod_h * 0.58], 5);
 }
+${reentryRcsScad()}
 
 color("#64748B") rem_3pt_male_release_mechanisms();
 color("#94A3B8") triangular_3square_space_frame();
@@ -848,7 +810,7 @@ structural_support_struts_and_camera();
 bare_pwb_cots_avionics_deck();
 color("#DC2626") thrust_spider_and_motor();
 dual_copv_saddles_and_manifold();
-color("#38BDF8") rcs_8jet_attitude_system();
+color("#38BDF8") rcs_10jet_attitude_system(mod_d, mod_h);
 `;
   }
 
@@ -987,113 +949,12 @@ simplified_cf_release_with_trigger_actuator();
 `;
   }
 
-  if (target === 'probe_mech') {
-    const hubEngage =
-      Math.min(scad.driveHubZMm + scad.driveHubHeightMm, scad.augerLengthMm - scad.augerStrokeMm) -
-      scad.driveHubZMm;
-    return `// ============================================================================
-// FREYA PROBE REV C — INTEGRAL MECHANISMS & FASTENER DETAIL (LIVE SYNCED)
-// File: freya-probe-mechanisms-detail.scad | Constant Mass: ${m.probeKg.toFixed(3)} kg
-// Mechanisms: Open Steel Intake (No Base Scraper) + 3x Integral Machined Harpoon Fins (R=50 mm) + Upper Scraper + 7-Tube Carousel + Spline Drive
-// Verified Margins: SCAD-08 Spline=${hubEngage.toFixed(1)} mm (>=8) | SCAD-12 Scraper=+${(scad.scraperZMm - (scad.tubeBottomMm + scad.tubeHeightMm)).toFixed(1)} mm
-// ============================================================================
-$fn = 96;
-lower_d = ${scad.probeLowerDiameterMm};
-upper_d = ${scad.probeUpperDiameterMm};
-harpoon_fin_r = upper_d / 2; // 50.0 mm radius from centerline = top hat outer radius
-auger_d = ${scad.augerDiameterMm};
-auger_stroke = ${scad.augerStrokeMm};
-hub_z = ${scad.driveHubZMm};
-hub_h = ${scad.driveHubHeightMm};
-tube_r = ${scad.tubeCircleRadiusMm};
-tube_d = ${scad.tubeDiameterMm};
-tube_z0 = ${scad.tubeBottomMm};
-tube_h = ${scad.tubeHeightMm};
-scraper_z = ${scad.scraperZMm};
-cover_z = scraper_z + 5; // Carousel gas-sealing cover sits ABOVE scraper blade (scraper is strictly between carousel & cover)
-
-module detail_a_steel_harpoon_head_and_intake() {
-  // Monolithic Hardened Steel Penetrating Head (M58x1.5 shoulder) — UNOBSTRUCTED OPEN INTAKE BORE (NO base scraper!)
-  // Includes 3x 120 deg integral swept-back harpoon-like fins machined as part of the steel head,
-  // extending radially out to R = 50.0 mm (matching upper top-hat radius) for passive post-penetration stability.
-  difference() {
-    union() {
-      cylinder(d1 = 21, d2 = lower_d, h = 42);
-      for (a = [0 : 120 : 240]) rotate([0, 0, a])
-        rotate([90, 0, 0]) linear_extrude(height = 2.8, center = true)
-          polygon([[13.5, 10], [harpoon_fin_r, 48], [41.5, 42], [lower_d / 2 - 1, 42], [lower_d / 2 - 1, 36]]);
-    }
-    translate([0, 0, -1]) cylinder(d = auger_d + 3.0, h = 44); // Open dust/sand/microbe intake bore
-  }
-}
-
-module detail_b_carousel_scraper_and_cover() {
-  // Thin-section angular contact bearing around R=16 mm central sleeve (enables 51.4 deg carousel indexing to next tube)
-  translate([0, 0, tube_z0 - 10]) difference() {
-    cylinder(r = 20, h = 6);
-    translate([0, 0, -1]) cylinder(r = 16, h = 8);
-  }
-  // Rotating 7-tube through-bore carrier + piezo ultrasonic mass transducers (rotates 51.4 deg after each fill)
-  for (i = [0 : 6]) rotate([0, 0, i * 360 / 7]) {
-    translate([tube_r, 0, tube_z0]) cylinder(d = tube_d, h = tube_h);
-    translate([tube_r, 0, tube_z0 - 6]) cylinder(d = 8, h = 2.5); // Ultrasonic piezo disc
-  }
-  // UPPER SCRAPER BLADE strictly BETWEEN top of 7-tube carousel (z=tube_z0+tube_h) and sealing cover (z=cover_z):
-  // Scrapes sand, dirt & microbial regolith lifted by auger flutes down into the open active sample tube
-  translate([0, 0, scraper_z]) difference() {
-    cylinder(d = lower_d - 6, h = 2.5);
-    translate([0, 0, -1]) cylinder(d = auger_d + 1.5, h = 5);
-    translate([tube_r, 0, -1]) cylinder(d = tube_d + 1.5, h = 5); // Active fill drop chute into tube 0
-  }
-  // CAROUSEL SEALING COVER above scraper (z=cover_z) w/ silicone sealing caps & small flexible gas tubes to Lab-on-Chip
-  translate([0, 0, cover_z]) difference() {
-    cylinder(d = lower_d - 5, h = 4.0);
-    translate([0, 0, -1]) cylinder(d = auger_d + 2.5, h = 6);
-  }
-  for (i = [1 : 6]) rotate([0, 0, i * 360 / 7]) {
-    // Gas-collection sealing cap + small flexible gas transfer tube stub routing to Lab-on-Chip barbed input fitting
-    translate([tube_r, 0, cover_z - 1.5]) cylinder(d = tube_d - 1.2, h = 2.5);
-    translate([tube_r, 0, cover_z + 4.0]) cylinder(d = 2.0, h = 26); // Flexible gas tube -> LoC inlet barb
-  }
-}
-
-module detail_c_spline_drive_and_cf_bulkhead() {
-  // 3D-Printed CF-PEEK skeletonized upper avionics bulkhead w/ triangular cutouts (z = 202 mm, ZERO metal)
-  translate([0, 0, 202]) difference() {
-    cylinder(d = upper_d - 6, h = 4);
-    for (a = [0 : 60 : 300]) rotate([0, 0, a])
-      translate([30, 0, -1]) cylinder(d = 12, h = 6, $fn = 3); // Weight-saving cutouts
-  }
-  // 4x 3D-printed CF-PEEK hex standoff rails up to drogue bay floor (z = 278 mm, no metal rods)
-  for (a = [45 : 90 : 315]) rotate([0, 0, a])
-    translate([34, 0, 206]) cylinder(d = 4.0, h = 72, $fn = 6);
-  // 3D-printed CF-PEEK sliding involute spline hub (z = hub_z..hub_z+hub_h) + hollow-shaft stepper
-  translate([0, 0, hub_z]) cylinder(d = 26, h = hub_h);
-  translate([0, 0, hub_z + hub_h + 2]) cylinder(d = 32, h = 22);
-  // 8-Cell 3D-CF Cutout Battery Carriage (2x4 cylindrical Li-SOCl2 cells) tucked into upper bay sector
-  for (cx = [-1, 1]) for (cy = [0 : 3])
-    translate([22 + cx * 5.2, -16 + cy * 10.5, 212]) cylinder(d = 9.5, h = 44);
-  // CF-PEEK Z-stage guide rail (50 mm stroke, clears drogue floor at z = 278 mm)
-  translate([-22, 0, 206]) cylinder(d = 5, h = 68);
-  // 3D-printed CF-PEEK cutout drogue chute storage bay floor (z = 278 mm) & stowed 0.85 m drogue pack
-  translate([0, 0, 278]) difference() {
-    cylinder(d = upper_d - 5, h = 3);
-    for (a = [0 : 45 : 315]) rotate([0, 0, a])
-      translate([28, 0, -1]) cylinder(d = 10, h = 5, $fn = 3);
-  }
-  color("#EA580C") translate([0, 0, 281]) cylinder(d = upper_d - 18, h = 15);
-}
-
-color("#94A3B8") detail_a_steel_harpoon_head_and_intake();
-color("#5C9F89") detail_b_carousel_scraper_and_cover();
-color("#334155") detail_c_spline_drive_and_cf_bulkhead();
-`;
-  }
+  if (target === 'probe_mech') return masterProbeScad(scad, true);
 
   if (target === 'reentry2d') {
     return `// ============================================================================
 // FREYA MARS ORBITAL REENTRY & MULTI-PROBE DELIVERY — 2D ENGINEERING DRAWING
-// File: freya-orbital-reentry-2d.scad (Live Synchronized to Physics Engine)
+// File: reentry2d.scad (frozen baseline model inputs for this export)
 // Configuration: Config ${configKey} (${m.name}) | Wet Mass: ${m.wetKg.toFixed(3)} kg Constant
 // Probe Manifest: ${m.count} x ${m.probeKg.toFixed(3)} kg Constant | Reserve: +${reserveMassKg.toFixed(3)} kg (+20% MGA)
 // Projection: 2D Schematic Blueprint (X = Downrange / Phase, Y = Altitude / Radial)
@@ -1113,7 +974,7 @@ color("#334155") detail_c_spline_drive_and_cf_bulkhead();
 //
 // ---------------- GATE-BY-GATE FORMULAS & LIVE SUBSTITUTIONS ----------------
 //
-// [GATE 01] HOST SEPARATION & 8-JET COLD-GAS RCS (6x @ 120 deg: 3x +30 deg UP, 3x -30 deg DOWN + 1 CW + 1 CCW Roll @ ${f.jetN} N, Isp=${f.jetIsp} s)
+// [GATE 01] HOST SEPARATION & COLD-GAS RCS (confirmed ten jets; additional-pair placement and control allocation provisional)
 //   Formula : m_sep = m_wet * dv_sep / (Isp * g_0)
 //   Live    : dv_sep = ${f.separationDv} m/s, clearance = ${f.separationClearanceM} m
 //
@@ -1136,12 +997,12 @@ color("#334155") detail_c_spline_drive_and_cf_bulkhead();
 //   Live    : D = ${derived.diameterMm.toFixed(0)} mm (70 deg cone), t_TPS = ${derived.tpsAxialThicknessMm.toFixed(1)} mm SLA-561V
 //             Peak q_tot = ${(peakQWm2 / 1e4).toFixed(2)} W/cm^2 | Peak Load = ${peakDecelG.toFixed(2)} g_0
 //             Bondline T_bulk = ${bulkTempC.toFixed(1)} C (<= ${ed.bulkLimitC} C) | Residual = ${remTpsMm.toFixed(1)} mm (Recession ${recMm.toFixed(1)} mm)
-//             Static CG = ${ed.cgD.toFixed(3)}D (Max ${sim?.cgStability.maxCgD.toFixed(3) ?? '0.190'}D -> PASS)
+//             Static CG = ${ed.cgD.toFixed(3)}D (Max ${sim?.cgStability.maxCgD.toFixed(3) ?? '0.190'}D modeled limit)
 //
 // [GATE 05] SUPERSONIC DGB PARACHUTE EXTRACTION (h_ext = ${(f.extractionAltM / 1000).toFixed(1)} km)
 //   Formula : q = 0.5 * rho(h) * v_air^2 ;  M = v_air / sqrt(gamma_CO2 * R_CO2 * T(h))
 //   Live    : M_ext = ${extMach.toFixed(2)} (<= 2.2) | q_ext = ${extQPa.toFixed(0)} Pa (Pathfinder/MSL DGB box)
-//             Carrier Canopy = ${(m.pcmChuteM * 1000).toFixed(0)} mm DGB | Aft Clearance = SCAD-05 PASS
+//             Carrier Canopy = ${(m.pcmChuteM * 1000).toFixed(0)} mm DGB | Aft clearance uses baseline envelope only
 //
 // [GATE 06] SEQUENTIAL PROBE RELEASE (h_rel = ${(f.releaseAltM / 1000).toFixed(1)} km, ${f.releaseCadenceSec} s cadence)
 //   Formula : v_term = sqrt((2 * m_probe * g_Mars) / (rho_0 * C_D * A_drogue))
@@ -1150,12 +1011,12 @@ color("#334155") detail_c_spline_drive_and_cf_bulkhead();
 // [GATE 07] SUBSURFACE PENETRATION & HARPOON/AUGER SAMPLING (Duricrust R = ${soil.soilResistanceMPa} MPa)
 //   Formula : z_P = (m / 2B) * ln(1 + B * v_n^2 / A_b),  A_b = R*A, B = 0.5*rho_s*C_d*A
 //   Formula : a_peak = (A_b + B * v_n^2) / (m * g_0)
-//   Live    : Lower Barrel = ${scad.probeLowerDiameterMm} mm | Depth = ${duricrustCm.toFixed(2)} cm (2-20 cm box)
-//             Peak Shock = ${impactShockG.toFixed(0)} g_0 (<< 5,000 g_0) | 3x Machined Steel Harpoon Fins (R=50 mm) submerged
+//   Live    : Lower Barrel = ${scad.probeLowerDiameterMm} mm | Depth = ${duricrustCm.toFixed(2)} cm (nose only; sample recovery at ≥5 cm requires verification)
+//             Modeled Peak Shock = ${impactShockG.toFixed(0)} g_0 | Three fixed swept fins per current probe CAD
 //
-// [GATE 08] 400 MHz ELECTRA UHF PROXIMITY RELAY (Range ${m.rangeKm} km)
+// [GATE 08] CANDIDATE 400 MHz UHF PROXIMITY RELAY (Range ${m.rangeKm} km)
 //   Formula : P_rx = EIRP + G_rx - [32.44 + 20*log10(f_MHz) + 20*log10(d_km)] - L
-//   Live    : Margin = +${linkMarginDb.toFixed(1)} dB | Rate = ${dataRateKbps} kbps | 72 h Energy Closed
+//   Live    : Margin = +${linkMarginDb.toFixed(1)} dB | Rate = ${dataRateKbps} kbps | One-sol assay endurance and relay allocation open
 // ============================================================================
 
 sheet_w = 420;
@@ -1196,7 +1057,7 @@ module drawing_border_and_titleblock() {
   translate([sheet_w - 144, 36]) text("FREYA ORBITAL REENTRY 2D SCHEMATIC", size = 4.2, font = "Liberation Mono:style=Bold");
   translate([sheet_w - 144, 28]) text("CONFIG ${configKey} | WET ${m.wetKg.toFixed(1)} KG | ${m.count}x ${m.probeKg.toFixed(1)} KG PROBES", size = 3.2, font = "Liberation Mono");
   translate([sheet_w - 144, 20]) text("N2: ${n2TotalG.toFixed(1)}g (+20%) | TPS: ${derived.tpsAxialThicknessMm.toFixed(0)}mm | MISS: ${missKm.toFixed(1)}km", size = 3.0, font = "Liberation Mono");
-  translate([sheet_w - 144, 12]) text("DWG: FREYA-EDL-2D-R10 | SRS SYNC: PASS", size = 3.0, font = "Liberation Mono");
+  translate([sheet_w - 144, 12]) text("FREYA-EDL-2D | MODEL ONLY", size = 3.0, font = "Liberation Mono");
 }
 
 module mars_limb_and_strata() {
@@ -1245,15 +1106,16 @@ module reentry_trajectory_and_gates() {
 }
 
 module annotations_and_formulas() {
-  translate([22, 246]) text("01 HOST SEP & 8-JET RCS (6x+/-30@120 + CW/CCW): N2=${n2TotalG.toFixed(1)}g", size = 3.5, font = "Liberation Mono");
+  translate([22, 246]) text("01 HOST SEPARATION / COLD-GAS ATTITUDE CONTROL", size = 3.5, font = "Liberation Mono");
   translate([22, 236]) text("02 DE-ORBIT BURN (${m.orbitKm}->${m.periapsisKm}km): dv=${delivDv.toFixed(1)}m/s, m_p=${propUsedKg.toFixed(3)}kg", size = 3.6, font = "Liberation Mono");
   translate([168, 178]) text("03 HYPERSONIC ENTRY (70 deg): q=${(peakQWm2 / 1e4).toFixed(1)} W/cm2, ${peakDecelG.toFixed(1)}g0", size = 3.5, font = "Liberation Mono");
   translate([168, 169]) text("   SLA-561V ${derived.tpsAxialThicknessMm.toFixed(0)}mm -> T_b=${bulkTempC.toFixed(1)}C, Rem=${remTpsMm.toFixed(1)}mm", size = 3.3, font = "Liberation Mono");
   translate([218, 108]) text("04 DGB EXTRACT ${(f.extractionAltM / 1000).toFixed(1)}km: M=${extMach.toFixed(2)}, q=${extQPa.toFixed(0)}Pa", size = 3.5, font = "Liberation Mono");
   translate([220, 68])  text("05 ${m.count}x PROBES (${m.probeChuteM.toFixed(2)}m drogue): z=${duricrustCm.toFixed(1)}cm, ${impactShockG.toFixed(0)}g0", size = 3.4, font = "Liberation Mono");
-  translate([285, 250]) text("06 400MHz UHF RELAY: +${linkMarginDb.toFixed(1)}dB (${dataRateKbps}kbps)", size = 3.5, font = "Liberation Mono");
+  translate([285, 250]) text("06 CANDIDATE UHF: +${linkMarginDb.toFixed(1)}dB (${dataRateKbps}kbps)", size = 3.5, font = "Liberation Mono");
 }
 
+// Current pressure assay after penetration is a separate governed science operation.
 // Render Clean 2D Orbital Reentry Trajectory Blueprint (no redundant subassembly insets)
 color("#1E293B") drawing_border_and_titleblock();
 color("#B9633B") mars_limb_and_strata();
@@ -1262,222 +1124,7 @@ color("#0F172A") annotations_and_formulas();
 `;
   }
 
-  if (target === 'probe') {
-    return `// ============================================================================
-// FREYA SCIENCE PROBE — REV C DETAILED PARAMETRIC OPENSCAD (LIVE SYNCED)
-// Generated from FREYA Mission Engineering Lab | Config ${configKey}
-// Constant Requirement Mass: ${m.probeKg.toFixed(3)} kg (CBE 1.660 kg + 20% MGA = 1.992 kg + 8 g trim)
-// Penetration Coupling: Lower Barrel Ø${scad.probeLowerDiameterMm} mm -> Duricrust ${duricrustCm.toFixed(2)} cm @ ${impactShockG.toFixed(0)} g0
-// Units: mm | Z = 0 at lowest fixed metal nose face; +Z toward drogue chute.
-// ============================================================================
-// FORMULAS COUPLED TO THIS MODEL:
-//   Cross-Section : A_probe = pi * (lower_diameter/2)^2 = ${(Math.PI * (scad.probeLowerDiameterMm / 2) ** 2 / 100).toFixed(2)} cm^2
-//   Poncelet Depth: z_P = (m / 2B) * ln(1 + B * v_n^2 / A_b) = ${duricrustCm.toFixed(2)} cm (Duricrust R=${soil.soilResistanceMPa} MPa)
-//   Harpoon Burial: z_fins = 10..48 mm < ${(duricrustCm * 10).toFixed(1)} mm (3x integral steel harpoon fins R=50 mm submerged)
-//   Spline Margin : min(hub_z + hub_h, auger_len - stroke) - hub_z = ${(Math.min(scad.driveHubZMm + scad.driveHubHeightMm, scad.augerLengthMm - scad.augerStrokeMm) - scad.driveHubZMm).toFixed(1)} mm (>= 8 mm)
-// ============================================================================
-
-view = "section"; // [assembled, section, kinematics, harpoons, carousel, exploded]
-state = "${scad.probeKinematicState}"; // [stowed, anchored, full_depth, transfer, sealed]
-index_position = ${scad.carouselIndex}; // [0:6] (7-tube through-bore carousel)
-section_cut = (view == "section");
-
-// --- Active Simulation-Linked Probe Dimensions ---
-upper_diameter = ${scad.probeUpperDiameterMm};
-lower_diameter = ${scad.probeLowerDiameterMm}; // Coupled to soil.bodyDiameterM
-lower_length = ${scad.probeLowerLengthMm};     // Coupled to soil.probeLengthM
-upper_length = ${scad.probeUpperLengthMm};
-nose_length = ${scad.probeNoseLengthMm};
-wall_lower = 2.0;                              // 3D-printed continuous CFRP wall
-wall_upper = 2.5;
-probe_target_mass_kg = ${m.probeKg.toFixed(3)};
-
-// --- Auger, Sliding Spline Hub, Machined Steel Harpoon Fins & 7-Tube Carousel (FR-MIS-025..031) ---
-auger_diameter = ${scad.augerDiameterMm};
-auger_stroke = ${scad.augerStrokeMm};
-auger_length = ${scad.augerLengthMm};
-drive_hub_z = ${scad.driveHubZMm};
-drive_hub_height = ${scad.driveHubHeightMm};
-harpoon_fin_r = upper_diameter / 2; // 50.0 mm radius from centerline (matches top-hat OD 100 mm)
-harpoon_fin_t = 2.8;
-harpoon_tip_z = 48.0;
-tube_diameter = ${scad.tubeDiameterMm};
-tube_circle_radius = ${scad.tubeCircleRadiusMm};
-tube_bottom = ${scad.tubeBottomMm};
-tube_height = ${scad.tubeHeightMm};
-scraper_z = ${scad.scraperZMm};
-// --- 5-Chip Lab-on-Chip Assay Ring w/ Per-Module Digital Scintillator Counter & 3D-CF Cutout SiPM Clamps (Zero Metal) ---
-// 30 x 12 x 9.2 mm clamped stack, 6.05 g each = 30.25 g total (eliminates bulky standalone SiPM block)
-loc_chip_count = 5;
-loc_chip_L = 30.0;
-loc_chip_W = 12.0;
-loc_chip_H = 9.2;
-loc_ring_radius = 33.5;
-loc_z_bottom = lower_length + 8; // z = 208 mm above 3D-printed CF-PEEK cutout bulkhead & manifold
-$fn = 96;
-
-// --- Live Verified Geometric Assertions (SCAD-08 through SCAD-14) ---
-drogue_bay_floor_z = lower_length + upper_length - 22; // 278 mm drogue chute bulkhead floor
-assert(min(drive_hub_z + drive_hub_height, auger_length - auger_stroke) - drive_hub_z >= 8,
-       "SCAD-08 / FR-MIS-025: Minimum 8 mm sliding-hub spline engagement at full depth.");
-assert(auger_length + 20 <= drogue_bay_floor_z,
-       "SCAD-09 / FR-MIS-025: Retracted auger tail (+20 mm transfer lift) must clear drogue chute bay floor.");
-assert(tube_circle_radius - tube_diameter / 2 > 16,
-       "SCAD-10 / FR-MIS-027: 7-tube carousel must clear central auger sleeve.");
-assert(tube_circle_radius + tube_diameter / 2 < (lower_diameter - 2 * wall_lower) / 2,
-       "SCAD-11 / FR-MIS-031: Carousel must clear inner CFRP body wall.");
-assert(scraper_z > tube_bottom + tube_height,
-       "SCAD-12 / FR-MIS-029: Scraper station must clear top of sample tubes.");
-assert(loc_ring_radius - loc_chip_H / 2 > 16 && norm([loc_ring_radius + loc_chip_H / 2, loc_chip_W / 2]) < (upper_diameter - 2 * wall_upper) / 2,
-       "SCAD-13 / FR-MIS-029: 5-chip Lab-on-Chip ring must clear central stepper and upper CFRP wall.");
-assert(loc_z_bottom + loc_chip_L <= drogue_bay_floor_z && loc_chip_L > 25 && loc_chip_W > 10,
-       "SCAD-14 / FR-BIO-001: 30 mm Lab-on-Chip axial stack must clear drogue bay floor.");
-
-auger_z0 = (state == "full_depth") ? -auger_stroke : (state == "transfer") ? 20 : 0;
-
-module penetrating_head_steel() {
-  // Monolithic Hardened Steel Penetrating Head w/ 3x 120-deg integral machined harpoon-like stabilizing fins
-  // Fins sweep outward to R = 50 mm from probe centerline (exact outer radius of the Ø100 mm upper top-hat bay)
-  // Open unobstructed central intake bore (NO base scraper/wiper so auger freely collects dust, sand & microbes)
-  difference() {
-    union() {
-      cylinder(d1 = 21, d2 = lower_diameter, h = nose_length);
-      translate([0, 0, nose_length]) cylinder(d = lower_diameter - 2 * wall_lower - 0.4, h = 8); // threaded shoulder
-      for (a = [0 : 120 : 240]) rotate([0, 0, a])
-        rotate([90, 0, 0]) linear_extrude(height = harpoon_fin_t, center = true)
-          polygon([[13.5, 10], [harpoon_fin_r, harpoon_tip_z], [41.5, nose_length], [lower_diameter / 2 - 1, nose_length], [lower_diameter / 2 - 1, nose_length - 6]]);
-    }
-    translate([0, 0, -1]) cylinder(d = auger_diameter + 3, h = nose_length + 12);
-  }
-}
-
-module cfrp_stepped_body() {
-  difference() {
-    union() {
-      translate([0, 0, nose_length]) cylinder(d = lower_diameter, h = lower_length - nose_length);
-      translate([0, 0, lower_length - 6]) cylinder(d1 = lower_diameter, d2 = upper_diameter, h = 10); // chamfer step
-      translate([0, 0, lower_length + 4]) cylinder(d = upper_diameter, h = upper_length - 4);
-    }
-    translate([0, 0, nose_length + 1]) cylinder(d = lower_diameter - 2 * wall_lower, h = lower_length - nose_length);
-    translate([0, 0, lower_length]) cylinder(d = upper_diameter - 2 * wall_upper, h = upper_length - 5);
-  }
-}
-
-module helical_auger_and_hub() {
-  // Auger shaft + flight rings
-  translate([0, 0, auger_z0]) {
-    cylinder(d = auger_diameter * 0.55, h = auger_length);
-    for (zf = [8 : 10 : 140])
-      translate([0, 0, zf]) cylinder(d1 = auger_diameter, d2 = auger_diameter * 0.65, h = 3.5);
-  }
-  // Sliding splined drive hub & planetary stepper
-  translate([0, 0, drive_hub_z]) difference() {
-    cylinder(d = 26, h = drive_hub_height);
-    translate([0, 0, -1]) cylinder(d = auger_diameter + 0.5, h = drive_hub_height + 2);
-  }
-  translate([0, 0, drive_hub_z + drive_hub_height + 2]) cylinder(d = 32, h = 24); // Stepper + gearbox
-}
-
-module seven_tube_carousel() {
-  // Central auger guide sleeve (R = 16 mm)
-  translate([0, 0, nose_length + 12]) difference() {
-    cylinder(r = 15.5, h = lower_length - nose_length - 18);
-    translate([0, 0, -1]) cylinder(d = auger_diameter + 2.5, h = lower_length);
-  }
-  // Rotating 7-tube through-bore carrier + ultrasonic mass transducers
-  rotate([0, 0, index_position * 360 / 7]) {
-    translate([0, 0, tube_bottom - 4]) difference() {
-      cylinder(r = tube_circle_radius + tube_diameter / 2 + 1.5, h = 4);
-      translate([0, 0, -1]) cylinder(r = 16.2, h = 6);
-    }
-    for (i = [0 : 6]) rotate([0, 0, i * 360 / 7]) {
-      translate([tube_circle_radius, 0, tube_bottom]) difference() {
-        cylinder(d = tube_diameter, h = tube_height);
-        translate([0, 0, 1]) cylinder(d = tube_diameter - 1.6, h = tube_height);
-      }
-      // Ultrasonic mass transducer disc under each vial
-      translate([tube_circle_radius, 0, tube_bottom - 6.5]) cylinder(d = 8, h = 2.5);
-    }
-  }
-  // Fixed upper scraper blade strictly BETWEEN 7-tube carousel top (tube_bottom+tube_height) and Carousel Sealing Cover (scraper_z+5):
-  // Scrapes sand/dirt/microbes off rotating auger flutes down into the open active sample tube before carousel indexes 51.4 deg
-  translate([0, 0, scraper_z]) difference() {
-    cylinder(d = lower_diameter - 6, h = 2.5);
-    translate([0, 0, -1]) cylinder(d = auger_diameter + 1.5, h = 5);
-    translate([tube_circle_radius, 0, -1]) cylinder(d = tube_diameter + 1.5, h = 5); // Active tube drop port
-  }
-  // Carousel Gas-Sealing Cover ABOVE scraper (z = scraper_z + 5) w/ sealing caps & flexible gas tubes to 5x LoC barbed inlets
-  translate([0, 0, scraper_z + 5]) difference() {
-    cylinder(d = lower_diameter - 5, h = 4.0);
-    translate([0, 0, -1]) cylinder(d = auger_diameter + 2.5, h = 6);
-  }
-  for (i = [1 : 6]) rotate([0, 0, i * 360 / 7])
-    translate([tube_circle_radius, 0, scraper_z + 9]) cylinder(d = 2.0, h = 26); // Flexible gas-collection tube -> LoC
-}
-
-module loc_assay_ring() {
-  // 5 vertically-mounted 30 x 12 x 9.2 mm LoC modules around central drive stepper (FR-MIS-029 / FR-BIO-001)
-  // Each module integrates microfluidic gas channels, barbed gas input fitting (from sealed sample tube top), Digital Scintillator & 3D-CF clamp
-  for (i = [0 : loc_chip_count - 1]) {
-    ang = i * 52 - 104; // Leaves open sector for 8-cell Li-SOCl2 battery in 3D-CF cutout carriage & HV-bias PWB
-    rotate([0, 0, ang]) translate([loc_ring_radius - loc_chip_H / 2, -loc_chip_W / 2, loc_z_bottom]) {
-      color("#2E8B57") cube([1.2, loc_chip_W, loc_chip_L]); // Bare FR-4 PCB + LEDs + 24-bit digital counter ASIC
-      color("#CBD5E1") translate([2.6, 0, 0]) cube([2.0, loc_chip_W, loc_chip_L]); // Fluidic base w/ gas channels
-      color([0.5, 0.8, 1, 0.5]) translate([4.6, 0, 0]) cube([1.0, loc_chip_W, loc_chip_L]); // Optical lid
-      color("#A855F7") translate([5.6, (loc_chip_W - 4.5) / 2, 12.75]) cube([1.5, 4.5, 4.5]); // Scintillator crystal
-      color("#1E293B") translate([7.1, (loc_chip_W - 3.2) / 2, 13.4]) cube([0.9, 3.2, 3.2]); // 3x3 mm SiPM SMD die
-      color("#334155") translate([8.0, 0, 12.0]) cube([1.2, loc_chip_W, 6.0]); // 3D-printed CF-PEEK cutout SiPM clamp bridge
-      color("#F97316") translate([5.6, loc_chip_W / 2, 4]) rotate([0, 90, 0]) cylinder(h = 3.2, r1 = 1.25, r2 = 0.85); // Barbed gas input fitting
-    }
-  }
-}
-
-module upper_avionics_and_sipm_bay() {
-  // 3D-Printed CF-PEEK Cutout Upper Bulkhead + Isolation Manifold Ring (z = 202..206 mm, ZERO metal)
-  color("#334155") translate([0, 0, lower_length + 2]) difference() {
-    cylinder(d = upper_diameter - 6, h = 4);
-    translate([0, 0, -1]) cylinder(d = 32, h = 6);
-    for (a = [0 : 60 : 300]) rotate([0, 0, a])
-      translate([30, 0, -1]) cylinder(d = 12, h = 6, $fn = 3); // Weight-saving triangular cutouts
-  }
-  // Compact Shared HV-Bias (30 V) & Digital Scintillator SPI Bus Bare PWB on 3D-CF rail (22 g)
-  color("#15803D") translate([-34, 16, lower_length + 12]) cube([18, 22, 1.6]);
-  // 8-Cell Li-SOCl2 Primary Battery Pack in 3D-printed CF-PEEK cutout carriage (2x4 cells, 20+ Wh, FR-PRB-HW-003)
-  for (bx = [0 : 1]) for (by = [0 : 3])
-    translate([16 + bx * 9.5, 10 + by * 9.5, lower_length + 10]) cylinder(d = 8.8, h = 48);
-  // Rad-Tolerant MCU + 400 MHz UHF Transceiver Bare PWB on 3D-CF standoffs
-  color("#15803D") translate([-22, -28, lower_length + 46]) cube([44, 16, 1.6]);
-  // 3D-Printed CF-PEEK Cutout Drogue Bay Bulkhead Floor (z = 278 mm) + Stowed 0.85 m Drogue Pack
-  color("#334155") translate([0, 0, drogue_bay_floor_z]) cylinder(d = upper_diameter - 5, h = 3);
-  color("#EA580C") translate([0, 0, drogue_bay_floor_z + 3]) cylinder(d = upper_diameter - 18, h = 15);
-  // 2x Coiled-to-Straight Rabbit-Ear V-Dipole UHF Antenna in 3D-CF bosses
-  color("#E879F9") for (s = [-1, 1]) {
-    translate([s * 18, 0, lower_length + upper_length]) {
-      cylinder(d = 7, h = 6); // 3D-printed CF-PEEK / PTFE antenna boss
-      translate([0, 0, 6]) rotate([0, s * 38, 0]) cylinder(d = 1.4, h = 187);
-    }
-  }
-}
-
-module probe_assembly() {
-  color("#8A9BA7") penetrating_head_steel();
-  color("#425E71") cfrp_stepped_body();
-  color("#CBD5E1") helical_auger_and_hub();
-  color("#5C9F89") seven_tube_carousel();
-  loc_assay_ring();
-  color("#D97706") upper_avionics_and_sipm_bay();
-}
-
-if (section_cut) {
-  difference() {
-    probe_assembly();
-    translate([0, -100, -80]) cube([100, 200, 480]);
-  }
-} else {
-  probe_assembly();
-}
-`;
-  }
+  if (target === 'probe') return masterProbeScad(scad);
 
   return `// ============================================================================
 // FREYA CONFIGURATION ${configKey} AEROSHELL, CARRIER & REENTRY MODULE (LIVE SYNCED)
@@ -1494,7 +1141,7 @@ if (section_cut) {
 //   Static CG/D   : x_cg/D = ${ed.cgD.toFixed(3)}D <= ${sim?.cgStability.maxCgD.toFixed(3) ?? '0.190'}D (3-sigma passive pitch stability)
 // ============================================================================
 
-view = "section"; // [assembled, section, exploded, carrier, reentry_module, heat_shield]
+view = "assembled"; // [assembled, section]
 explosion_gap = ${scad.explosionGapMm};
 section_cut = (view == "section");
 
@@ -1912,21 +1559,8 @@ module expendable_reentry_module() {
       }
   // Optical Navigation / Separation Camera Mount on 180-deg flat chord (-X)
   color("#E879F9") translate([-rm_r * 0.62, -10, rm_z0 + reentry_module_height - 32]) cube([14, 20, 20]);
-  // 8x Cold-Gas N2 Thruster Nozzles for 3-axis attitude control:
-  // 6x canted pitch/yaw jets @ 120 deg triangle vertices (3x +30 deg UP, 3x -30 deg DOWN) + 2x roll jets (1 CW, 1 CCW)
-  color("#38BDF8") for (a = [0 : 120 : 240]) rotate([0, 0, a]) {
-    translate([reentry_module_diameter / 2, 0, rm_z0 + reentry_module_height * 0.58])
-      rotate([0, 60, 0]) cylinder(d1 = 5, d2 = 11, h = 15);  // +30 deg UP
-    translate([reentry_module_diameter / 2, 0, rm_z0 + reentry_module_height * 0.48])
-      rotate([0, 120, 0]) cylinder(d1 = 5, d2 = 11, h = 15); // -30 deg DOWN
-  }
-  // 1x CW Roll Jet (+Y rim, exhaust -X) & 1x CCW Roll Jet (-Y rim, exhaust -X)
-  color("#10B981") {
-    translate([0, reentry_module_diameter / 2 + 4, rm_z0 + reentry_module_height * 0.53])
-      rotate([0, -90, 0]) cylinder(d1 = 5, d2 = 11, h = 15);
-    translate([0, -(reentry_module_diameter / 2 + 4), rm_z0 + reentry_module_height * 0.53])
-      rotate([0, -90, 0]) cylinder(d1 = 5, d2 = 11, h = 15);
-  }
+  color("#38BDF8") translate([0, 0, rm_z0])
+    rcs_10jet_attitude_system(reentry_module_diameter, reentry_module_height);
   // Central De-Orbit Rocket Motor (${configKey === 'A' ? 'Solid Star-4G Class' : 'N2O/HTPB Hybrid Engine w/ Oxidizer Manifold & Graphite Bell'})
   color("#DC2626") translate([0, 0, rm_z0 + 25]) {
     cylinder(d = reentry_module_diameter * 0.34, h = reentry_module_height * 0.65);
@@ -1935,6 +1569,7 @@ module expendable_reentry_module() {
   }
 }
 
+ ${reentryRcsScad()}
 module capsule_assembly() {
   color("#B9633B") sla561v_heat_shield();
   color("#CBD5E1") ss_clamshell_backshell_2pc();

@@ -87,7 +87,7 @@ export function computeRightSizedNitrogen(
  *   3. Equilateral triangular 3-square open space-frame Reentry Module + 180°-opposed N2 COPVs
  *   4. Carrier-OD Integrated-Top 3D-printed CF-PEEK pancake DGB parachute mortar (small top-side ring flange + 3× female REM latch fittings)
  *   5. 3D-printed CF-PEEK cutout release mechanisms (both probe carrier & aeroshell interior) + 2× spring-straight rabbit-ear antennas
- *   6. 5× Lab-on-Chip modules with per-module Digital Scintillator Counter & 3D-printed CF-PEEK SiPM Clamps w/ cutouts (30.25 g total)
+ *   6. Twelve-vial pressure assay modeled with provisional allocations pending measured masses
  * - Retains uniform 20% Mass Growth Allowance (MGA) on EVERY subsystem and probe element
  * - Compares every reallocated subsystem & probe element line-by-line against Target Allocation
  */
@@ -154,7 +154,8 @@ export function computeCoupledMassBudget(params: {
   const propCbeKg = nominalPropKg + motorDryCbeKg;
   const propAllocKg = propCbeKg * (1 + M);
 
-  // 3. Nitrogen Cold-Gas Supply (Needed + 20% usable + heel) + Twin 180°-Opposed Micro-COPVs & 8-Jet Manifold
+  // 3. Nitrogen Cold-Gas Supply (Needed + 20% usable + heel) + Two Micro-COPVs and a provisional allowance for the 10-thruster system
+  // Concept allowance, not a measured ten-thruster mass or plumbing closure.
   const copvHardwareCbeKg = 0.068 + 0.2 * rightSizedN2.requiredTankLitres;
   const n2CbeKg = rightSizedN2.rawManeuverKg + rightSizedN2.residualHeelKg + copvHardwareCbeKg;
   const n2AllocKg = rightSizedN2.totalRequiredKg + copvHardwareCbeKg * (1 + M);
@@ -197,7 +198,7 @@ export function computeCoupledMassBudget(params: {
   const avionicsAllocKg = avionicsCbeKg * (1 + M);
 
   // 8. Individual Probe Bottom-Up Low-Mass Reallocation vs 2.000 kg SRS Target Allocation
-  // All interior mounts, bulkheads, cradles & LoC SiPM clamps are 3D-printed CF-PEEK w/ weight-saving cutouts (zero interior metal)
+  // Existing numerical envelopes are retained where replacement pressure hardware has not been weighed.
   const probeScale = targetProbeKg / 2.0;
   const probeRawItems: {
     id: string;
@@ -225,26 +226,26 @@ export function computeCoupledMassBudget(params: {
     },
     {
       id: 'PRB-CAR',
-      name: '3D-CF Cutout 7-Tube Carousel & Ultrasonic Piezos',
+      name: 'Twelve-vial carousel, lids, seals and sonic transducers',
       baseCbe: 0.142,
       targetAlloc: 0.252,
-      formula: '3D-printed CF-PEEK skeletonized 7-vial rotor w/ cutouts + 7 piezo discs + CF/PEEK seal cover',
+      formula: 'Provisional 142 g planning allowance for rotor, 12 vials, individual seals and 12 dual-mode sonic transducers; unweighed',
       req: 'FR-MIS-027',
     },
     {
       id: 'PRB-SCI',
-      name: '5× LoC + Scintillator & 3D-CF SiPM Clamps (30.3 g) + Manifold',
+      name: 'MEMS pressure sensors & mounting allowance',
       baseCbe: 0.105,
       targetAlloc: 0.18,
-      formula: '5× LoC w/ digital scintillator & 3D-printed CF-PEEK cutout SiPM clamps (30.25 g) + 75 g manifold',
+      formula: 'Provisional 105 g planning allowance for 12 MEMS pressure sensors, carriers and wiring; unweighed',
       req: 'FR-BIO-001',
     },
     {
       id: 'PRB-DET',
-      name: 'Shared SiPM HV-Bias & SPI Bus Bare PWB (3D-CF Mount)',
+      name: 'Pressure acquisition & sonic-drive electronics allowance',
       baseCbe: 0.022,
       targetAlloc: 0.114,
-      formula: 'Bare FR-4 HV-bias + SPI bus PWB on 3D-printed CF-PEEK cutout rail (zero metal)',
+      formula: 'Provisional 22 g planning allowance for MEMS readout and sonic-drive electronics; unweighed',
       req: 'FR-PRB-HW-005',
     },
     {
@@ -337,7 +338,7 @@ export function computeCoupledMassBudget(params: {
       marginPct,
       allocatedKg: totalProbeAllocatedKg,
       targetAllocatedKg: targets.probes,
-      basisFormula: `${m.count} × (${probeSumCbeKg.toFixed(3)} kg CBE × 1.20) w/ 3D-CF cutout interior & per-LoC scintillators`,
+      basisFormula: `${m.count} × (${probeSumCbeKg.toFixed(3)} kg CBE × 1.20) with provisional probe assay allowances; measured masses pending`,
       requirementId: 'FR-MIS-001',
     }),
     mkVehicleRow({
@@ -451,9 +452,6 @@ export function computeCoupledMassBudget(params: {
     }),
   ];
 
-  // Legacy N2 baseline was 0.4348 L (~100 g N2)
-  const legacyN2Kg = 0.1;
-  const n2SavingsVsLegacyPct = Math.max(0, ((legacyN2Kg - rightSizedN2.totalRequiredKg) / legacyN2Kg) * 100);
 
   return {
     configKey,
@@ -478,7 +476,6 @@ export function computeCoupledMassBudget(params: {
     n2ResidualHeelKg: rightSizedN2.residualHeelKg,
     n2TotalRequiredKg: rightSizedN2.totalRequiredKg,
     n2TankRequiredLitres: rightSizedN2.requiredTankLitres,
-    n2SavingsVsLegacyPct,
     vehicleRows,
     probeRows,
     probeSumCbeKg,

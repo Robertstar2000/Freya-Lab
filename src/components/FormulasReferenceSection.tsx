@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { BookOpen, Database, ExternalLink, Sigma } from 'lucide-react';
 import { useFreya } from '../context/FreyaContext';
 import { buildLiveFormulas, PHYSICAL_CONSTANTS, type LiveFormulaCard } from '../physics/formulasCatalog';
-import { ADDITIONAL_TECHNICAL_SOURCES } from '../data/additionalRequirements';
 import simulationSources from '../data/simulation_sources.json';
 
 const DISCIPLINES: ('All' | LiveFormulaCard['discipline'])[] = [
@@ -18,12 +17,12 @@ export const FormulasReferenceSection: React.FC = () => {
   const { state, sim } = useFreya();
   const [discipline, setDiscipline] = useState<'All' | LiveFormulaCard['discipline']>('All');
 
-  const formulas = useMemo(() => buildLiveFormulas(state, sim), [state, sim]);
+  const formulas = useMemo(() => buildLiveFormulas(state, sim).filter(formula => !['EQ-05B','EQ-12'].includes(formula.id)), [state, sim]);
   const allSources = useMemo(() => {
     const base = Array.isArray(simulationSources)
       ? (simulationSources as [string, string, string][])
       : (Object.values(simulationSources as Record<string, string[]>) as [string, string, string][]);
-    return [...base, ...ADDITIONAL_TECHNICAL_SOURCES];
+    return base.filter(row=>!/(isotope|scintillator|spectroscop|microfluid|SiPM|chip|72.hour)/i.test(row.join(' ')));
   }, []);
   const filteredConstants =
     discipline === 'All' ? PHYSICAL_CONSTANTS : PHYSICAL_CONSTANTS.filter((c) => c.discipline === discipline);
@@ -35,7 +34,7 @@ export const FormulasReferenceSection: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
           <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-slate-500">
-            Physics Verification · Live Substituted Governing Equations &amp; Authoritative Constants
+            Engineering model · Live equations and constants
           </div>
           <h2 className="mt-1 text-xl font-semibold text-slate-900">
             Physical Constants, Governing Calculations &amp; Data Sources (Config {state.configKey})
@@ -62,7 +61,7 @@ export const FormulasReferenceSection: React.FC = () => {
       <div className="space-y-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
           <Sigma className="h-4 w-4 text-orange-600" />
-          <span>Governing Equations &amp; Live Numerical Evaluation ({filteredFormulas.length})</span>
+          <span>Model Equations &amp; Live Numerical Evaluation ({filteredFormulas.length})</span>
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {filteredFormulas.map((eq) => (
@@ -95,7 +94,7 @@ export const FormulasReferenceSection: React.FC = () => {
               <p className="text-xs leading-relaxed text-slate-600">{eq.explanation}</p>
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] font-mono text-slate-500">
-                <span>SRS: {eq.requirementIds.join(' · ')}</span>
+                <span>Engineering model · not a requirement disposition</span>
                 <span>Ref: {eq.heritageRef}</span>
               </div>
             </div>

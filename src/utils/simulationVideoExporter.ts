@@ -309,7 +309,7 @@ export class PowerPointVideoRecorder {
   private frameCount = 0;
   private aborted = false;
 
-  constructor(width = 1280, height = 720, fps = 30) {
+  constructor(width = 1280, height = 720, fps = 30, private options: {requireMp4?:boolean} = {}) {
     // Ensure dimensions are divisible by 2 for H.264 compatibility
     this.width = width - (width % 2);
     this.height = height - (height % 2);
@@ -372,6 +372,7 @@ export class PowerPointVideoRecorder {
       return this.backend;
     }
 
+    if (this.options.requireMp4) throw new Error('This browser cannot create MP4 video. Open Mission Sim in a browser with H.264 recording support.');
     this.backend = 'mjpeg-avi';
     this.jpegFrames = [];
     return this.backend;

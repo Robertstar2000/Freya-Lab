@@ -1,16 +1,14 @@
-# FREYA Mission Lab
+# FREYA Mars Mission Engineering Lab
 
-**Current public Lab:** [Open the live Site](https://freya-mars-mission-lab.tallman-equi-9130.chatgpt.site/) or [assemble the verified v59 static release](releases/public-v59/).
+Current engineering workspace for the planned 2029 FREYA precursor and proposed 2031 follow-on. The December 10, 2026 pitch governs mission allocations; the current probe workflow weighs during fill, then reseals and mixes before MEMS pressure monitoring.
 
-v59 aligns Version A to the R05 ten-cell precursor experiment: current requirements, trades, CAD trace, open evidence, simulation gates, and animation. This is a concept baseline, not fabrication or flight acceptance.
+- Use **Mission** for governing allocations and **Mission Sim** for modeled flight and the continuous post-impact science animation.
+- Use **Requirements Spec** for the current register, evidence, open verification gates, and PDF/CSV/JSON.
+- Use **CAD & SCAD** for generated files tied to identified OpenSCAD sources. Concepts and exported meshes are not hardware qualification.
+- Use **Flight & Trades** for current design decisions and modeled versus open margins.
 
-## Earlier releases and source
+## Develop and test
 
-- [v47 static base release](releases/public-v47/) (used with the v59 verified delta)
-- [v37 static release](releases/public-v37/)
-- [v34 static release](releases/public-v34/)
-- [v31 static release](releases/public-v31/)
-- [Earlier integrated static release](releases/integrated-2026-12-05/)
-- The Vite project at the repository root is the earlier R08 source. Use the verified v59 release and its base archive to reproduce the current Lab locally.
+Use Node.js 24 or newer. Run `npm ci`, then `npm run dev`, `npm run lint`, `npm test`, or `npm run build`. The static output is `dist/`; no client secret or API key is required.
 
-The original pitch PowerPoint and unrelated private source documents are not part of the public release.
+See the CAD download manifest and its generator for provenance and export limitations.

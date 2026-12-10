@@ -1,8 +1,6 @@
 export type ConfigKey = 'A' | 'B';
 
-export type ScienceProtocolId = 'gas-trap' | 'extract' | 'oxidant';
 
-export type SiPmId = 'microfc-60035' | 'microfc-30035' | 'afbr-s4n44' | 'eikonal-sipm01';
 
 export type SoilCaseId = 'sand' | 'soil' | 'sandstone';
 
@@ -185,7 +183,6 @@ export interface MassBudgetResult {
   n2ResidualHeelKg: number;
   n2TotalRequiredKg: number;
   n2TankRequiredLitres: number;
-  n2SavingsVsLegacyPct: number;
   vehicleRows: MassAllocationRow[];
   probeRows: ProbeMassRow[];
   probeSumCbeKg: number;
@@ -326,22 +323,12 @@ export interface SoilParams {
   sandstoneSNumber: number;
 }
 
-export interface ScienceInputs {
-  protocol: ScienceProtocolId;
-  sipmId: SiPmId;
-  enclosureTempC: number;
-  sampleDepthTargetCm: number;
-  heaterDutyPct: number;
-  solsPlanned: number;
-}
-
 export interface FreyaSimulationState {
   configKey: ConfigKey;
   mission: MissionInputs;
   flight: FlightOptions;
   entryDesign: EntryDesignParams;
   soil: SoilParams;
-  science: ScienceInputs;
   scad: ScadGeometryParams;
 }
 
@@ -484,22 +471,6 @@ export interface CgStabilityResult {
   nominalMarginsD: number[];
 }
 
-export interface ScienceEvaluationResult {
-  solHours: number;
-  availableSols: number;
-  coversOneSol: boolean;
-  coversFiveSols: boolean;
-  screenLoadWh: number;
-  heaterLoadWh: number;
-  totalEnergyRequiredWh: number;
-  residualEnergyWh: number;
-  averagePowerCeilingW: number;
-  sipmName: string;
-  sipmDarkCountHz: number;
-  sipmGainStabilityOk: boolean;
-  sipmThermalLimitC: [number, number];
-}
-
 export interface LinkBudgetResult {
   fsplDb: number;
   atmLossDb: number;
@@ -618,7 +589,6 @@ export interface FlightSimulationResult {
   thermalSoak?: ThermalSoakResult;
   cgStability: CgStabilityResult;
   penetration: PenetrationCaseResult[];
-  scienceEval: ScienceEvaluationResult;
   linkEval: LinkBudgetResult;
   screening: {
     circularV: number;

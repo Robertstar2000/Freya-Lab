@@ -1,19 +1,16 @@
 import React from 'react';
-import { AlertTriangle, CheckCircle2, ArrowRight } from 'lucide-react';
+import { AlertTriangle, ArrowRight } from 'lucide-react';
 import { useFreya } from '../context/FreyaContext';
 import { MissionCanvasStage } from './MissionCanvasStage';
 import { ControlDeck } from './ControlDeck';
-import { HERITAGE_MISSIONS } from '../physics/heritageMissions';
 
 export const MissionOverviewView: React.FC = () => {
-  const { state, sim, frame, syncedRequirements, setActiveView, setScienceSubTab } = useFreya();
-
-  const passCount = syncedRequirements.filter((r) => r.liveStatus === 'PASS').length;
-  const shortfallCount = syncedRequirements.filter((r) => r.liveStatus === 'SHORTFALL').length;
+  const { state, sim, frame } = useFreya();
   const duricrust = sim.penetration[1];
 
   return (
     <div className="space-y-6">
+      <header className="rounded-xl border border-slate-200 bg-white p-5"><h1 className="text-2xl font-bold">Mission simulation · Config {state.configKey}</h1><p className="mt-2 text-sm text-slate-700">The interactive case shows one modeled capsule and its {state.mission.count} probe tracks. Controls change the numerical case, not the governing mission configuration. A result does not qualify flight hardware.</p></header>
       {/* Live Physics Telemetry Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div className="bg-white border border-slate-200 rounded-lg p-3">
@@ -34,12 +31,12 @@ export const MissionOverviewView: React.FC = () => {
           <div className="text-[11px] font-mono uppercase tracking-wider text-slate-500">Peak Entry Load</div>
           <div className="mt-1 flex items-baseline gap-1.5">
             <span className="text-xl font-mono font-semibold tabular-nums text-slate-900">
-              {(sim.entry?.peakDecelG ?? 0).toFixed(1)}
+              {sim.entry?.peakDecelG.toFixed(1)??'—'}
             </span>
             <span className="text-xs font-mono text-slate-500">g₀</span>
           </div>
           <div className="mt-0.5 text-[11px] font-mono text-slate-600 tabular-nums">
-            q_peak {((sim.entry?.peakQTotal ?? 0) / 1e6).toFixed(2)} MW/m²
+            q_peak {sim.entry ? (sim.entry.peakQTotal / 1e6).toFixed(2) : '—'} MW/m²
           </div>
         </div>
 
@@ -47,7 +44,7 @@ export const MissionOverviewView: React.FC = () => {
           <div className="text-[11px] font-mono uppercase tracking-wider text-slate-500">TPS Residual</div>
           <div className="mt-1 flex items-baseline gap-1.5">
             <span className="text-xl font-mono font-semibold tabular-nums text-slate-900">
-              {(sim.thermalSoak?.minRemainingMm ?? 0).toFixed(1)}
+              {sim.thermalSoak?.minRemainingMm.toFixed(1)??'—'}
             </span>
             <span className="text-xs font-mono text-slate-500">mm</span>
           </div>
@@ -58,7 +55,7 @@ export const MissionOverviewView: React.FC = () => {
                 : 'text-rose-700'
             }`}
           >
-            Bulk {(sim.thermalSoak?.peakBulkC ?? 0).toFixed(0)} °C (lim {state.entryDesign.bulkLimitC} °C)
+            Bulk {sim.thermalSoak?.peakBulkC.toFixed(0)??'—'} °C (lim {state.entryDesign.bulkLimitC} °C)
           </div>
         </div>
 
@@ -66,10 +63,10 @@ export const MissionOverviewView: React.FC = () => {
           <div className="text-[11px] font-mono uppercase tracking-wider text-slate-500">Chute Extraction</div>
           <div className="mt-1 flex items-baseline gap-1.5">
             <span className="text-xl font-mono font-semibold tabular-nums text-slate-900">
-              M {(sim.entry?.extractionMach ?? 0).toFixed(2)}
+              M {sim.entry?.reached ? sim.entry.extractionMach.toFixed(2) : '—'}
             </span>
             <span className="text-xs font-mono text-slate-500">
-              {(sim.entry?.extractionQPa ?? 0).toFixed(0)} Pa
+              {sim.entry?.reached ? sim.entry.extractionQPa.toFixed(0) : '—'} Pa
             </span>
           </div>
           <div
@@ -77,12 +74,12 @@ export const MissionOverviewView: React.FC = () => {
               sim.entry?.pathfinderChuteEnvelopeOk ? 'text-emerald-700' : 'text-amber-700'
             }`}
           >
-            {sim.entry?.pathfinderChuteEnvelopeOk ? '● Inside DGB Box' : '▲ Outside DGB Box'}
+            {!sim.entry?.reached ? 'Extraction not reached' : sim.entry.pathfinderChuteEnvelopeOk ? 'Inside modeled screen' : 'Outside modeled screen'}
           </div>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-lg p-3">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-slate-500">Duricrust Depth</div>
+          <div className="text-[11px] font-mono uppercase tracking-wider text-slate-500">Predicted duricrust depth</div>
           <div className="mt-1 flex items-baseline gap-1.5">
             <span className="text-xl font-mono font-semibold tabular-nums text-slate-900">
               {(duricrust.ponceletDepthM * 100).toFixed(1)}
@@ -95,22 +92,14 @@ export const MissionOverviewView: React.FC = () => {
         </div>
 
         <div className="bg-white border border-slate-200 rounded-lg p-3">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-slate-500">SRS Live Sync</div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl font-mono font-semibold tabular-nums text-slate-900">
-              {passCount}
-            </span>
-            <span className="text-xs font-mono text-slate-500">pass</span>
-            {shortfallCount > 0 && (
-              <span className="text-xs font-mono text-rose-700 ml-1">· {shortfallCount} shortfall</span>
-            )}
-          </div>
+          <div className="text-[11px] font-mono uppercase tracking-wider text-slate-500">Model status</div>
+          <p className="mt-1 font-semibold text-sm">{!sim.valid ? 'Invalid case' : !sim.coast.reached ? 'Entry not reached' : 'Screening only'}</p>
           <button
             type="button"
-            onClick={() => setActiveView('requirements')}
+            onClick={() => window.location.assign('/?view=requirements')}
             className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-mono text-sky-700 hover:underline"
           >
-            Open SRS Document <ArrowRight className="w-3 h-3" />
+            Open master requirements <ArrowRight className="w-3 h-3" />
           </button>
         </div>
       </div>
@@ -156,13 +145,11 @@ export const MissionOverviewView: React.FC = () => {
                     <th className="px-3 py-2 text-right">Speed (m/s)</th>
                     <th className="px-3 py-2 text-right">Drift (m)</th>
                     <th className="px-3 py-2 text-right">Impact (m/s)</th>
-                    <th className="px-3 py-2 text-right">Duricrust Depth</th>
+                    <th className="px-3 py-2 text-right">Modeled Duricrust Depth</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
                   {frame.probes.map((pr) => {
-                    const track = sim.descent?.probes.find((d) => d.id === pr.id);
-                    const impV = pr.impactSpeedMps ?? track?.impactSpeedMps ?? sim.screening.probeTerminalMps;
                     return (
                       <tr key={pr.id} className="hover:bg-slate-50">
                         <td className="px-3 py-1.5 font-semibold text-slate-900">Probe {pr.id}</td>
@@ -182,8 +169,8 @@ export const MissionOverviewView: React.FC = () => {
                         <td className="px-3 py-1.5 text-right">{pr.altM.toFixed(1)}</td>
                         <td className="px-3 py-1.5 text-right">{pr.speedMps.toFixed(2)}</td>
                         <td className="px-3 py-1.5 text-right">{pr.xOffsetM.toFixed(1)}</td>
-                        <td className="px-3 py-1.5 text-right">{impV.toFixed(2)}</td>
-                        <td className="px-3 py-1.5 text-right">{(duricrust.ponceletDepthM * 100).toFixed(1)} cm</td>
+                        <td className="px-3 py-1.5 text-right">{pr.impactSpeedMps?.toFixed(2)??'—'}</td>
+                        <td className="px-3 py-1.5 text-right">{pr.status==='landed' ? (duricrust.ponceletDepthM * 100).toFixed(1)+' cm' : '—'}</td>
                       </tr>
                     );
                   })}
@@ -198,65 +185,12 @@ export const MissionOverviewView: React.FC = () => {
         </div>
       </div>
 
-      {/* Heritage Mission Reference Anchor Strip */}
-      <div className="bg-white border border-slate-200 rounded-lg p-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-          <div>
-            <h3 className="text-base font-semibold text-slate-900">
-              Mars Heritage Benchmarks & Lessons Applied to FREYA
-            </h3>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Successful NASA 70° sphere-cone EDL & UHF relay missions anchor FREYA’s assumptions; Deep Space 2 is retained strictly as an unsuccessful cautionary case.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={() => {
-                setScienceSubTab('animation');
-                setActiveView('science');
-              }}
-              className="text-xs font-medium text-emerald-700 hover:underline inline-flex items-center gap-1"
-            >
-              Open Probe Science Sim <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setScienceSubTab('assay');
-                setActiveView('science');
-              }}
-              className="text-xs font-medium text-emerald-700 hover:underline inline-flex items-center gap-1"
-            >
-              Open Option A Soil Assay Sim <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveView('flight')}
-              className="text-xs font-medium text-sky-700 hover:underline inline-flex items-center gap-1"
-            >
-              Compare Flight &amp; EDL Curves <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {HERITAGE_MISSIONS.slice(0, 4).map((hm) => (
-            <div key={hm.id} className="border border-slate-200 rounded p-3.5 bg-slate-50/50 space-y-2">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="font-semibold text-slate-900">{hm.name}</span>
-                <span className="text-emerald-700 inline-flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3" /> {hm.year}
-                </span>
-              </div>
-              <div className="text-[11px] font-mono text-slate-600 tabular-nums">
-                {hm.diameterM} m · {hm.tpsMaterial} ({hm.tpsThicknessMm} mm) · M {hm.chuteDeployMach}
-              </div>
-              <p className="text-xs text-slate-700 leading-relaxed">{hm.keyLessonForFreya}</p>
-            </div>
-          ))}
-        </div>
-      </div>
+      <nav className="flex flex-wrap gap-4 rounded-xl border border-slate-200 bg-white p-4 text-sm font-semibold text-sky-800" aria-label="Follow-on model tools">
+        <a className="underline" href="/?view=science">Probe animation</a>
+        <a className="underline" href="/?view=science&science=assay">Pressure simulation</a>
+        <a className="underline" href="/?view=flight">Flight &amp; EDL</a>
+        <a className="underline" href="/?view=flight&flight=trades">Current trade studies</a>
+      </nav>
     </div>
   );
 };

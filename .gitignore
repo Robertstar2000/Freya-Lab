@@ -7,5 +7,6 @@ coverage/
 .env*
 !.env.example
 
-# Checked against scripts/r08-asset-lock.json at build time.
-/public/r08/
+# Local CAD generator cache
+__pycache__/
+*.pyc

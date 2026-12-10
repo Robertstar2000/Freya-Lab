@@ -1,15 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import { useFreya } from '../context/FreyaContext';
-import { DGB_CHUTE_ENVELOPE, HERITAGE_MISSIONS } from '../physics/heritageMissions';
+import { DGB_CHUTE_ENVELOPE } from '../physics/heritageMissions';
 import { ParamSlider } from './ControlDeck';
-import { CalcSourcesButton, CalcSourcesModal, type CalcSourceSectionId } from './CalcSourcesModal';
 
 export const FlightEdlSection: React.FC = () => {
   const { state, sim, updateMission, updateFlight, updateEntryDesign } = useFreya();
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [soakHoverIdx, setSoakHoverIdx] = useState<number | null>(null);
-  const [activeCalcSection, setActiveCalcSection] = useState<CalcSourceSectionId | null>(null);
 
+  // The solver deliberately applies these wider numerical screening bounds, not qualification limits.
+  const modeledChuteScreen={minMach:DGB_CHUTE_ENVELOPE.minMach-.5,maxMach:DGB_CHUTE_ENVELOPE.maxMach,minQPa:DGB_CHUTE_ENVELOPE.minQPa*.5,maxQPa:DGB_CHUTE_ENVELOPE.maxQPa};
   const entryRows = sim.entry?.rows ?? [];
   const soakTrace = sim.thermalSoak?.trace ?? [];
 
@@ -37,7 +37,6 @@ export const FlightEdlSection: React.FC = () => {
   const hoveredEntry = hoverIdx !== null && sampledEntry[hoverIdx] ? sampledEntry[hoverIdx] : null;
   const hoveredSoak = soakHoverIdx !== null && sampledSoak[soakHoverIdx] ? sampledSoak[soakHoverIdx] : null;
 
-  const chuteHeritage = HERITAGE_MISSIONS.filter((h) => h.chuteDeployMach > 0);
 
   return (
     <div className="space-y-6">
@@ -46,19 +45,18 @@ export const FlightEdlSection: React.FC = () => {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              Flight Dynamics, Aerothermal Heating & EDL Qualification Envelope
+              Flight Dynamics, Aerothermal Heating & EDL Screens
             </h2>
             <p className="text-xs text-slate-600 mt-1 max-w-3xl">
               RK4 variable-mass de-orbit burn, 2-body coast to 125 km Mars entry interface, Sutton-Graves convective +
               Tauber-Sutton CO₂ radiative heating, SLA-561V ablation with 300 s thermal soak, and supersonic DGB chute
-              comparison against Viking, Pathfinder, MER, Phoenix, and MSL.
+              numerical extraction screening. These results do not establish thermal or deployment qualification.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-xs font-mono text-slate-500">
               Config {state.configKey} · Entry Mass {sim.entryMassKg.toFixed(2)} kg · β = {sim.screening.ballisticCoeff.toFixed(1)} kg/m²
             </span>
-            <CalcSourcesButton onClick={() => setActiveCalcSection('edl-overview')} />
           </div>
         </div>
       </div>
@@ -82,7 +80,6 @@ export const FlightEdlSection: React.FC = () => {
                   t={hoveredEntry.t.toFixed(1)}s · {(hoveredEntry.qCenter / 1e6).toFixed(2)} MW/m² · {hoveredEntry.loadG.toFixed(1)} g₀
                 </div>
               )}
-              <CalcSourcesButton compact onClick={() => setActiveCalcSection('edl-aeroheating')} />
             </div>
           </div>
 
@@ -260,7 +257,6 @@ export const FlightEdlSection: React.FC = () => {
                   t={hoveredSoak.t.toFixed(0)}s · Surf {hoveredSoak.surfaceC.toFixed(0)}°C · Bulk {hoveredSoak.bulkC.toFixed(1)}°C
                 </div>
               )}
-              <CalcSourcesButton compact onClick={() => setActiveCalcSection('edl-tps-soak')} />
             </div>
           </div>
 
@@ -406,13 +402,13 @@ export const FlightEdlSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Row 2: DGB Parachute Heritage Qualification Box + Static CG Margin */}
+      {/* Row 2: modeled DGB parachute and static CG screens */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* DGB Chute Qualification Box */}
         <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-slate-900">
-              DGB Parachute Deployment Envelope vs NASA Mars Heritage
+              Modeled Carrier-Parachute Extraction Screen
             </h3>
             <div className="flex items-center gap-2">
               <span
@@ -420,9 +416,8 @@ export const FlightEdlSection: React.FC = () => {
                   sim.entry?.pathfinderChuteEnvelopeOk ? 'text-emerald-700' : 'text-amber-700'
                 }`}
               >
-                {sim.entry?.pathfinderChuteEnvelopeOk ? '● INSIDE HERITAGE BOX' : '▲ OUTSIDE BOX'}
+                {!sim.entry?.reached ? 'Extraction not reached' : sim.entry.pathfinderChuteEnvelopeOk ? '● INSIDE MODELED SCREEN' : '▲ OUTSIDE MODELED SCREEN'}
               </span>
-              <CalcSourcesButton compact onClick={() => setActiveCalcSection('edl-dgb-chute')} />
             </div>
           </div>
 
@@ -473,12 +468,12 @@ export const FlightEdlSection: React.FC = () => {
               Dynamic Pressure q (Pa)
             </text>
 
-            {/* Qualified DGB Box: M 1.1..2.2, q 250..850 Pa */}
+            {/* Current numerical DGB screening window */}
             {(() => {
-              const x1 = 62 + ((DGB_CHUTE_ENVELOPE.minMach - 0.5) / 2.5) * 456;
-              const x2 = 62 + ((DGB_CHUTE_ENVELOPE.maxMach - 0.5) / 2.5) * 456;
-              const y1 = 204 - (DGB_CHUTE_ENVELOPE.maxQPa / 1200) * 182;
-              const y2 = 204 - (DGB_CHUTE_ENVELOPE.minQPa / 1200) * 182;
+              const x1 = 62 + ((modeledChuteScreen.minMach - 0.5) / 2.5) * 456;
+              const x2 = 62 + ((modeledChuteScreen.maxMach - 0.5) / 2.5) * 456;
+              const y1 = 204 - (modeledChuteScreen.maxQPa / 1200) * 182;
+              const y2 = 204 - (modeledChuteScreen.minQPa / 1200) * 182;
               return (
                 <>
                   <rect
@@ -491,28 +486,14 @@ export const FlightEdlSection: React.FC = () => {
                     strokeDasharray="4 3"
                   />
                   <text x={x1 + 5} y={y1 + 13} fontSize={8.8} fontWeight={600} fill="#065f46" fontFamily="IBM Plex Mono">
-                    DGB Qualified (M 1.1–2.2 · 250–850 Pa)
+                    Model only (M 0.6–2.2 · 125–850 Pa)
                   </text>
                 </>
               );
             })()}
 
-            {/* Heritage Mission Points */}
-            {chuteHeritage.map((h) => {
-              const hx = 62 + ((h.chuteDeployMach - 0.5) / 2.5) * 456;
-              const hy = 204 - (h.chuteDeployQPa / 1200) * 182;
-              return (
-                <g key={h.id}>
-                  <circle cx={hx} cy={hy} r={4.5} fill="#475569" />
-                  <text x={hx + 7} y={hy + 3} fontSize={9} fill="#334155" fontFamily="IBM Plex Mono">
-                    {h.name.split(' ')[0]} ({h.year})
-                  </text>
-                </g>
-              );
-            })}
-
             {/* Live FREYA Point */}
-            {sim.entry && (
+            {sim.entry?.reached && (
               <g>
                 {(() => {
                   const fx = Math.max(62, Math.min(518, 62 + ((sim.entry.extractionMach - 0.5) / 2.5) * 456));
@@ -547,9 +528,8 @@ export const FlightEdlSection: React.FC = () => {
                   sim.cgStability.meets ? 'text-emerald-700' : 'text-rose-700'
                 }`}
               >
-                {sim.cgStability.meets ? '● STATICALLY STABLE' : '▲ CG EXCEEDS 3σ LIMIT'}
+                {sim.cgStability.meets ? '● WITHIN MODELED CG LIMIT' : '▲ CG EXCEEDS MODELED LIMIT'}
               </span>
-              <CalcSourcesButton compact onClick={() => setActiveCalcSection('edl-cg-stability')} />
             </div>
           </div>
 
@@ -628,7 +608,6 @@ export const FlightEdlSection: React.FC = () => {
               <span className="text-xs font-mono text-slate-600">
                 Best: Orbit {sim.target?.best.orbit ?? '-'} · Miss {sim.target?.best.missKm.toFixed(1) ?? '-'} km
               </span>
-              <CalcSourcesButton compact onClick={() => setActiveCalcSection('edl-target-search')} />
             </div>
           </div>
           <div className="p-3 border-b border-slate-100 grid grid-cols-3 gap-3">
@@ -691,11 +670,10 @@ export const FlightEdlSection: React.FC = () => {
           </div>
         </div>
 
-        {/* Cold-Gas N2 & Heritage Reference Summary */}
+        {/* Cold-gas and propulsion ledger */}
         <div className="lg:col-span-5 bg-white border border-slate-200 rounded-lg p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-slate-900">N₂ Cold-Gas RCS &amp; Propulsion Ledger</h3>
-            <CalcSourcesButton compact onClick={() => setActiveCalcSection('edl-rcs-propulsion')} />
           </div>
           <div className="space-y-2 text-xs font-mono tabular-nums">
             <div className="flex justify-between py-1 border-b border-slate-100">
@@ -741,7 +719,7 @@ export const FlightEdlSection: React.FC = () => {
           </div>
           <div className="pt-1">
             <ParamSlider
-              label="Orbit Inclination / Wet Mass"
+              label="Vehicle Wet Mass"
               value={state.mission.wetKg}
               min={12}
               max={75}
@@ -753,7 +731,6 @@ export const FlightEdlSection: React.FC = () => {
         </div>
       </div>
 
-      <CalcSourcesModal sectionId={activeCalcSection} onClose={() => setActiveCalcSection(null)} />
     </div>
   );
 };

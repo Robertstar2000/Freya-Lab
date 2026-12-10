@@ -1,0 +1,234 @@
+{
+  "engine": "OpenSCAD version 2021.01",
+  "baseline": "December 10 governing mission concept",
+  "configurations": {
+    "A": [
+      {
+        "id": "probe",
+        "title": "Probe assembly cutaway",
+        "source": "probe.scad",
+        "sourceSha256": "1021b8759acca529fff348546c1e89f2bbb80628be7e437b1477007f74c17f97",
+        "mesh": "probe.stl",
+        "meshSha256": "8b3f73499b4307513251ce64769db6cae16cefd1e6c4497c2a1d33147bf23aba",
+        "pdf": "probe.pdf",
+        "pdfSha256": "bd831fff937dc6711a866883db95ecc72e3585d02980b654df0d08d785fea102",
+        "preview": "probe.png",
+        "triangles": 71012,
+        "boundsMm": [
+          99.966,
+          87.24,
+          298.0
+        ],
+        "closedEdgeTopology": false
+      },
+      {
+        "id": "probe_mech",
+        "title": "Probe internal mechanisms",
+        "source": "probe_mech.scad",
+        "sourceSha256": "44bf8aff8688c6a9b68931c31f216c9d9cb3394f360fe9bc08e1a9ff790d362f",
+        "mesh": "probe_mech.stl",
+        "meshSha256": "b6e94c3556025400733d68f7739dbff87f1a8e017387659d9c882ad02a938522",
+        "pdf": "probe_mech.pdf",
+        "pdfSha256": "28a68ba1fff5d3a96adc7f103b92e836d3c6a4615e3b1b3f0f61ff626391d965",
+        "preview": "probe_mech.png",
+        "triangles": 69832,
+        "boundsMm": [
+          76.725,
+          74.48,
+          291.0
+        ],
+        "closedEdgeTopology": false
+      },
+      {
+        "id": "probe_plan",
+        "title": "Twelve-vial carousel bore plan",
+        "source": "probe_plan.scad",
+        "sourceSha256": "df641f5e9608174c946aec8af3952969dd0f2d7a747b1023cf43f20944e13ea5",
+        "vector": "probe_plan.svg",
+        "vectorSha256": "663f4b6728ed4efc2140d832b2be5d83aa715b38d6a45d0717608e4d896fb0b9"
+      },
+      {
+        "id": "carrier_release",
+        "title": "Carrier and release detail",
+        "source": "carrier_release.scad",
+        "sourceSha256": "0ab88fd60c99cfeba565ea66c633a765a36d2cc16f3966b4e4ec0c7f4debad86",
+        "mesh": "carrier_release.stl",
+        "meshSha256": "06468bb6181d81a080cd00c475460fac43e2c4daae9f31ad0c261bbe88bd55ef",
+        "pdf": "carrier_release.pdf",
+        "pdfSha256": "6d3d446e138f4f5d49bddf8d00e349833178cc374adb38c8f7726e3ed21da0a5",
+        "preview": "carrier_release.png",
+        "triangles": 13316,
+        "boundsMm": [
+          645.518,
+          528.0,
+          529.951
+        ],
+        "closedEdgeTopology": true
+      },
+      {
+        "id": "mortar_cutaway",
+        "title": "Parachute mortar cutaway",
+        "source": "mortar_cutaway.scad",
+        "sourceSha256": "b922d1fac990ad3cf0937e052bb81499fcbe68ef20da1348ae39b5364e78640e",
+        "unavailable": "Baseline compile did not complete."
+      },
+      {
+        "id": "reentry2d",
+        "title": "Orbital reentry schematic",
+        "source": "reentry2d.scad",
+        "sourceSha256": "c15ef46e6d8f273c94d789ddab7dc2b5f1d28d76451322333d3d169a1bb6a601",
+        "vector": "reentry2d.svg",
+        "vectorSha256": "9ca6c42b6f12cb67db93e878fad8d056c89f22e136a63c341e862c9c545063a1"
+      },
+      {
+        "id": "reentry_rcs",
+        "title": "Reentry module ten-nozzle detail",
+        "source": "reentry_rcs.scad",
+        "sourceSha256": "d2f4d4637c322a4d1dd994b6298c17667af5acbc008987ed73a5fab6ff2f75f1",
+        "mesh": "reentry_rcs.stl",
+        "meshSha256": "b61b9360e341088bcf9d81af8bb13f5d30803782ec109ac5fad4e85c0417d346",
+        "pdf": "reentry_rcs.pdf",
+        "pdfSha256": "42bef7d00992a384217ca3d70569672ae922a308d89b18774816f89ac5d6048b",
+        "preview": "reentry_rcs.png",
+        "triangles": 2964,
+        "boundsMm": [
+          306.192,
+          376.0,
+          84.263
+        ],
+        "closedEdgeTopology": true
+      },
+      {
+        "id": "reentry_module",
+        "title": "Detached reentry module assembly",
+        "source": "reentry_module.scad",
+        "sourceSha256": "be48e5384e776335160e7d34e2037fd264883913b5f89ed3772f47c89c17a0e4",
+        "unavailable": "Baseline compile did not complete."
+      },
+      {
+        "id": "capsule",
+        "title": "Full capsule assembly",
+        "source": "capsule.scad",
+        "sourceSha256": "2cd4fcd9327c0130873b86988ed771648ae869486d4c176aea78242fe8273721",
+        "unavailable": "Baseline compile did not complete."
+      }
+    ],
+    "B": [
+      {
+        "id": "probe",
+        "title": "Probe assembly cutaway",
+        "source": "probe.scad",
+        "sourceSha256": "1021b8759acca529fff348546c1e89f2bbb80628be7e437b1477007f74c17f97",
+        "mesh": "probe.stl",
+        "meshSha256": "8b3f73499b4307513251ce64769db6cae16cefd1e6c4497c2a1d33147bf23aba",
+        "pdf": "probe.pdf",
+        "pdfSha256": "5d8724430849cd49e73c20709da0b0697d1ccd1a30237a892e9360eb322129a8",
+        "preview": "probe.png",
+        "triangles": 71012,
+        "boundsMm": [
+          99.966,
+          87.24,
+          298.0
+        ],
+        "closedEdgeTopology": false
+      },
+      {
+        "id": "probe_mech",
+        "title": "Probe internal mechanisms",
+        "source": "probe_mech.scad",
+        "sourceSha256": "44bf8aff8688c6a9b68931c31f216c9d9cb3394f360fe9bc08e1a9ff790d362f",
+        "mesh": "probe_mech.stl",
+        "meshSha256": "b6e94c3556025400733d68f7739dbff87f1a8e017387659d9c882ad02a938522",
+        "pdf": "probe_mech.pdf",
+        "pdfSha256": "ef391ce87cf790dd003d4dba73fb7fc9dcb4f0993df80a7e46e8b561d2e178f5",
+        "preview": "probe_mech.png",
+        "triangles": 69832,
+        "boundsMm": [
+          76.725,
+          74.48,
+          291.0
+        ],
+        "closedEdgeTopology": false
+      },
+      {
+        "id": "probe_plan",
+        "title": "Twelve-vial carousel bore plan",
+        "source": "probe_plan.scad",
+        "sourceSha256": "df641f5e9608174c946aec8af3952969dd0f2d7a747b1023cf43f20944e13ea5",
+        "vector": "probe_plan.svg",
+        "vectorSha256": "663f4b6728ed4efc2140d832b2be5d83aa715b38d6a45d0717608e4d896fb0b9"
+      },
+      {
+        "id": "carrier_release",
+        "title": "Carrier and release detail",
+        "source": "carrier_release.scad",
+        "sourceSha256": "b6dc797790f77808abaeda6b62a29b7816c8f507e1d4b8b08586a5c33784d909",
+        "mesh": "carrier_release.stl",
+        "meshSha256": "cabed80fd8d5519f977fbeec08ecb27b1bc37e4b9aadc2b67f6409e926a81186",
+        "pdf": "carrier_release.pdf",
+        "pdfSha256": "bdc838bed93c624b793b87d51ecb0279aa7de99e5d2f28008fd3503eb1d7339b",
+        "preview": "carrier_release.png",
+        "triangles": 13668,
+        "boundsMm": [
+          610.558,
+          490.0,
+          724.551
+        ],
+        "closedEdgeTopology": true
+      },
+      {
+        "id": "mortar_cutaway",
+        "title": "Parachute mortar cutaway",
+        "source": "mortar_cutaway.scad",
+        "sourceSha256": "d13c3138692479c99e6ab7ab8b6c555c0728be46718ef5ccdd87fbae10011e3d",
+        "unavailable": "Baseline compile did not complete."
+      },
+      {
+        "id": "reentry2d",
+        "title": "Orbital reentry schematic",
+        "source": "reentry2d.scad",
+        "sourceSha256": "5c5de81cd390f796291deb26360293090556186d07b8e4d20ec5f8ac09b12508",
+        "vector": "reentry2d.svg",
+        "vectorSha256": "40105724552662176d78e4e2d2cc2836c80d3dcc05b7b3faf454cb387a222ae5"
+      },
+      {
+        "id": "reentry_rcs",
+        "title": "Reentry module ten-nozzle detail",
+        "source": "reentry_rcs.scad",
+        "sourceSha256": "fede07eddaf843943c40bec50b31bb9ae7ccbb262b76ab7ab73c4d158f4230eb",
+        "mesh": "reentry_rcs.stl",
+        "meshSha256": "4620166edb202f4b25ea5c2d9acf574434733eec978f746d12ff9b1c9a180ddb",
+        "pdf": "reentry_rcs.pdf",
+        "pdfSha256": "4af289e9aae294f52aed48cf7888a152f5c172ccde213b9f9fd4a0230b216df5",
+        "preview": "reentry_rcs.png",
+        "triangles": 2868,
+        "boundsMm": [
+          286.692,
+          350.0,
+          100.763
+        ],
+        "closedEdgeTopology": true
+      },
+      {
+        "id": "reentry_module",
+        "title": "Detached reentry module assembly",
+        "source": "reentry_module.scad",
+        "sourceSha256": "89e4168154df0b1d42e8d0aa2d6bc832b662b1fcc04344127e1074832c2d0a15",
+        "unavailable": "Baseline compile did not complete."
+      },
+      {
+        "id": "capsule",
+        "title": "Full capsule assembly",
+        "source": "capsule.scad",
+        "sourceSha256": "a6e03172606b86f81d78b573c2bd03d677d8f7351dc8ff0921f95d12629595d0",
+        "unavailable": "Baseline compile did not complete."
+      }
+    ]
+  },
+  "designNotes": [
+    {
+      "title": "Ten attitude-control thrusters",
+      "reason": "The nozzle count is confirmed. The two additional mirrored nozzle stations are provisional geometry; installation, clearances, plume, valve allocation and attitude-control verification remain open."
+    }
+  ]
+}
