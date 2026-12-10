@@ -18,7 +18,7 @@ const manifest=JSON.parse(readFileSync(resolve(assetDir,'manifest.json'),'utf8')
 const digest=(file:Buffer)=>createHash('sha256').update(file).digest('hex');
 test('every current CAD download is bound to the exact baseline OpenSCAD source and labeled geometry type',()=>{
  assert.match(manifest.engine,/OpenSCAD/);
- assert.match(manifest.designNotes.map(x=>x.reason).join(' '),/provisional geometry/);
+ assert.match(manifest.designNotes.map(x=>x.reason).join(' '),/180° apart/);
  for(const config of ['A','B'] as const) {
   const state=createDefaultState(config),sim=runFreyaSimulation(state);
   const read=(name:string)=>readFileSync(resolve(assetDir,config,name));
@@ -60,7 +60,11 @@ test('every current CAD download is bound to the exact baseline OpenSCAD source 
    const record=models.find(row=>row.id===id);
    assert.ok(record, 'Updated ten-nozzle source: '+id);
    assert.match(read(record.source).toString(),/rcs_nozzle_count = 10;/);
-   assert.match(read(record.source).toString(),/Nozzles 9–10: provisional mirrored upper shoulders/);
+   const geometry=read(record.source).toString();
+   assert.match(geometry,/Nozzles 7–10: two opposite-facing tangential/);
+   assert.match(geometry,/for \(station = \[\-1, 1\]\)\s+translate\(\[0, station \* \(module_d \/ 2 \+ 2\), module_h \* 0\.53\]\)/);
+   assert.match(geometry,/for \(exhaust = \[\-1, 1\]\)\s+translate\(\[exhaust \* 6, 0, 0\]\)\s+rotate\(\[0, exhaust \* 90, 0\]\)/);
+   assert.doesNotMatch(geometry,/provisional mirrored upper shoulders/);
    assert.doesNotMatch(read(record.source).toString(),/rcs_8jet|8x Cold-Gas/i);
   }
   assert.ok(models.find(row=>row.id==='reentry_rcs')?.mesh,'Ten-nozzle detail must have the exact STL');

@@ -2,7 +2,7 @@
 // FREYA CONFIGURATION B AEROSHELL, CARRIER & REENTRY MODULE (LIVE SYNCED)
 // File: freya-configuration-b.scad
 // Total Wet Mass: 40.000 kg Constant | Probes: 7 x 2.000 kg Constant
-// Uniform 20% MGA Margin | Unallocated Growth Reserve: +14.663 kg
+// Uniform 20% MGA Margin | Unallocated Growth Reserve: +4.663 kg
 // ============================================================================
 // COUPLED PHYSICS & MASS FORMULAS:
 //   Forebody Area : A_cone = pi * R^2 / cos(90 - 70 deg) = 1.0113 m^2
@@ -442,9 +442,9 @@ module expendable_reentry_module() {
 }
 
  
-// Ten cold-gas attitude-control nozzle envelopes. Count is the governing baseline.
-// Positions/orientations of the two additional nozzles are provisional; no
-// clearance, plume, valve allocation or three-axis performance is certified.
+// Ten cold-gas nozzles: six canted for X/Y and off-axis control, four for roll.
+// Opposite-facing tangential nozzles at two stations 180 degrees apart.
+// Fit, clearances, plumbing, valve allocation and control authority are unverified.
 rcs_nozzle_count = 10;
 module rcs_10jet_attitude_system(module_d, module_h) {
   // Nozzles 1–6: three two-nozzle corner stations with opposite cant.
@@ -455,17 +455,15 @@ module rcs_10jet_attitude_system(module_d, module_h) {
     translate([module_d / 2 + 6, 0, module_h * 0.48])
       rotate([0, 120, 0]) cylinder(d1 = 4, d2 = 11, h = 15, $fn = 48);
   }
-  // Nozzles 7–8: existing mirrored tangential stations.
-  for (s = [-1, 1])
-    translate([0, s * (module_d / 2 + 2), module_h * 0.53]) {
+  // Nozzles 7–10: two opposite-facing tangential nozzles at each roll station.
+  // For either roll direction, pair opposite stations with opposite exhaust
+  // signs. In-plane reaction forces oppose and roll moments add.
+  for (station = [-1, 1])
+    translate([0, station * (module_d / 2 + 2), module_h * 0.53]) {
       translate([-8, -5, -8]) cube([16, 10, 16]);
-      rotate([0, -90, 0]) translate([0, 0, 6]) cylinder(d1 = 4, d2 = 11, h = 15, $fn = 48);
-    }
-  // Nozzles 9–10: provisional mirrored upper shoulders, axes parallel to +Z.
-  for (s = [-1, 1])
-    translate([0, s * (module_d / 2 + 2), module_h * 0.78]) {
-      translate([-7, -6, -7]) cube([14, 12, 9]);
-      cylinder(d1 = 4, d2 = 11, h = 15, $fn = 48);
+      for (exhaust = [-1, 1])
+        translate([exhaust * 6, 0, 0])
+          rotate([0, exhaust * 90, 0]) cylinder(d1 = 4, d2 = 11, h = 15, $fn = 48);
     }
 }
 

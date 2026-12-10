@@ -49,9 +49,9 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     verification:'Validate center of gravity, aerothermal margins, heat shield materials and deployment under representative loading.',
   },{
     id:'M-06',group:'Mission & delivery',scope:'Both missions',
-    requirement:'Use ten cold-gas thrusters for full attitude control on each mission configuration.',
-    source:'December 10 pitch, slide 7; owner-confirmed ten-thruster requirement',
-    evidence:'The approved count is ten. OpenSCAD mounting positions are a design concept; layout approval and all-axis control authority remain open.',
+    requirement:'Use ten cold-gas thrusters per configuration. Four tangential roll nozzles occupy two stations 180° apart, with two opposite-facing nozzles per station. Fire opposite-side pairs for clockwise or counterclockwise roll. Allocate the other six to X/Y translation and attitude changes about other axes.',
+    source:'December 10 pitch, slide 7; owner-confirmed count and roll-pair topology',
+    evidence:'The count and roll-pair topology are confirmed; mounting details and all-axis control authority are not yet verified.',
     verification:'Verify the ten-thruster layout, axis authority, packaging, plumbing and control allocation before hardware release.',
   },{
     id:'P-01',group:'Probe & sampling',scope:'2029 precursor',

@@ -6,21 +6,6 @@ export type SoilCaseId = 'sand' | 'soil' | 'sandstone';
 
 export type ProbeKinematicState = 'stowed' | 'anchored' | 'full_depth' | 'transfer' | 'sealed';
 
-export type ScadViewMode =
-  | 'section'
-  | 'exploded'
-  | 'assembled'
-  | 'carrier'
-  | 'probe'
-  | 'reentry_module'
-  | 'carrier_release'
-  | 'mortar_cutaway'
-  | 'probe_mech'
-  | 'loc_chip'
-  | 'reentry2d';
-
-export type LocViewMode = 'assembled' | 'exploded' | 'base';
-
 export type MissionPhaseId =
   | 'rideshare'
   | 'orient'
@@ -64,11 +49,9 @@ export interface ScadGeometryParams {
   tubeBottomMm: number; // 130 mm
   tubeHeightMm: number; // 32 mm
   scraperZMm: number; // 167 mm
-  // Lab-on-Chip Optical Cartridge (freya-loc-chip.scad)
-  locViewMode?: LocViewMode;
   // Interactive CAD inspection state
   probeKinematicState: ProbeKinematicState;
-  carouselIndex: number; // 0..6
+  carouselIndex: number; // 0..11
   explosionGapMm: number; // 0..220
 }
 
@@ -670,134 +653,3 @@ export interface TelemetryFrame {
   statusBits: number[];
   telemetryEdac: TelemetryEdacInfo;
 }
-
-export interface SpecRequirement {
-  id: string;
-  group: string;
-  subsystem: string;
-  applies: string;
-  text: string;
-  acceptance: string;
-  verification: string;
-  source: string;
-  parentIds: string[];
-  architectureBlock: string | null;
-  status: string;
-  closure: string[];
-  assumedSolution?: string;
-}
-
-export interface RequirementEvidenceEntry {
-  id: string;
-  applies: string;
-  text: string;
-  verification: string;
-  closure: string[];
-  simulation: {
-    checks: string[];
-    scope: string;
-    status: 'numerical' | 'partial' | 'shortfall' | 'none';
-  };
-  heritage: {
-    sources: string[];
-    status: string;
-  };
-  remaining: string;
-  freyaVerified: boolean;
-}
-
-export interface ClosureItem {
-  id: string;
-  title: string;
-  affectedRequirements?: string[];
-  requirementIds?: string[];
-  decision?: string;
-  proposedOwner?: string;
-  closureEvidence?: string;
-  status?: string;
-}
-
-export type LiveComplianceStatus = 'PASS' | 'SHORTFALL' | 'MARGINAL' | 'OPEN_VERIFICATION';
-
-export type DispositionTagKind =
-  | 'scad'
-  | 'heritage'
-  | 'analysis'
-  | 'testing'
-  | 'certification'
-  | 'other';
-
-export interface DispositionTag {
-  kind: DispositionTagKind;
-  color: 'green' | 'blue' | 'red';
-  label: string;
-  detail: string;
-}
-
-export type SolutionStatusKind = 'confirmed' | 'provisional' | 'none';
-
-export interface RequirementDisposition {
-  tags: DispositionTag[];
-  solutionStatus: SolutionStatusKind;
-  solutionText?: string;
-}
-
-export interface SyncedRequirementResult {
-  req: SpecRequirement;
-  evidence?: RequirementEvidenceEntry;
-  liveStatus: LiveComplianceStatus;
-  liveMetricLabel?: string;
-  liveMeasuredValue?: string;
-  liveThresholdValue?: string;
-  liveMarginText?: string;
-  coupledSection?: string;
-  disposition: RequirementDisposition;
-}
-
-export interface ScienceReportProtocolRow {
-  parameter: string;
-  slide3WetExtraction: string;
-  slide4DryGasTrap: string;
-  governingDisposition: string;
-}
-
-export interface ScienceReportStep {
-  stepNumber: number;
-  phaseName: string;
-  timeWindow: string;
-  operationalAction: string;
-  hardwareAndChemistryRequirements: string;
-  controlAndSafetyGate: string;
-  srsIds: string[];
-}
-
-export interface ScienceReportAllocationRow {
-  functionArea: string;
-  hostSubsystem: 'Lab-on-Chip (5-Module Array)' | 'External Probe Mechanics & Carousel' | 'External Fluidics, Power & Avionics';
-  locShare: string;
-  allocatedHardware: string;
-  rationaleAndInterface: string;
-}
-
-export interface ScienceReportControlRule {
-  id: string;
-  title: string;
-  requirement: string;
-  confounderPrevented: string;
-  srsIds: string[];
-}
-
-export interface ScienceExperimentReport {
-  id: string;
-  title: string;
-  subtitle: string;
-  revision: string;
-  authority: string;
-  executiveSummary: string;
-  locBoundarySummary: string;
-  protocolEnvelopeComparison: ScienceReportProtocolRow[];
-  experimentalSteps: ScienceReportStep[];
-  subsystemAllocation: ScienceReportAllocationRow[];
-  mandatoryControlsAndGates: ScienceReportControlRule[];
-}
-

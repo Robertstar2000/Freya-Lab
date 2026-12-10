@@ -192,7 +192,7 @@ def main():
     process=subprocess.run(['openscad','--version'],capture_output=True,text=True,check=True);engine=(process.stdout+process.stderr).strip()
     records={'engine':engine,'baseline':'December 10 governing mission concept','designNotes':[
         {'title':'Ten attitude-control thrusters',
-         'reason':'The nozzle count is confirmed. The two additional mirrored nozzle stations are provisional geometry; installation, clearances, plume, valve allocation and attitude-control verification remain open.'}
+         'reason':'Six canted nozzles serve X/Y and off-axis control. Four tangential roll nozzles form two opposite-facing pairs at stations 180° apart; the clockwise and counterclockwise commands each pair opposite stations and opposing exhaust directions. Dimensions, clearances, valve allocation and control authority remain unverified.'}
     ],'configurations':{'A':[],'B':[]}}
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         for cfg,info in pool.map(partial(build_one,src,out,engine,args.existing),[(c,t) for c in ['A','B'] for t in TARGETS]):

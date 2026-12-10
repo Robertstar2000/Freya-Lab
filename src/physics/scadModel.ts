@@ -40,7 +40,6 @@ export function createDefaultScad(configKey: ConfigKey): ScadGeometryParams {
     tubeBottomMm: MASTER_PROBE.vialBottom,
     tubeHeightMm: MASTER_PROBE.vialDepth + MASTER_PROBE.vialFloor,
     scraperZMm: MASTER_PROBE.vialBottom + MASTER_PROBE.vialDepth + MASTER_PROBE.vialFloor + 1,
-    locViewMode: 'exploded',
     probeKinematicState: 'transfer',
     carouselIndex: 0,
     explosionGapMm: 140,
@@ -78,8 +77,8 @@ export function evaluateScadGeometry(
   const mortarIntegratedTopFlangeMm = configKey === 'A' ? 6 : 8;
   const coverSeamZMm = capsuleHeightMm - mortarIntegratedTopFlangeMm;
   const availableStackHeightMm = Math.max(220, capsuleHeightMm - carrierZMm);
-  const legacyBaseStackMm = configKey === 'A' ? 273 + 70 : 312 + 70; // 343 mm (A) / 382 mm (B)
-  const heightScaleFactor = availableStackHeightMm / legacyBaseStackMm;
+  const referenceStackMm = configKey === 'A' ? 273 + 70 : 312 + 70; // 343 mm (A) / 382 mm (B)
+  const heightScaleFactor = availableStackHeightMm / referenceStackMm;
   const rawCarrierH = Math.max(200, scad.pocketDepthMm + scad.carrierRoofMm);
   const rawMortarH = Math.max(60, scad.mortarHeightMm ?? 95);
   const carrierHeightShare = rawCarrierH / (rawCarrierH + rawMortarH);
@@ -405,9 +404,9 @@ export function evaluateScadGeometry(
 // Shared nozzle geometry keeps the integrated capsule and detached module aligned.
 function reentryRcsScad(): string {
   return `
-// Ten cold-gas attitude-control nozzle envelopes. Count is the governing baseline.
-// Positions/orientations of the two additional nozzles are provisional; no
-// clearance, plume, valve allocation or three-axis performance is certified.
+// Ten cold-gas nozzles: six canted for X/Y and off-axis control, four for roll.
+// Opposite-facing tangential nozzles at two stations 180 degrees apart.
+// Fit, clearances, plumbing, valve allocation and control authority are unverified.
 rcs_nozzle_count = 10;
 module rcs_10jet_attitude_system(module_d, module_h) {
   // Nozzles 1–6: three two-nozzle corner stations with opposite cant.
@@ -418,17 +417,15 @@ module rcs_10jet_attitude_system(module_d, module_h) {
     translate([module_d / 2 + 6, 0, module_h * 0.48])
       rotate([0, 120, 0]) cylinder(d1 = 4, d2 = 11, h = 15, $fn = 48);
   }
-  // Nozzles 7–8: existing mirrored tangential stations.
-  for (s = [-1, 1])
-    translate([0, s * (module_d / 2 + 2), module_h * 0.53]) {
+  // Nozzles 7–10: two opposite-facing tangential nozzles at each roll station.
+  // For either roll direction, pair opposite stations with opposite exhaust
+  // signs. In-plane reaction forces oppose and roll moments add.
+  for (station = [-1, 1])
+    translate([0, station * (module_d / 2 + 2), module_h * 0.53]) {
       translate([-8, -5, -8]) cube([16, 10, 16]);
-      rotate([0, -90, 0]) translate([0, 0, 6]) cylinder(d1 = 4, d2 = 11, h = 15, $fn = 48);
-    }
-  // Nozzles 9–10: provisional mirrored upper shoulders, axes parallel to +Z.
-  for (s = [-1, 1])
-    translate([0, s * (module_d / 2 + 2), module_h * 0.78]) {
-      translate([-7, -6, -7]) cube([14, 12, 9]);
-      cylinder(d1 = 4, d2 = 11, h = 15, $fn = 48);
+      for (exhaust = [-1, 1])
+        translate([exhaust * 6, 0, 0])
+          rotate([0, exhaust * 90, 0]) cylinder(d1 = 4, d2 = 11, h = 15, $fn = 48);
     }
 }
 `;
@@ -974,7 +971,7 @@ simplified_cf_release_with_trigger_actuator();
 //
 // ---------------- GATE-BY-GATE FORMULAS & LIVE SUBSTITUTIONS ----------------
 //
-// [GATE 01] HOST SEPARATION & COLD-GAS RCS (confirmed ten jets; additional-pair placement and control allocation provisional)
+// [GATE 01] HOST SEPARATION & COLD-GAS RCS (ten nozzles: six canted, four opposed tangential roll; authority unverified)
 //   Formula : m_sep = m_wet * dv_sep / (Isp * g_0)
 //   Live    : dv_sep = ${f.separationDv} m/s, clearance = ${f.separationClearanceM} m
 //

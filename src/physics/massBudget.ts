@@ -103,10 +103,10 @@ export function computeCoupledMassBudget(params: {
   const M = 0.2; // Uniform 20% mass allocation margin across every subsystem
   const marginPct = 20;
 
-  const targetTotalWetKg = configKey === 'A' ? 20.0 : 50.0;
-  const targetProbeKg = m.probeKg; // 2.000 kg SRS Target Allocation per probe
+  const targetTotalWetKg = configKey === 'A' ? 20.0 : 40.0;
+  const targetProbeKg = m.probeKg; // B uses a delivery-model proxy, not an approved probe mass.
 
-  // Baseline SRS Target Allocations (Config A from FREYA precursorAllocation.sourceKg = 20.0 kg; Config B = 50.0 kg)
+  // Concept planning targets, not individually approved subsystem allocations.
   const targets =
     configKey === 'A'
       ? {
@@ -133,6 +133,13 @@ export function computeCoupledMassBudget(params: {
           avionics: 4.75,
           reserve: 3.5,
         };
+  if(configKey === 'B'){
+    // Fit the provisional non-probe subdivisions to the governing 40 kg vehicle cap.
+    const keys=['tps','prop','n2','aeroshell','matingRing','carrier','chute','avionics','reserve'] as const;
+    const weight=keys.reduce((sum,k)=>sum+targets[k],0);
+    const available=Math.max(0,targetTotalWetKg-targets.probes);
+    keys.forEach(k=>{targets[k]*=available/weight;});
+  }
   const targetSubsystemsTotalKg =
     targets.probes +
     targets.tps +

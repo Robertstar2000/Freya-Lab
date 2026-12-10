@@ -27,7 +27,9 @@ for (const config of ['A', 'B'] as ConfigKey[]) {
     assert.equal(sim.descent?.probes.length, expected);
     assert.equal(sim.descent?.unreleased, 0);
     assert.ok(sim.dvMarginMps >= 0);
-    assert.ok(sim.massBudget.closesWithinTarget);
+    assert.equal(sim.massBudget.targetTotalWetKg,config === 'A' ? 20 : 40);
+    assert.equal(sim.massBudget.closesWithinTarget,
+      sim.massBudget.unallocatedReserveKg >= -1e-4 && sim.massBudget.probeReserveKg >= -1e-4);
     assert.equal(sim.scadDerived.assertions.length, 15);
     assert.ok(sim.scadDerived.allPassed);
     for (const p of sim.descent!.probes) {

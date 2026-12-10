@@ -70,13 +70,24 @@
         "title": "Parachute mortar cutaway",
         "source": "mortar_cutaway.scad",
         "sourceSha256": "b922d1fac990ad3cf0937e052bb81499fcbe68ef20da1348ae39b5364e78640e",
-        "unavailable": "Baseline compile did not complete."
+        "mesh": "mortar_cutaway.stl",
+        "meshSha256": "28142b689a3f77fef23ba514afd1c3ead2883034c8c50cdde9ce65bee4f1f26e",
+        "pdf": "mortar_cutaway.pdf",
+        "pdfSha256": "1006023fca5e84859abbb5ec42022e3ce257444b1ea0f5c59f7b1745d0da9c92",
+        "preview": "mortar_cutaway.png",
+        "triangles": 70696,
+        "boundsMm": [
+          410.859,
+          528.0,
+          102.0
+        ],
+        "closedEdgeTopology": true
       },
       {
         "id": "reentry2d",
         "title": "Orbital reentry schematic",
         "source": "reentry2d.scad",
-        "sourceSha256": "c15ef46e6d8f273c94d789ddab7dc2b5f1d28d76451322333d3d169a1bb6a601",
+        "sourceSha256": "fe0ce32a3e26de39521105f8b1dc2c4d9a0f0014d2fa5ed6bf86fb553f4f3b39",
         "vector": "reentry2d.svg",
         "vectorSha256": "9ca6c42b6f12cb67db93e878fad8d056c89f22e136a63c341e862c9c545063a1"
       },
@@ -84,17 +95,17 @@
         "id": "reentry_rcs",
         "title": "Reentry module ten-nozzle detail",
         "source": "reentry_rcs.scad",
-        "sourceSha256": "d2f4d4637c322a4d1dd994b6298c17667af5acbc008987ed73a5fab6ff2f75f1",
+        "sourceSha256": "e0741ec6819495dce0aa7f5c1c8d20706650e6b7b2bd0f57729df159798bc51f",
         "mesh": "reentry_rcs.stl",
-        "meshSha256": "b61b9360e341088bcf9d81af8bb13f5d30803782ec109ac5fad4e85c0417d346",
+        "meshSha256": "82283b48d6b4f863faa909f85997047f9b516b5cd78e93c99ee80fdfcda007d2",
         "pdf": "reentry_rcs.pdf",
-        "pdfSha256": "42bef7d00992a384217ca3d70569672ae922a308d89b18774816f89ac5d6048b",
+        "pdfSha256": "40b865ff1042ba1a64be4d08c403428d062cdb8f92eec9640cb04cc8396f6e08",
         "preview": "reentry_rcs.png",
-        "triangles": 2964,
+        "triangles": 2940,
         "boundsMm": [
           306.192,
-          376.0,
-          84.263
+          375.0,
+          43.526
         ],
         "closedEdgeTopology": true
       },
@@ -102,14 +113,14 @@
         "id": "reentry_module",
         "title": "Detached reentry module assembly",
         "source": "reentry_module.scad",
-        "sourceSha256": "be48e5384e776335160e7d34e2037fd264883913b5f89ed3772f47c89c17a0e4",
+        "sourceSha256": "7492ac8f956623acbb7a6d2997c81d3a70c4e04be210403dedd5745dba72caf5",
         "unavailable": "Baseline compile did not complete."
       },
       {
         "id": "capsule",
         "title": "Full capsule assembly",
         "source": "capsule.scad",
-        "sourceSha256": "2cd4fcd9327c0130873b86988ed771648ae869486d4c176aea78242fe8273721",
+        "sourceSha256": "475df6dc7a98b9eabeabbfaf408c409647d14856364f5f4ecebd97cda21d3afe",
         "unavailable": "Baseline compile did not complete."
       }
     ],
@@ -181,13 +192,24 @@
         "title": "Parachute mortar cutaway",
         "source": "mortar_cutaway.scad",
         "sourceSha256": "d13c3138692479c99e6ab7ab8b6c555c0728be46718ef5ccdd87fbae10011e3d",
-        "unavailable": "Baseline compile did not complete."
+        "mesh": "mortar_cutaway.stl",
+        "meshSha256": "b2f2063a1291a5319fae2de5943b5f69ad22319fe1d5f7a4aba7f8011ad3afba",
+        "pdf": "mortar_cutaway.pdf",
+        "pdfSha256": "49c8edd41911e2c7bd652f8b666a2581646ee4337d5e1d6d557ed42ec17963a0",
+        "preview": "mortar_cutaway.png",
+        "triangles": 71052,
+        "boundsMm": [
+          378.666,
+          490.0,
+          134.3
+        ],
+        "closedEdgeTopology": true
       },
       {
         "id": "reentry2d",
         "title": "Orbital reentry schematic",
         "source": "reentry2d.scad",
-        "sourceSha256": "5c5de81cd390f796291deb26360293090556186d07b8e4d20ec5f8ac09b12508",
+        "sourceSha256": "f973f5ef95e0d4872bf7f86c5f774a5d3d1463855e75ba6d5e426c21b68c37b2",
         "vector": "reentry2d.svg",
         "vectorSha256": "40105724552662176d78e4e2d2cc2836c80d3dcc05b7b3faf454cb387a222ae5"
       },
@@ -195,17 +217,17 @@
         "id": "reentry_rcs",
         "title": "Reentry module ten-nozzle detail",
         "source": "reentry_rcs.scad",
-        "sourceSha256": "fede07eddaf843943c40bec50b31bb9ae7ccbb262b76ab7ab73c4d158f4230eb",
+        "sourceSha256": "e664f2acd76485af705414698e2cb68a8c5b6a7481f2be75599e38097d0c4618",
         "mesh": "reentry_rcs.stl",
-        "meshSha256": "4620166edb202f4b25ea5c2d9acf574434733eec978f746d12ff9b1c9a180ddb",
+        "meshSha256": "b0fa857a1d2bed94a217e1212cfada7624d8d7a7e96047082573f526504db8c7",
         "pdf": "reentry_rcs.pdf",
-        "pdfSha256": "4af289e9aae294f52aed48cf7888a152f5c172ccde213b9f9fd4a0230b216df5",
+        "pdfSha256": "d0a7fac745cc9101cc8ffe9de5a0aa5b5a56cfbfb6ba424a51fbe398e4ad4dd0",
         "preview": "reentry_rcs.png",
-        "triangles": 2868,
+        "triangles": 2844,
         "boundsMm": [
           286.692,
-          350.0,
-          100.763
+          349.0,
+          49.026
         ],
         "closedEdgeTopology": true
       },
@@ -213,14 +235,14 @@
         "id": "reentry_module",
         "title": "Detached reentry module assembly",
         "source": "reentry_module.scad",
-        "sourceSha256": "89e4168154df0b1d42e8d0aa2d6bc832b662b1fcc04344127e1074832c2d0a15",
+        "sourceSha256": "8c411eb237dff0233ac663fb223b8caf50388725ccd7355b35db1dd03a36ae5c",
         "unavailable": "Baseline compile did not complete."
       },
       {
         "id": "capsule",
         "title": "Full capsule assembly",
         "source": "capsule.scad",
-        "sourceSha256": "a6e03172606b86f81d78b573c2bd03d677d8f7351dc8ff0921f95d12629595d0",
+        "sourceSha256": "41c2f4d3af20535053fbbc017b45c07b616e362034666b54f1109fc17bd7d217",
         "unavailable": "Baseline compile did not complete."
       }
     ]
@@ -228,7 +250,7 @@
   "designNotes": [
     {
       "title": "Ten attitude-control thrusters",
-      "reason": "The nozzle count is confirmed. The two additional mirrored nozzle stations are provisional geometry; installation, clearances, plume, valve allocation and attitude-control verification remain open."
+      "reason": "Six canted nozzles serve X/Y and off-axis control. Four tangential roll nozzles form two opposite-facing pairs at stations 180\u00b0 apart; the clockwise and counterclockwise commands each pair opposite stations and opposing exhaust directions. Dimensions, clearances, valve allocation and control authority remain unverified."
     }
   ]
 }

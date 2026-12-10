@@ -25,3 +25,12 @@ test('trade page uses live model outputs as screening, not hardware or requireme
  assert.match(s,/positive model budget is not a service commitment/);
  assert.doesNotMatch(s,/archive|historical|lab.on.chip|pathfinder|scintillator/i);
 });
+
+test('each owner-specified roll command is an opposing thrust couple',async()=>{
+ const {ATTITUDE_NOZZLE_COUNT, OFF_AXIS_NOZZLE_COUNT,ROLL_CASES}=await import('../src/physics/attitudeLayout');
+ assert.equal(ATTITUDE_NOZZLE_COUNT,OFF_AXIS_NOZZLE_COUNT+4);
+ for(const c of ROLL_CASES){
+  assert.equal(c.firings.reduce((f,n)=>f+n.thrustX,0),0);
+  assert.equal(Math.sign(c.firings.reduce((m,n)=>m-n.stationY*n.thrustX,0)),c.momentSign);
+ }
+});

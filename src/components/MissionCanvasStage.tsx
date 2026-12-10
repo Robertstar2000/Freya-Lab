@@ -338,9 +338,7 @@ export const MissionCanvasStage: React.FC = () => {
         }
         ctx.fillStyle = '#10b981'; // CW/CCW roll jet node
         ctx.fillRect(-3.5, -85.5, 7, 5);
-        // Projected centers of the additional shoulder pair. No firing law is implied.
-        ctx.fillStyle = '#88d5f2';
-        for (const sx of [-15, 15]) {ctx.beginPath();ctx.arc(sx, -95, 2.6, 0, 2*Math.PI);ctx.fill();}
+        // A side view does not resolve both mirrored tangential roll stations. The plan is shown in Mission.
 
         // Bell Nozzle pointing -Y (for retro burn when oriented retro-forward)
         ctx.fillStyle = '#94a3b8';

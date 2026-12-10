@@ -20,7 +20,7 @@
 //
 // ---------------- GATE-BY-GATE FORMULAS & LIVE SUBSTITUTIONS ----------------
 //
-// [GATE 01] HOST SEPARATION & COLD-GAS RCS (confirmed ten jets; additional-pair placement and control allocation provisional)
+// [GATE 01] HOST SEPARATION & COLD-GAS RCS (ten nozzles: six canted, four opposed tangential roll; authority unverified)
 //   Formula : m_sep = m_wet * dv_sep / (Isp * g_0)
 //   Live    : dv_sep = 0.2 m/s, clearance = 20 m
 //

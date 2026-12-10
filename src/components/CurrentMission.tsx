@@ -2,6 +2,7 @@ import React from 'react';
 import { useFreya } from '../context/FreyaContext';
 import { GROUND_SCIENCE_CUES } from '../physics/groundSciencePlayback';
 import { TIMELINE_PHASES } from '../physics/flightEngine';
+import { ROLL_CASES } from '../physics/attitudeLayout';
 
 const card='rounded-xl border border-slate-200 bg-white p-5';
 const link='font-semibold text-sky-800 underline underline-offset-4';
@@ -22,6 +23,31 @@ const config=[
  {id:'B',year:2031,mission:'Expanded science mission',vehicles:2,probes:7,mass:40,diameter:1.1,chute:2,propulsion:'Hybrid retro engine',payload:'Seven probes per capsule in two payload sets (3 + 4). Experiment assignments and individual probe allocations remain open.'},
 ] as const;
 
+function RollLayout(){
+ return <section className={card+' space-y-3'} aria-label="Ten-thruster control layout">
+   <h2 className="text-xl font-bold">Ten-thruster attitude-control layout</h2>
+   <p>Four tangential nozzles form two roll stations 180° apart. Each station has two opposite-facing nozzles; each roll command fires one nozzle at each station.</p>
+   <div className="grid gap-3 sm:grid-cols-2">
+    {ROLL_CASES.map(entry=><figure key={entry.name} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+     <figcaption className="font-semibold">{entry.name} pair</figcaption>
+     <svg viewBox="0 0 220 125" className="mx-auto w-full max-w-[260px]" role="img" aria-label={entry.name+" roll pair with opposite thrust at the two stations"}>
+      <circle cx="110" cy="62" r="39" fill="#e0edf5" stroke="#406076" strokeWidth="2"/>
+      <text x="110" y="66" textAnchor="middle" fill="#213749" fontSize="10">VIEW FROM +Z</text>
+      {entry.firings.map(({stationY,thrustX})=>{
+       const y=62-39*stationY,end=110+65*thrustX;
+       return <g key={stationY}>
+        <circle cx="110" cy={y} r="5" fill="#086b71"/>
+        <text x="108" y={y+(stationY===1?-9:18)} textAnchor="middle" fontSize="9" fill="#23485c">{stationY===1?'+Y station':'−Y station'}</text>
+        <path d={`M110 ${y}H${end}m${-8*thrustX} -5 l${8*thrustX} 5 l${-8*thrustX} 5`} fill="none" stroke="#08757e" strokeWidth="2.5"/>
+       </g>;
+      })}
+     </svg>
+    </figure>)}
+   </div>
+   <p className="text-sm text-slate-700">Arrows show thrust on the vehicle, opposite the exhaust direction. The other six nozzles are assigned to X/Y translation and attitude changes about the other axes. Confirm mounting, plume clearance, plumbing and control authority before flight.</p>
+ </section>;
+}
+
 export function CurrentMissionBrief(){
  return <article className="space-y-5">
   <header className={card+' space-y-3'}>
@@ -36,6 +62,7 @@ export function CurrentMissionBrief(){
     <p>{p.propulsion}. Both configurations require ten cold-gas thrusters for full attitude control. The installed layout, plumbing and control allocation still need verification.</p><p className="text-sm text-slate-700">{p.payload}</p>
    </div>)}
   </section>
+  <RollLayout/>
   <section className={card+' space-y-3'}><h2 className="text-xl font-bold">Mission sequence</h2><ol className="grid gap-2 md:grid-cols-3">{TIMELINE_PHASES.map((phase,i)=><li className="rounded border border-slate-200 p-3" key={phase.id}><h3 className="font-semibold">{String(i+1).padStart(2,'0')} · {phases[i][0]}</h3><p className="mt-1 text-sm text-slate-700">{phases[i][1]}</p></li>)}</ol>
    <p className="text-sm text-slate-700">The lab animation shows one representative entry vehicle at a time. In Config B the seven shown probe tracks are for one capsule, not the complete fourteen-probe mission.</p>
   </section>
@@ -56,7 +83,7 @@ export function CurrentMissionTrades(){
  const range=impact?.length?`${Math.min(...impact).toFixed(1)}–${Math.max(...impact).toFixed(1)} m/s`:'Not produced';
  const rows=[
   ['Arrival and entry targeting',`Case assumes ${m.orbitKm.toFixed(0)} km parking orbit; modeled burn delivers ${sim.deliveredDv.toFixed(1)} m/s. ${sim.coast.reached?'Modeled entry interface reached.':'Modeled entry interface not reached.'}`,'Compare parking-orbit vs direct arrival only once the host injection state exists. Confirm trajectory dispersion, attitude knowledge, ignition and jettison windows.'],
-  ['Propulsion and attitude',`Config ${state.configKey} models a ${state.configKey==='A'?'solid':'hybrid'} retro burn and ${(sim.gas.initialKg*1000).toFixed(1)} g stored N₂ at ${f.tankBar.toFixed(0)} bar.`,'Verify placement, orientation and control authority for the required ten cold-gas thrusters. Confirm finite-burn performance, valve routing, tanks and fault cases. Model allocation is not an as-built mass or motor selection.'],
+  ['Propulsion and attitude',`Config ${state.configKey} models a ${state.configKey==='A'?'solid':'hybrid'} retro burn and ${(sim.gas.initialKg*1000).toFixed(1)} g stored N₂ at ${f.tankBar.toFixed(0)} bar.`,'The required arrangement is four tangential roll nozzles at two opposed stations plus six X/Y and off-axis nozzles. Verify placement and control authority. Confirm finite-burn performance, valve routing, tanks and fault cases. Model allocation is not an as-built mass or motor selection.'],
   ['Thermal protection and stability',sim.thermalSoak?`Model predicts ${sim.thermalSoak.minRemainingMm.toFixed(1)} mm residual TPS and ${sim.thermalSoak.peakBulkC.toFixed(0)} °C maximum bulk temperature.`:'No thermal-soak result for this trajectory.','Compare material and thickness against heating, mass distribution, uncertainty and bondline limits. Select and qualify the thermal stack with tests.'],
   ['Carrier extraction and descent',extract?.reached?`At the model gate: Mach ${extract.extractionMach.toFixed(2)} and ${extract.extractionQPa.toFixed(0)} Pa. Model carrier chute Ø${m.pcmChuteM.toFixed(1)} m; probe drogue Ø${m.probeChuteM.toFixed(2)} m.`:'No completed model extraction point in this trajectory.','Compare deployment load, inflation and clearance for each configuration. Neither an envelope check nor the animation qualifies the actual chute.'],
   ['Impact and sample access',`Tracked impact speed ${range}. Model nose depths: sand ${depths[0]?.toFixed(1)??'—'}, duricrust ${depths[1]?.toFixed(1)??'—'}, sandstone ${depths[2]?.toFixed(1)??'—'} cm.`,'Compare chute size, soil resistance and impact shock against survival and actual sample recovery. Predicted nose depth is not a measurement of the depth from which the auger collected sample.'],
