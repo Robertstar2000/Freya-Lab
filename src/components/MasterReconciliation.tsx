@@ -79,7 +79,7 @@ export function MasterCad() {
    </div>
    <dl className="grid gap-3 md:grid-cols-2">{MASTER_PROBE_VISUAL_MAP.map(({label,detail})=><div className="rounded border border-slate-200 p-3" key={label}><dt className="font-semibold">{label}</dt><dd className="text-sm">{detail}</dd></div>)}</dl>
    <p className="text-sm text-slate-700">Fourteen independent wedges index at 25.714° around the central sleeve. The Ø44 mm rotor sits inside a Ø45 mm bore; double walls leave a 1.00 mm nominal clear gap. The 90 mm cavity provides 4.0 cc working volume plus at least 0.4 cc target headspace. Inspect the mounting sheet for the nose and shoulder fastener bores, direct-drive mini stepper mounts, and the drilled avionics tray. These are concept envelopes, not fabrication or flight verification.</p>
-   <p><a href="#live-probe-drawings" className="rounded bg-sky-700 px-4 py-2 text-white">Open checked CAD downloads</a></p>
+   <div className="flex flex-wrap gap-3"><a href="#probe-drawing-library" className="rounded bg-sky-700 px-4 py-2 text-white">Motion and subcomponent drawings</a><a href="#live-probe-drawings" className="rounded border border-slate-300 px-4 py-2 text-sky-900">Assembly CAD downloads</a></div>
    <p><a href="/?view=flight&flight=science-experiment#science-experiment-trade-study" className="text-sky-800 underline">Read the 14-vial packaging and impact trade</a></p>
  </section>;
 }

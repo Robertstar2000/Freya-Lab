@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Isolate hardware from active SCAD source and compile native orthographic paths."""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from hashlib import sha256
+import re, subprocess, tempfile, math, html, json
+from reportlab.pdfgen import canvas
+from reportlab.lib.colors import HexColor
+from reportlab.lib.pagesizes import A4, landscape
+
+ROOT=Path(__file__).resolve().parents[1]
+BASE=ROOT/'public/assets/current-cad'
+OUT=BASE/'probe-drawings'
+MASTER=(BASE/'A/probe.scad').read_bytes()
+assert MASTER==(BASE/'B/probe.scad').read_bytes(), 'Probe baselines differ; render separate configurations.'
+HASH=sha256(MASTER).hexdigest()
+SCAD=MASTER.decode().split('if(view=="plan")')[0]
+assert SCAD.endswith('}\n'), 'Active view selector signature moved'
+BARE=re.sub(r'//[^\n]*','',SCAD)
+
+def split(x):
+ out=[]; last=0; d=p=b=0
+ for i,c in enumerate(x):
+  d+=(c=='{')-(c=='}');p+=(c=='(')-(c==')');b+=(c=='[')-(c==']')
+  if c in ';}' and d==p==b==0:
+   q=x[last:i+1].strip()
+   if q: out.append(q)
+   last=i+1
+ return out
+
+def body(name):
+ m=re.search(r'\bmodule\s+'+name+r'\s*\([^\n]*?\)\s*\{',BARE)
+ start=m.end();d=1;i=start
+ while d:
+  c=BARE[i];d+=(c=='{')-(c=='}');i+=1
+ return split(BARE[start:i-1])
+
+def select(name,*rows,pre=()):
+ src=body(name)
+ return '\n'.join(src[i] for i in (*pre,*rows))
+
+def peel(statement):
+ return split(statement[statement.find('{')+1:statement.rfind('}')])
+
+L=lambda *rows:select('sample_tools',*rows,pre=(1,2,3))
+AV=lambda *rows:select('avionics_and_chute',*rows,pre=(0,1,2))
+AM=lambda *rows:select('auger_motor_mount',*rows,pre=(0,))
+LS=lambda *rows:'inspect=false;\n'+select('load_sleeve',*rows)
+S=[]
+def add(id,title,desc,shape): S.append((id,title,desc,shape))
+add('shell-a','Composite service shell · negative Y','Shell half with seam lips and service counterbores. The composite layup is not modeled.','shell_half(-1);')
+add('shell-b','Composite service shell · positive Y','Opposite shell half, with model-native service edge and counterbores.','shell_half(1);')
+add('nose','Steel nose, collar and fins','Central intake and four axial pilot bores; three radial fins are integral to the modeled body.',select('nose_and_auger',0))
+add('nose-retainers','Fin retainer heads','Three repeated screw-head envelopes; threads and shanks are not modeled.',select('nose_and_auger',1))
+add('auger','Center auger','Nominal inspection position. The commanded 40 mm stroke is on the motion sheet; threads and stroke engagement are not modeled.',select('nose_and_auger',2))
+add('sleeve','Fixed load sleeve','Intact nominal sleeve, not the sectioned display used for the assembly cutaway.',LS(0))
+add('nose-seat','Piloted compression seat','Model includes the four axial counterbores and stepped load-bearing interfaces.',LS(1))
+add('feed-collar','Slotted outlet collar','Fixed sleeve outlet slot at the scraper level. Strength at the reduced section is unverified.',LS(2))
+add('sleeve-flange','Upper sleeve flange','Nominal annular flange at the upper end of the fixed sleeve.',LS(3))
+add('load-bridge','Ribbed upper load bridge','Saddle, ribs and three counterbored mounting bosses. The model does not establish strength.', 'upper_load_bridge();')
+add('drive-mounts','Carousel stepper flange and mount','Lower and upper fixed flanges, including their native bolt-circle profiles.',select('drive_and_bearings',2,7))
+add('annular-stepper','Annular carousel stepper envelope','Fixed stator model and repeated exterior blocks. A motor part number has not been selected.',select('drive_and_bearings',3,4))
+add('bearings','Carousel bearing seats','Two identical annular seats shown at their installed separation.',select('drive_and_bearings',5,6))
+add('drive-coupling','Carousel direct drive coupling','Smooth directly driven collar and mating flange; no reduction gear.',select('drive_and_bearings',8,9))
+add('auger-mount','Auger motor mounting flange','Four-hole mounting flange isolated so the bolt pattern and central opening show in plan.',AM(1))
+add('auger-supports','Auger motor mount supports','Three repeated support tabs at the top-hat shoulder, isolated from the drilled flange.',AM(2))
+add('auger-stepper','Auger mini stepper envelope','Ø19 motor envelope, directly powering both rotation and axial feed in the concept.',AM(3))
+add('auger-coupler','Auger coupler envelope','Illustrative annular geometry. It does not prove engagement throughout the 40 mm stroke.',AM(4))
+add('rotor-frame','Carousel carrier and driven flange','Carrier frame, repeated retention clips and smooth driven flange. Vials omitted on this sheet.',select('rotor',0,1,2,3))
+add('rotor','Loaded 14-station carousel','Complete indexed rotor with fourteen identical wedge vessel envelopes and bottom piezos.','rotor();')
+add('wedge-vial','Wedge vial, one of fourteen','One representative vessel. Model cavity is 90 mm deep with 4.0 cc nominal working capacity.','vial();')
+add('bottom-piezo','Dry-side piezo, one of fourteen','One representative package with model electrodes on the dry side of the pressure boundary.','bottom_piezo();')
+add('lid-ring','Individual seal pods on lifting ring','All fourteen stations at nominal lifted position. The modeled lift value is 12 mm.','lifted_seal();')
+add('lid-pod','Lid, seal and MEMS, one of fourteen','One representative pod with seal and MEMS package. Footprint and routing are conceptual.','lid_pod();')
+add('seal','Seal element, one of fourteen','Model-native seal outline from an individual lifting pod.',select('lid_pod',1))
+add('mems','Lid MEMS and board, one of fourteen','Representative sensor and board envelope; no selected sensor bill of materials.',select('lid_pod',2,3,4))
+add('lift-guides','Lid lift guides and bearing blocks','Repeated guide rods and bearing blocks shown at their modeled installed separation.',L(0))
+add('lid-mount','Lid stepper mounting bracket','Offset two-hole bracket with center screw passage.',L(4))
+add('lid-stepper','Lid mini stepper envelope','Ø12 direct-drive motor envelope. No selected motor or torque qualification.',L(5))
+add('lid-screw','Lid lead screw and follower','Native lead-screw and follower envelopes; actual thread shape is not modeled.',L(6,7,8))
+add('scraper','Fixed scraper chute','Chute floor and side rails feeding one parked station.',L(9,10))
+add('brush','Vial seal brush','Mount and bristle envelopes in the modeled fixed orientation.',L(11))
+add('pcb','Probe avionics PCB assembly','Board with four mounting bores and simplified electronic / header package envelopes.',AV(3,6,7,8,9))
+add('electronics-tray','Electronics trays and standoffs','Repeated tray rails and standoffs at the active board interface.',AV(4,5))
+add('harness','Probe harness routing','Two modeled harness runs. Conductors, connectors and strain-relief are not detailed.',AV(10,11))
+add('chute','Packed chute canister','Canister, lid and external rings. Fabric, shrouds and deployer internals are not modeled.',AV(12,13,14))
+ant=peel(body('avionics_and_chute')[15])
+assert len(ant)==4
+add('antenna','Antenna coils, mounts and routing','Repeated antenna envelopes, seats, fastener heads and local cable routes.',AV(15))
+add('antenna-mount','Antenna mount and fastener heads','The paired mount blocks and their native head envelopes; threads are not modeled.',AV()+'\nfor(s=[-1,1]) {\n'+'\n'.join(ant[:2])+'\n}')
+add('shell-fasteners','Shell service screw heads','Repeated inspection head envelopes. They are not selected or fully modeled fasteners.',body('cutaway_shell')[2])
+
+# Fixed axes expressed as OpenSCAD rotations before native projection.
+VIEWS=('FRONT / FROM +Y','RIGHT / FROM +X','TOP / FROM +Z')
+OPS=('rotate([0,0,180]) rotate([90,0,0])','rotate([0,0,-90]) rotate([0,-90,0])','')
+STEP=1000
+def create(row,tmp):
+ id,title,desc,shape=row
+ source=tmp/(id+'.scad');native=tmp/(id+'.svg')
+ q=SCAD+'\nmodule selected() {\n'+shape+'\n}\n'
+ for i,op in enumerate(OPS):
+  q+=f'translate([{STEP*i},0]) projection(cut=false) {op} selected();\n'
+ source.write_text(q)
+ run=subprocess.run(['openscad','--hardwarnings','-o',str(native),str(source)],capture_output=True,text=True,timeout=200)
+ if run.returncode or not native.exists():
+  raise RuntimeError(f'{id}: {run.stderr}')
+ raw=native.read_text()
+ cont=[[] for op in OPS]
+ for match in re.findall(r'^M (.*?)\bz',raw,re.M|re.S):
+  points=[(float(x),float(y)) for x,y in re.findall(r'(-?[\d.]+(?:e[-+]?\d+)?),(-?[\d.]+(?:e[-+]?\d+)?)',match,re.I)]
+  if len(points)<3: continue
+  idx=round(sum(p[0] for p in points)/len(points)/STEP)
+  if not 0<=idx<3: raise ValueError(f'{id}: incorrect panel')
+  cont[idx].append([(x-idx*STEP,y) for x,y in points])
+ if any(not c for c in cont): raise ValueError(f'{id}: missing native contours')
+ if id=='auger-mount' and len(cont[2])!=6:
+  raise ValueError('Auger motor flange plan must show outer perimeter, bore and four fastener holes')
+ return cont
+
+W,H=landscape(A4)
+DARK='#10283b'
+TEAL='#157980'
+INK='#24485b'
+BG='#f2f7fa'
+FILL='#dcebf0'
+BORDER='#c2d4db'
+
+def render(row, result, page, pdf):
+ id,title,desc,_=row
+ pdf.bookmarkPage(id);pdf.addOutlineEntry(title,id,level=0,closed=False)
+ svg=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.4f} {H:.4f}" width="297mm" height="210mm" role="img"><title>{html.escape(title)}</title>',
+      '<style>text{font-family:Arial,sans-serif} path{vector-effect:non-scaling-stroke}</style>']
+ def rect(x,y,w,h,c,sc=None):
+  pdf.setFillColor(HexColor(c))
+  if sc: pdf.setStrokeColor(HexColor(sc));pdf.setLineWidth(.65)
+  pdf.rect(x,H-y-h,w,h,fill=1,stroke=int(bool(sc)))
+  svg.append(f'<rect x="{x:.3f}" y="{y:.3f}" width="{w:.3f}" height="{h:.3f}" fill="{c}"'+(f' stroke="{sc}" stroke-width=".65"' if sc else '')+'/>')
+ def txt(x,y,t,sz,color=INK,bold=False):
+  pdf.setFillColor(HexColor(color));pdf.setFont('Helvetica-Bold' if bold else 'Helvetica',sz);pdf.drawString(x,H-y,t)
+  svg.append(f'<text x="{x:.3f}" y="{y:.3f}" fill="{color}" font-size="{sz}"'+(' font-weight="bold"' if bold else '')+f'>{html.escape(t)}</text>')
+ def line(x,y,X,Y,c=TEAL):
+  pdf.setStrokeColor(HexColor(c));pdf.setLineWidth(.6);pdf.line(x,H-y,X,H-Y)
+  svg.append(f'<line x1="{x:.3f}" y1="{y:.3f}" x2="{X:.3f}" y2="{Y:.3f}" stroke="{c}" stroke-width=".6"/>')
+ rect(0,0,W,H,'#ffffff')
+ rect(0,0,W,96,DARK)
+ txt(31,31,f'FREYA / PROBE HARDWARE / A + B COMMON GEOMETRY / SHEET {page:02d} OF {len(S):02d}',10,'#8fd7dc',True)
+ txt(31,67,title,27,'#ffffff',True)
+ txt(31,110,'ORTHOGRAPHIC VISIBLE PROFILES · NO HIDDEN LINES · MILLIMETERS',9,TEAL,True)
+ txt(31,130,desc,11,INK,False)
+ panel=(W-72)/3
+ for i,(curves,view) in enumerate(zip(result,VIEWS)):
+  x=31+i*(panel+5)
+  y=151
+  rect(x,y,panel,334,BG,BORDER)
+  txt(x+10,y+19,view,9,TEAL,True)
+  flat=[p for c in curves for p in c]
+  left,right=min(p[0] for p in flat),max(p[0] for p in flat)
+  low,high=min(p[1] for p in flat),max(p[1] for p in flat)
+  dw,dh=right-left,high-low
+  scale=min((panel-49)/max(dw,.1),249/max(dh,.1),80)
+  Cx=x+panel/2;Cy=y+158
+  place=lambda a,b:(Cx+(a-(left+right)/2)*scale,Cy+(b-(low+high)/2)*scale)
+  p=pdf.beginPath();source=[]
+  for curve in curves:
+   for j,(a,b) in enumerate(curve):
+    X,Y=place(a,b)
+    (p.lineTo if j else p.moveTo)(X,H-Y)
+    source.append(f'{"L" if j else "M"}{X:.3f} {Y:.3f}')
+   p.close()
+   source.append('Z')
+  pdf.setFillColor(HexColor(FILL));pdf.setStrokeColor(HexColor(INK));pdf.setLineWidth(.6);pdf.drawPath(p,fill=1,stroke=1,fillMode=0)
+  svg.append(f'<path d="{" ".join(source)}" fill="{FILL}" stroke="{INK}" fill-rule="evenodd" stroke-width=".6"/>')
+  txt(x+10,y+302,f'PROJECTED SIZE  {dw:.2f} × {dh:.2f} mm',9,INK,True)
+  bar=10**math.floor(math.log10(96/scale))
+  if bar*scale<34:bar*=2
+  xx=x+11;yy=y+318;XX=xx+bar*scale
+  line(xx,yy,XX,yy);line(xx,yy-2,xx,yy+2);line(XX,yy-2,XX,yy+2)
+  txt(XX+6,yy+3,f'{bar:g} mm',8,TEAL,False)
+ line(31,508,W-31,508,BORDER)
+ txt(31,525,'Exact native projected outline from the selected source solids. Panels scale independently; use the bars and dimension labels.',9,INK,False)
+ txt(31,542,'Concept review only. Selection of envelopes does not establish fit, motion, shock survival or fabrication tolerances.',9,INK,True)
+ txt(31,560,f'BASELINE SCAD SHA-256  {HASH}',8,TEAL,False)
+ txt(31,576,'Repeated features and holes can overlap or be obscured in a visible silhouette; see the mounting schedule and SCAD for full geometry.',8,INK,False)
+ svg.append('</svg>')
+ svgname=f'three-view-{id}.svg';(OUT/svgname).write_text('\n'.join(svg))
+ pdf.showPage()
+ return {'id':id,'title':title,'page':page,'description':desc,'svg':svgname}
+
+def main():
+ OUT.mkdir(exist_ok=True,parents=True)
+ assert len({r[0] for r in S})==len(S)
+ pdfname='probe-three-view-sheets.pdf'
+ with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(max_workers=4) as pool:
+  tmp=Path(tmp)
+  pdf=canvas.Canvas(str(OUT/pdfname),pagesize=(W,H),invariant=True)
+  pdf.setTitle('FREYA probe hardware: three-view drawing set')
+  pdf.setAuthor('FREYA Engineering Lab')
+  rows=[]
+  for page,(row,views) in enumerate(zip(S,pool.map(lambda r:create(r,tmp),S)),1):
+   rows.append(render(row,views,page,pdf))
+   print(f'{page:02d} {row[0]}: '+','.join(str(len(p)) for p in views),flush=True)
+  pdf.save()
+ (OUT/'subassemblies.json').write_text(json.dumps({'sourceSha256':HASH,'pdf':pdfname,'drawings':rows},indent=2,ensure_ascii=False)+'\n')
+
+if __name__=='__main__':main()

@@ -1,0 +1,279 @@
+{
+  "sourceSha256": "0cce4b21d90d00dc34461b8a81dad7ccb5c66b2a33752b5bd32be87ee24d0f9c",
+  "pdf": "probe-three-view-sheets.pdf",
+  "drawings": [
+    {
+      "id": "shell-a",
+      "title": "Composite service shell · negative Y",
+      "page": 1,
+      "description": "Shell half with seam lips and service counterbores. The composite layup is not modeled.",
+      "svg": "three-view-shell-a.svg"
+    },
+    {
+      "id": "shell-b",
+      "title": "Composite service shell · positive Y",
+      "page": 2,
+      "description": "Opposite shell half, with model-native service edge and counterbores.",
+      "svg": "three-view-shell-b.svg"
+    },
+    {
+      "id": "nose",
+      "title": "Steel nose, collar and fins",
+      "page": 3,
+      "description": "Central intake and four axial pilot bores; three radial fins are integral to the modeled body.",
+      "svg": "three-view-nose.svg"
+    },
+    {
+      "id": "nose-retainers",
+      "title": "Fin retainer heads",
+      "page": 4,
+      "description": "Three repeated screw-head envelopes; threads and shanks are not modeled.",
+      "svg": "three-view-nose-retainers.svg"
+    },
+    {
+      "id": "auger",
+      "title": "Center auger",
+      "page": 5,
+      "description": "Nominal inspection position. The commanded 40 mm stroke is on the motion sheet; threads and stroke engagement are not modeled.",
+      "svg": "three-view-auger.svg"
+    },
+    {
+      "id": "sleeve",
+      "title": "Fixed load sleeve",
+      "page": 6,
+      "description": "Intact nominal sleeve, not the sectioned display used for the assembly cutaway.",
+      "svg": "three-view-sleeve.svg"
+    },
+    {
+      "id": "nose-seat",
+      "title": "Piloted compression seat",
+      "page": 7,
+      "description": "Model includes the four axial counterbores and stepped load-bearing interfaces.",
+      "svg": "three-view-nose-seat.svg"
+    },
+    {
+      "id": "feed-collar",
+      "title": "Slotted outlet collar",
+      "page": 8,
+      "description": "Fixed sleeve outlet slot at the scraper level. Strength at the reduced section is unverified.",
+      "svg": "three-view-feed-collar.svg"
+    },
+    {
+      "id": "sleeve-flange",
+      "title": "Upper sleeve flange",
+      "page": 9,
+      "description": "Nominal annular flange at the upper end of the fixed sleeve.",
+      "svg": "three-view-sleeve-flange.svg"
+    },
+    {
+      "id": "load-bridge",
+      "title": "Ribbed upper load bridge",
+      "page": 10,
+      "description": "Saddle, ribs and three counterbored mounting bosses. The model does not establish strength.",
+      "svg": "three-view-load-bridge.svg"
+    },
+    {
+      "id": "drive-mounts",
+      "title": "Carousel stepper flange and mount",
+      "page": 11,
+      "description": "Lower and upper fixed flanges, including their native bolt-circle profiles.",
+      "svg": "three-view-drive-mounts.svg"
+    },
+    {
+      "id": "annular-stepper",
+      "title": "Annular carousel stepper envelope",
+      "page": 12,
+      "description": "Fixed stator model and repeated exterior blocks. A motor part number has not been selected.",
+      "svg": "three-view-annular-stepper.svg"
+    },
+    {
+      "id": "bearings",
+      "title": "Carousel bearing seats",
+      "page": 13,
+      "description": "Two identical annular seats shown at their installed separation.",
+      "svg": "three-view-bearings.svg"
+    },
+    {
+      "id": "drive-coupling",
+      "title": "Carousel direct drive coupling",
+      "page": 14,
+      "description": "Smooth directly driven collar and mating flange; no reduction gear.",
+      "svg": "three-view-drive-coupling.svg"
+    },
+    {
+      "id": "auger-mount",
+      "title": "Auger motor mounting flange",
+      "page": 15,
+      "description": "Four-hole mounting flange isolated so the bolt pattern and central opening show in plan.",
+      "svg": "three-view-auger-mount.svg"
+    },
+    {
+      "id": "auger-supports",
+      "title": "Auger motor mount supports",
+      "page": 16,
+      "description": "Three repeated support tabs at the top-hat shoulder, isolated from the drilled flange.",
+      "svg": "three-view-auger-supports.svg"
+    },
+    {
+      "id": "auger-stepper",
+      "title": "Auger mini stepper envelope",
+      "page": 17,
+      "description": "Ø19 motor envelope, directly powering both rotation and axial feed in the concept.",
+      "svg": "three-view-auger-stepper.svg"
+    },
+    {
+      "id": "auger-coupler",
+      "title": "Auger coupler envelope",
+      "page": 18,
+      "description": "Illustrative annular geometry. It does not prove engagement throughout the 40 mm stroke.",
+      "svg": "three-view-auger-coupler.svg"
+    },
+    {
+      "id": "rotor-frame",
+      "title": "Carousel carrier and driven flange",
+      "page": 19,
+      "description": "Carrier frame, repeated retention clips and smooth driven flange. Vials omitted on this sheet.",
+      "svg": "three-view-rotor-frame.svg"
+    },
+    {
+      "id": "rotor",
+      "title": "Loaded 14-station carousel",
+      "page": 20,
+      "description": "Complete indexed rotor with fourteen identical wedge vessel envelopes and bottom piezos.",
+      "svg": "three-view-rotor.svg"
+    },
+    {
+      "id": "wedge-vial",
+      "title": "Wedge vial, one of fourteen",
+      "page": 21,
+      "description": "One representative vessel. Model cavity is 90 mm deep with 4.0 cc nominal working capacity.",
+      "svg": "three-view-wedge-vial.svg"
+    },
+    {
+      "id": "bottom-piezo",
+      "title": "Dry-side piezo, one of fourteen",
+      "page": 22,
+      "description": "One representative package with model electrodes on the dry side of the pressure boundary.",
+      "svg": "three-view-bottom-piezo.svg"
+    },
+    {
+      "id": "lid-ring",
+      "title": "Individual seal pods on lifting ring",
+      "page": 23,
+      "description": "All fourteen stations at nominal lifted position. The modeled lift value is 12 mm.",
+      "svg": "three-view-lid-ring.svg"
+    },
+    {
+      "id": "lid-pod",
+      "title": "Lid, seal and MEMS, one of fourteen",
+      "page": 24,
+      "description": "One representative pod with seal and MEMS package. Footprint and routing are conceptual.",
+      "svg": "three-view-lid-pod.svg"
+    },
+    {
+      "id": "seal",
+      "title": "Seal element, one of fourteen",
+      "page": 25,
+      "description": "Model-native seal outline from an individual lifting pod.",
+      "svg": "three-view-seal.svg"
+    },
+    {
+      "id": "mems",
+      "title": "Lid MEMS and board, one of fourteen",
+      "page": 26,
+      "description": "Representative sensor and board envelope; no selected sensor bill of materials.",
+      "svg": "three-view-mems.svg"
+    },
+    {
+      "id": "lift-guides",
+      "title": "Lid lift guides and bearing blocks",
+      "page": 27,
+      "description": "Repeated guide rods and bearing blocks shown at their modeled installed separation.",
+      "svg": "three-view-lift-guides.svg"
+    },
+    {
+      "id": "lid-mount",
+      "title": "Lid stepper mounting bracket",
+      "page": 28,
+      "description": "Offset two-hole bracket with center screw passage.",
+      "svg": "three-view-lid-mount.svg"
+    },
+    {
+      "id": "lid-stepper",
+      "title": "Lid mini stepper envelope",
+      "page": 29,
+      "description": "Ø12 direct-drive motor envelope. No selected motor or torque qualification.",
+      "svg": "three-view-lid-stepper.svg"
+    },
+    {
+      "id": "lid-screw",
+      "title": "Lid lead screw and follower",
+      "page": 30,
+      "description": "Native lead-screw and follower envelopes; actual thread shape is not modeled.",
+      "svg": "three-view-lid-screw.svg"
+    },
+    {
+      "id": "scraper",
+      "title": "Fixed scraper chute",
+      "page": 31,
+      "description": "Chute floor and side rails feeding one parked station.",
+      "svg": "three-view-scraper.svg"
+    },
+    {
+      "id": "brush",
+      "title": "Vial seal brush",
+      "page": 32,
+      "description": "Mount and bristle envelopes in the modeled fixed orientation.",
+      "svg": "three-view-brush.svg"
+    },
+    {
+      "id": "pcb",
+      "title": "Probe avionics PCB assembly",
+      "page": 33,
+      "description": "Board with four mounting bores and simplified electronic / header package envelopes.",
+      "svg": "three-view-pcb.svg"
+    },
+    {
+      "id": "electronics-tray",
+      "title": "Electronics trays and standoffs",
+      "page": 34,
+      "description": "Repeated tray rails and standoffs at the active board interface.",
+      "svg": "three-view-electronics-tray.svg"
+    },
+    {
+      "id": "harness",
+      "title": "Probe harness routing",
+      "page": 35,
+      "description": "Two modeled harness runs. Conductors, connectors and strain-relief are not detailed.",
+      "svg": "three-view-harness.svg"
+    },
+    {
+      "id": "chute",
+      "title": "Packed chute canister",
+      "page": 36,
+      "description": "Canister, lid and external rings. Fabric, shrouds and deployer internals are not modeled.",
+      "svg": "three-view-chute.svg"
+    },
+    {
+      "id": "antenna",
+      "title": "Antenna coils, mounts and routing",
+      "page": 37,
+      "description": "Repeated antenna envelopes, seats, fastener heads and local cable routes.",
+      "svg": "three-view-antenna.svg"
+    },
+    {
+      "id": "antenna-mount",
+      "title": "Antenna mount and fastener heads",
+      "page": 38,
+      "description": "The paired mount blocks and their native head envelopes; threads are not modeled.",
+      "svg": "three-view-antenna-mount.svg"
+    },
+    {
+      "id": "shell-fasteners",
+      "title": "Shell service screw heads",
+      "page": 39,
+      "description": "Repeated inspection head envelopes. They are not selected or fully modeled fasteners.",
+      "svg": "three-view-shell-fasteners.svg"
+    }
+  ]
+}

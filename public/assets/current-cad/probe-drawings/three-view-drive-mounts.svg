@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 841.8898 595.2756" width="297mm" height="210mm" role="img"><title>Carousel stepper flange and mount</title>
+<style>text{font-family:Arial,sans-serif} path{vector-effect:non-scaling-stroke}</style>
+<rect x="0.000" y="0.000" width="841.890" height="595.276" fill="#ffffff"/>
+<rect x="0.000" y="0.000" width="841.890" height="96.000" fill="#10283b"/>
+<text x="31.000" y="31.000" fill="#8fd7dc" font-size="10" font-weight="bold">FREYA / PROBE HARDWARE / A + B COMMON GEOMETRY / SHEET 11 OF 39</text>
+<text x="31.000" y="67.000" fill="#ffffff" font-size="27" font-weight="bold">Carousel stepper flange and mount</text>
+<text x="31.000" y="110.000" fill="#157980" font-size="9" font-weight="bold">ORTHOGRAPHIC VISIBLE PROFILES · NO HIDDEN LINES · MILLIMETERS</text>
+<text x="31.000" y="130.000" fill="#24485b" font-size="11">Lower and upper fixed flanges, including their native bolt-circle profiles.</text>
+<rect x="31.000" y="151.000" width="256.630" height="334.000" fill="#f2f7fa" stroke="#c2d4db" stroke-width=".65"/>
+<text x="41.000" y="170.000" fill="#157980" font-size="9" font-weight="bold">FRONT / FROM +Y</text>
+<path d="M259.750 256.730 L58.880 256.730 L58.880 268.802 L259.750 268.802 Z M263.130 348.957 L55.500 348.957 L55.500 361.270 L263.130 361.270 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
+<text x="41.000" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  43.00 × 21.65 mm</text>
+<line x1="42.000" y1="469.000" x2="90.286" y2="469.000" stroke="#157980" stroke-width=".6"/>
+<line x1="42.000" y1="467.000" x2="42.000" y2="471.000" stroke="#157980" stroke-width=".6"/>
+<line x1="90.286" y1="467.000" x2="90.286" y2="471.000" stroke="#157980" stroke-width=".6"/>
+<text x="96.286" y="472.000" fill="#157980" font-size="8">10 mm</text>
+<rect x="292.630" y="151.000" width="256.630" height="334.000" fill="#f2f7fa" stroke="#c2d4db" stroke-width=".65"/>
+<text x="302.630" y="170.000" fill="#157980" font-size="9" font-weight="bold">RIGHT / FROM +X</text>
+<path d="M521.380 256.730 L320.510 256.730 L320.510 268.802 L521.380 268.802 Z M524.760 348.957 L317.130 348.957 L317.130 361.270 L524.760 361.270 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
+<text x="302.630" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  43.00 × 21.65 mm</text>
+<line x1="303.630" y1="469.000" x2="351.916" y2="469.000" stroke="#157980" stroke-width=".6"/>
+<line x1="303.630" y1="467.000" x2="303.630" y2="471.000" stroke="#157980" stroke-width=".6"/>
+<line x1="351.916" y1="467.000" x2="351.916" y2="471.000" stroke="#157980" stroke-width=".6"/>
+<text x="357.916" y="472.000" fill="#157980" font-size="8">10 mm</text>
+<rect x="554.260" y="151.000" width="256.630" height="334.000" fill="#f2f7fa" stroke="#c2d4db" stroke-width=".65"/>
+<text x="564.260" y="170.000" fill="#157980" font-size="9" font-weight="bold">TOP / FROM +Z</text>
+<path d="M695.081 412.058 L707.442 409.798 L719.369 406.068 L730.813 400.924 L741.532 394.438 L751.431 386.707 L760.267 377.842 L767.993 367.974 L774.511 357.245 L779.630 345.813 L783.396 333.845 L785.617 321.514 L786.390 309.000 L785.617 296.486 L783.396 284.155 L779.630 272.187 L774.511 260.755 L767.993 250.026 L760.267 240.158 L751.431 231.293 L741.532 223.562 L730.813 217.076 L719.369 211.932 L707.442 208.202 L695.081 205.942 L682.575 205.185 L670.069 205.942 L657.707 208.202 L645.781 211.932 L634.337 217.076 L623.618 223.562 L613.719 231.293 L604.883 240.158 L597.157 250.026 L590.638 260.755 L585.520 272.187 L581.754 284.155 L579.532 296.486 L578.760 309.000 L579.532 321.514 L581.754 333.845 L585.520 345.813 L590.638 357.245 L597.157 367.974 L604.883 377.842 L613.719 386.707 L623.618 394.438 L634.337 400.924 L645.781 406.068 L657.707 409.798 L670.069 412.058 L682.575 412.815 Z M617.002 260.475 L615.892 259.910 L614.878 259.088 L614.154 258.054 L613.671 256.869 L613.477 255.603 L613.574 254.328 L614.009 253.119 L614.685 252.046 L615.650 251.171 L616.761 250.546 L617.968 250.206 L619.272 250.172 L620.527 250.445 L621.686 251.009 L622.652 251.832 L623.424 252.867 L623.907 254.051 L624.100 255.318 L623.956 256.592 L623.521 257.801 L622.845 258.874 L621.879 259.749 L620.769 260.374 L619.562 260.714 L618.258 260.748 Z M677.360 352.141 L672.193 351.195 L667.172 349.633 L662.391 347.480 L657.901 344.765 L653.748 341.528 L650.030 337.818 L646.795 333.687 L644.091 329.196 L641.918 324.410 L640.373 319.400 L639.455 314.238 L639.117 309.000 L639.455 303.762 L640.373 298.600 L641.918 293.590 L644.091 288.804 L646.795 284.313 L650.030 280.182 L653.748 276.472 L657.901 273.235 L662.391 270.520 L667.172 268.367 L672.193 266.805 L677.360 265.859 L682.575 265.543 L687.790 265.859 L692.956 266.805 L697.978 268.367 L702.758 270.520 L707.249 273.235 L711.402 276.472 L715.120 280.182 L718.355 284.313 L721.059 288.804 L723.232 293.590 L724.777 298.600 L725.694 303.762 L726.032 309.000 L725.694 314.238 L724.777 319.400 L723.232 324.410 L721.059 329.196 L718.355 333.687 L715.120 337.818 L711.402 341.528 L707.249 344.765 L702.758 347.480 L697.978 349.633 L692.956 351.195 L687.790 352.141 L682.575 352.457 Z M759.494 285.652 L758.336 285.182 L757.273 284.440 L756.452 283.470 L755.873 282.329 L755.583 281.081 L755.583 279.801 L755.921 278.562 L756.501 277.436 L757.370 276.489 L758.432 275.776 L759.639 275.338 L760.895 275.201 L762.198 275.372 L763.357 275.842 L764.420 276.584 L765.240 277.554 L765.820 278.695 L766.110 279.943 L766.110 281.223 L765.772 282.462 L765.192 283.588 L764.323 284.535 L763.261 285.248 L762.054 285.686 L760.750 285.823 Z M667.172 396.259 L665.964 395.886 L664.854 395.231 L663.936 394.332 L663.260 393.240 L662.874 392.021 L662.826 390.743 L663.019 389.482 L663.550 388.311 L664.323 387.297 L665.337 386.501 L666.496 385.968 L667.751 385.728 L669.055 385.797 L670.262 386.170 L671.372 386.825 L672.290 387.724 L672.918 388.816 L673.352 390.036 L673.400 391.313 L673.207 392.574 L672.676 393.745 L671.904 394.758 L670.890 395.555 L669.731 396.088 L668.475 396.327 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
+<text x="564.260" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  43.00 × 43.00 mm</text>
+<line x1="565.260" y1="469.000" x2="613.546" y2="469.000" stroke="#157980" stroke-width=".6"/>
+<line x1="565.260" y1="467.000" x2="565.260" y2="471.000" stroke="#157980" stroke-width=".6"/>
+<line x1="613.546" y1="467.000" x2="613.546" y2="471.000" stroke="#157980" stroke-width=".6"/>
+<text x="619.546" y="472.000" fill="#157980" font-size="8">10 mm</text>
+<line x1="31.000" y1="508.000" x2="810.890" y2="508.000" stroke="#c2d4db" stroke-width=".6"/>
+<text x="31.000" y="525.000" fill="#24485b" font-size="9">Exact native projected outline from the selected source solids. Panels scale independently; use the bars and dimension labels.</text>
+<text x="31.000" y="542.000" fill="#24485b" font-size="9" font-weight="bold">Concept review only. Selection of envelopes does not establish fit, motion, shock survival or fabrication tolerances.</text>
+<text x="31.000" y="560.000" fill="#157980" font-size="8">BASELINE SCAD SHA-256  0cce4b21d90d00dc34461b8a81dad7ccb5c66b2a33752b5bd32be87ee24d0f9c</text>
+<text x="31.000" y="576.000" fill="#24485b" font-size="8">Repeated features and holes can overlap or be obscured in a visible silhouette; see the mounting schedule and SCAD for full geometry.</text>
+</svg>

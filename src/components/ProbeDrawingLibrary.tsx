@@ -1,0 +1,88 @@
+import { useEffect, useState } from 'react';
+import { FileText, Images } from 'lucide-react';
+
+const base = '/assets/current-cad/probe-drawings/';
+const style = 'inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-sky-900 hover:border-sky-500';
+const assetHref = (name: string) => base + name.split('/').map(encodeURIComponent).join('/');
+
+interface DrawingRow {
+  id: string;
+  title: string;
+  page: number;
+  description?: string;
+  svg?: string;
+}
+
+interface DrawingIndex {
+  sourceSha256: string;
+  pdf: string;
+  drawings: DrawingRow[];
+}
+
+export function ProbeDrawingLibrary() {
+  const [index, setIndex] = useState<DrawingIndex | null>(null);
+  const [error, setError] = useState(false);
+  const [query, setQuery] = useState('');
+  useEffect(() => {
+    const abort = new AbortController();
+    fetch(base + 'subassemblies.json', {signal: abort.signal})
+      .then(res => {
+        if (!res.ok) throw new Error('Drawing index unavailable');
+        return res.json();
+      }).then((data: DrawingIndex) => {
+        if (!data.pdf || !Array.isArray(data.drawings)) throw new Error('Drawing index invalid');
+        setIndex(data);
+      })
+      .catch(() => { if (!abort.signal.aborted) setError(true); });
+    return () => abort.abort();
+  }, []);
+
+  const needle = query.trim().toLowerCase();
+  const rows = index?.drawings.filter(row => [row.title, row.description ?? '', row.id].some(t => t.toLowerCase().includes(needle))) ?? [];
+  return <section id="probe-drawing-library" className="scroll-mt-28 space-y-4 rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="probe-drawing-library-title">
+    <header>
+      <p className="text-xs font-bold tracking-wide text-sky-800">FREYA MECHANICAL REVIEW</p>
+      <h2 className="mt-1 text-xl font-bold text-slate-950" id="probe-drawing-library-title">Probe kinematics and subcomponent drawings</h2>
+      <p className="mt-2 max-w-4xl text-slate-700">The kinematic drawing shows what moves and what stays fixed. The front, right-side and top views isolate the hardware actually modeled in the common 14-vial OpenSCAD concept. Identical pieces share a drawing.</p>
+    </header>
+    <div className="grid gap-3 md:grid-cols-2">
+      <article className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+        <h3 className="font-bold text-slate-950">Probe kinematic drawing</h3>
+        <p className="text-sm text-slate-700">Follow the auger’s 40 mm descent, the 14-position carousel index, and the lid’s opening and sealing motion.</p>
+        <a className={style} href={base + 'probe-kinematics.pdf'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open motion drawing (PDF)</a>
+      </article>
+      <article className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+        <h3 className="font-bold text-slate-950">Three-view drawing set</h3>
+        <p className="text-sm text-slate-700">{index ? `${index.drawings.length} individual sheets with a shared orientation convention.` : 'Individual sheets with a shared orientation convention.'} Use the list below to go straight to a component.</p>
+        <a className={style} href={assetHref(index?.pdf ?? 'probe-three-view-sheets.pdf')} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open full drawing set (PDF)</a>
+      </article>
+    </div>
+    <figure className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <a href={base + 'probe-kinematics.pdf'} target="_blank" rel="noreferrer" aria-label="Open full-size probe kinematic drawing">
+        <img src={base + 'probe-kinematics.png'} loading="lazy" width={1737} height={1228} className="mx-auto max-h-[36rem] w-full object-contain" alt="Three probe states: stowed at the head datum, auger advanced 40 mm with lid raised, and lid closing after carousel indexing; top view shows 14 numbered stations."/>
+      </a>
+      <figcaption className="border-t border-slate-200 px-3 py-2 text-sm text-slate-600">Motion preview. Open the PDF to read dimensions and verification notes at full size.</figcaption>
+    </figure>
+    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"><strong>Concept review, not fabrication drawings.</strong> The illustrated motion is the commanded sequence, not proof of clearances, coupling through the full stroke, regolith transfer, or strength. Unselected hardware is shown only as a packaging envelope.</p>
+    {!index && !error && <p role="status" className="text-sm text-slate-600">Loading the component index…</p>}
+    {error && <p role="alert" className="text-sm text-amber-900">The component index did not load. You can still open the full PDF above.</p>}
+    {index && <details className="rounded-lg border border-slate-200 p-3" open>
+      <summary className="cursor-pointer font-semibold text-slate-950">Find an individual drawing</summary>
+      <label className="mt-3 block text-sm font-medium text-slate-700">Filter by component
+        <input className="mt-1 block w-full max-w-sm rounded border border-slate-300 px-3 py-2" type="search" placeholder="e.g., auger, chute, vial" value={query} onChange={e=>setQuery(e.target.value)}/>
+      </label>
+      {rows.length === 0 ? <p className="mt-3 text-sm text-slate-600" role="status">No components match that search.</p> :
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-label="Individual probe drawings">
+        {rows.map(row => <li className="rounded border border-slate-200 p-3" key={row.id}>
+          <p className="text-sm font-semibold text-slate-950">{row.title}</p>
+          {row.description && <p className="mt-1 text-sm text-slate-600">{row.description}</p>}
+          <div className="mt-2 flex flex-wrap gap-3 text-sm font-medium text-sky-800 underline">
+            <a href={`${assetHref(index.pdf)}#page=${row.page}`} target="_blank" rel="noreferrer" aria-label={`Open ${row.title} in PDF on page ${row.page}`}>PDF p. {row.page}</a>
+            {row.svg && <a className="inline-flex items-center gap-1" href={assetHref(row.svg)} download aria-label={`Download SVG for ${row.title}`}><Images size={14} aria-hidden="true"/>SVG</a>}
+          </div>
+        </li>)}
+      </ul>}
+      <p className="mt-3 break-all text-xs font-mono text-slate-500">Probe OpenSCAD SHA-256: {index.sourceSha256}</p>
+    </details>}
+  </section>;
+}

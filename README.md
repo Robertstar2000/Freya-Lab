@@ -16,3 +16,7 @@ See the CAD download manifest and its generator for provenance and export limita
 ## 14-vial probe baseline
 
 The December 12 revision replaces the active carousel with 14 independently sealed wedge vessels and updates the CAD downloads and pressure simulation. The Mission Lab trade study records the 10 mm shell assumption, the stationary auger sleeve, and the open shock, mass and sample-access gates. The pressure response is illustrative and is not a life-detection claim. The original mission pitch is a historical source.
+
+### Probe drawing library
+
+Open **CAD & SCAD → Motion and subcomponent drawings**. The motion sheet records the commanded 40 mm auger stroke (8 shaft turns/mm), lid lift, and 14-position indexing; it is a schematic, not an interference or validation result. The component index links individual front, right-side and top sheets and the complete PDF. The component geometry is projected from the common active OpenSCAD source. Build the assets with `python scripts/build-probe-kinematics.py` and `python scripts/build-probe-orthos.py`.

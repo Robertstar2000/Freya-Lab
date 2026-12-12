@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+
+const base=new URL('../public/assets/current-cad/',import.meta.url);
+const dir=new URL('probe-drawings/',base);
+const text=(file:string)=>readFileSync(new URL(file,dir),'utf8');
+const pdf=(file:string)=>readFileSync(new URL(file,dir)).subarray(0,4).toString();
+test('component drawing schedule ships with the exact shared probe source and all view files',()=>{
+ const index=JSON.parse(text('subassemblies.json')) as {
+   sourceSha256:string;pdf:string;drawings:{id:string;title:string;page:number;svg?:string}[];
+ };
+ const hash=(file:string)=>createHash('sha256').update(readFileSync(new URL(file,base))).digest('hex');
+ assert.equal(index.sourceSha256,hash('A/probe.scad'));
+ assert.equal(index.sourceSha256,hash('B/probe.scad'));
+ assert.equal(pdf(index.pdf),'%PDF');
+ assert.ok(index.drawings.length>=24);
+ assert.equal(new Set(index.drawings.map(r=>r.id)).size,index.drawings.length);
+ assert.equal(new Set(index.drawings.map(r=>r.page)).size,index.drawings.length);
+ for(const id of ['nose','auger','sleeve','auger-mount','rotor','wedge-vial','lid-pod','scraper','brush','pcb','chute','antenna'])
+   assert.ok(index.drawings.some(r=>r.id===id),`no drawing for ${id}`);
+ for(const r of index.drawings){
+   assert.ok(Number.isInteger(r.page)&&r.page>0);
+   assert.ok(r.title.length>0);
+   assert.ok(r.svg);
+   assert.match(text(r.svg),/<svg\b/);
+   assert.match(text(r.svg),/FRONT/i);
+   assert.match(text(r.svg),/RIGHT/i);
+   assert.match(text(r.svg),/TOP/i);
+ }
+});
+test('motion sheet and its visible Lab entry are present',()=>{
+ assert.equal(pdf('probe-kinematics.pdf'),'%PDF');
+ assert.equal(readFileSync(new URL('probe-kinematics.png',dir)).subarray(1,4).toString(),'PNG');
+ const ui=readFileSync(new URL('../src/components/ProbeDrawingLibrary.tsx',import.meta.url),'utf8');
+ assert.match(ui,/40 mm descent/);
+ assert.match(ui,/probe-kinematics\.pdf/);
+ assert.match(ui,/Filter by component/);
+});

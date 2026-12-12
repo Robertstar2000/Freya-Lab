@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 841.8898 595.2756" width="297mm" height="210mm" role="img"><title>Fin retainer heads</title>
+<style>text{font-family:Arial,sans-serif} path{vector-effect:non-scaling-stroke}</style>
+<rect x="0.000" y="0.000" width="841.890" height="595.276" fill="#ffffff"/>
+<rect x="0.000" y="0.000" width="841.890" height="96.000" fill="#10283b"/>
+<text x="31.000" y="31.000" fill="#8fd7dc" font-size="10" font-weight="bold">FREYA / PROBE HARDWARE / A + B COMMON GEOMETRY / SHEET 04 OF 39</text>
+<text x="31.000" y="67.000" fill="#ffffff" font-size="27" font-weight="bold">Fin retainer heads</text>
+<text x="31.000" y="110.000" fill="#157980" font-size="9" font-weight="bold">ORTHOGRAPHIC VISIBLE PROFILES · NO HIDDEN LINES · MILLIMETERS</text>
+<text x="31.000" y="130.000" fill="#24485b" font-size="11">Three repeated screw-head envelopes; threads and shanks are not modeled.</text>
+<rect x="31.000" y="151.000" width="256.630" height="334.000" fill="#f2f7fa" stroke="#c2d4db" stroke-width=".65"/>
+<text x="41.000" y="170.000" fill="#157980" font-size="9" font-weight="bold">FRONT / FROM +Y</text>
+<path d="M263.130 307.268 L253.952 307.268 L253.952 310.732 L263.130 310.732 Z M64.678 307.268 L55.500 307.268 L55.500 310.732 L64.678 310.732 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
+<text x="41.000" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  59.95 × 1.00 mm</text>
+<line x1="42.000" y1="469.000" x2="76.634" y2="469.000" stroke="#157980" stroke-width=".6"/>
+<line x1="42.000" y1="467.000" x2="42.000" y2="471.000" stroke="#157980" stroke-width=".6"/>
+<line x1="76.634" y1="467.000" x2="76.634" y2="471.000" stroke="#157980" stroke-width=".6"/>
+<text x="82.634" y="472.000" fill="#157980" font-size="8">10 mm</text>
+<rect x="292.630" y="151.000" width="256.630" height="334.000" fill="#f2f7fa" stroke="#c2d4db" stroke-width=".65"/>
+<text x="302.630" y="170.000" fill="#157980" font-size="9" font-weight="bold">RIGHT / FROM +X</text>
+<path d="M524.760 307.491 L516.881 307.491 L516.881 310.509 L524.760 310.509 Z M325.009 307.491 L317.130 307.491 L317.130 310.509 L325.009 310.509 Z M424.865 307.491 L417.001 307.491 L417.001 310.509 L424.865 310.509 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
+<text x="302.630" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  68.78 × 1.00 mm</text>
+<line x1="303.630" y1="469.000" x2="364.008" y2="469.000" stroke="#157980" stroke-width=".6"/>
+<line x1="303.630" y1="467.000" x2="303.630" y2="471.000" stroke="#157980" stroke-width=".6"/>
+<line x1="364.008" y1="467.000" x2="364.008" y2="471.000" stroke="#157980" stroke-width=".6"/>
+<text x="370.008" y="472.000" fill="#157980" font-size="8">20 mm</text>
+<rect x="554.260" y="151.000" width="256.630" height="334.000" fill="#f2f7fa" stroke="#c2d4db" stroke-width=".65"/>
+<text x="564.260" y="170.000" fill="#157980" font-size="9" font-weight="bold">TOP / FROM +Z</text>
+<path d="M585.618 198.379 L586.866 197.355 L587.662 195.974 L587.939 194.404 L587.662 192.835 L586.866 191.454 L585.618 190.430 L584.129 189.885 L582.536 189.885 L581.046 190.430 L579.799 191.454 L579.002 192.835 L578.760 194.404 L579.002 195.974 L579.799 197.355 L581.046 198.379 L582.536 198.925 L584.129 198.925 Z M784.104 312.975 L785.316 311.950 L786.147 310.570 L786.390 309.000 L786.147 307.430 L785.316 306.050 L784.104 305.025 L782.614 304.480 L781.021 304.480 L779.531 305.025 L778.284 306.050 L777.487 307.430 L777.245 309.000 L777.487 310.570 L778.284 311.950 L779.531 312.975 L781.021 313.520 L782.614 313.520 Z M585.618 427.570 L586.866 426.546 L587.662 425.165 L587.939 423.596 L587.662 422.026 L586.866 420.645 L585.618 419.621 L584.129 419.075 L582.536 419.075 L581.046 419.621 L579.799 420.645 L579.002 422.026 L578.760 423.596 L579.002 425.165 L579.799 426.546 L581.046 427.570 L582.536 428.115 L584.129 428.115 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
+<text x="564.260" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  59.94 × 68.77 mm</text>
+<line x1="565.260" y1="469.000" x2="599.899" y2="469.000" stroke="#157980" stroke-width=".6"/>
+<line x1="565.260" y1="467.000" x2="565.260" y2="471.000" stroke="#157980" stroke-width=".6"/>
+<line x1="599.899" y1="467.000" x2="599.899" y2="471.000" stroke="#157980" stroke-width=".6"/>
+<text x="605.899" y="472.000" fill="#157980" font-size="8">10 mm</text>
+<line x1="31.000" y1="508.000" x2="810.890" y2="508.000" stroke="#c2d4db" stroke-width=".6"/>
+<text x="31.000" y="525.000" fill="#24485b" font-size="9">Exact native projected outline from the selected source solids. Panels scale independently; use the bars and dimension labels.</text>
+<text x="31.000" y="542.000" fill="#24485b" font-size="9" font-weight="bold">Concept review only. Selection of envelopes does not establish fit, motion, shock survival or fabrication tolerances.</text>
+<text x="31.000" y="560.000" fill="#157980" font-size="8">BASELINE SCAD SHA-256  0cce4b21d90d00dc34461b8a81dad7ccb5c66b2a33752b5bd32be87ee24d0f9c</text>
+<text x="31.000" y="576.000" fill="#24485b" font-size="8">Repeated features and holes can overlap or be obscured in a visible silhouette; see the mounting schedule and SCAD for full geometry.</text>
+</svg>

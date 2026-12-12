@@ -8,6 +8,7 @@ import {
 } from './context/FreyaContext';
 import { MissionOverviewView } from './components/MissionOverviewView';
 import { ScadGeometrySection } from './components/ScadGeometrySection';
+import { ProbeDrawingLibrary } from './components/ProbeDrawingLibrary';
 import { FlightEdlSection } from './components/FlightEdlSection';
 import { ProbeScienceSection } from './components/ProbeScienceSection';
 import { MasterProbeAnimation, MasterPressureSimulation } from './components/MasterScience';
@@ -210,7 +211,7 @@ const FreyaWorkspaceShell: React.FC = () => {
         {activeView === 'abstract' && <MasterAbstract />}
         {activeView === 'mission' && <CurrentMissionBrief />}
         {activeView === 'pitch' && <CurrentPitch />}
-        {activeView === 'scad' && <div className="space-y-4"><MasterCad/><ScadGeometrySection/></div>}
+        {activeView === 'scad' && <div className="space-y-4"><MasterCad/><ProbeDrawingLibrary/><ScadGeometrySection/></div>}
         {activeView === 'mission-sim' && <MissionOverviewView />}
         {activeView === 'reference' && <CurrentReferences />}
         {activeView === 'science' && (
