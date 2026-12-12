@@ -18,7 +18,7 @@ test('component drawing schedule ships with the exact shared probe source and al
  assert.ok(index.drawings.length>=24);
  assert.equal(new Set(index.drawings.map(r=>r.id)).size,index.drawings.length);
  assert.equal(new Set(index.drawings.map(r=>r.page)).size,index.drawings.length);
- for(const id of ['nose','auger','sleeve','auger-mount','rotor','wedge-vial','lid-pod','scraper','brush','pcb','chute','antenna'])
+ for(const id of ['nose','auger','sleeve','auger-mount','rotor','scraper-erm','wedge-vial','lid-pod','scraper','brush','pcb','chute','antenna'])
    assert.ok(index.drawings.some(r=>r.id===id),`no drawing for ${id}`);
  for(const r of index.drawings){
    assert.ok(Number.isInteger(r.page)&&r.page>0);

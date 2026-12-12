@@ -17,6 +17,11 @@ export const SANDSTONE_SENSITIVITY = [40, PRESSURE_ASSAY_REFERENCE.speedMps, 60]
 
 export const PRESSURE_ASSAY_TRADES = [
   {
+    title: 'Vibration-assisted transfer at the fixed scraper',
+    selected: 'Add an enclosed eccentric rotating mass (ERM) motor to the underside of a raised tab on the fixed scraper, above the lid path. The 6 × 2.5 mm motor envelope is a packaging candidate, not a selected flight part. Pulse only with a sample vial parked; switch off and wait for the vibration to settle before checking the dose with the bottom piezo.',
+    trade: 'Vibration can assist flow without lifting the scraper or steepening the entire chute. Fines may still bridge or cling, and a motor can couple into the vial, seals and sensitive resonance measurement. It adds mass, power and a post-impact retention requirement.',
+    verify: 'Check swept clearance with the closed and lifted lids; test flow, carryover, cold starting, post-impact retention, and settling time with coarse and fines-rich Mars simulants at Mars gravity. Do not index an unconfirmed sample dose.',
+  },{
     title: 'Single-ring wedge carousel',
     selected: '14 independently sealed annular wedges on one circumference. A Ø44 mm rotor fits a Ø45 mm nominal bore inside the Ø65 mm body and 10 mm radial shell, leaving 0.50 mm nominal radial sweep clearance.',
     trade: 'Round vials cannot pack the specified count in this envelope. Keep the center open for the auger and use the available depth instead of widening the probe. Two nominal 0.40 mm walls leave a 1.00 mm clear inter-vial gap; the gap is not a sealed air jacket or a guaranteed thermal break.',

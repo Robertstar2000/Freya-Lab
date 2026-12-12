@@ -8,7 +8,7 @@ export const MASTER_PROBE = {
   vialBottom: 110.4, allocationCc: 4, headspaceCc: 0.4, vialInnerRadius: 10.5,
   vialOuterRadius: 21, vialWall: 0.4, airGap: 1, rotorOD: 44, rotorBore: 20,
   shellWall: 10, sleeveOD: 18, sleeveID: 12, driveBottom: 76, driveTop: 98,
-  scraperDatum: 206,
+  scraperDatum: 206, scraperErmDiameterMm: 6, scraperErmThicknessMm: 2.5,
 } as const;
 export const MASTER_PROBE_VISUAL_MAP = [
   { label: 'Composite shell and penetration head', detail: 'The steel nose retains its intake, piloted load seat, four axial bolt bores and three radial fins. The joint shoulder transfers load in bearing before the retainers. The 10 mm composite shell needs a verified reinforcement path and metal load spreaders; service interfaces are concept geometry only.' },
@@ -316,6 +316,30 @@ module auger_motor_mount(){
   translate([0,0,mz+2.15]) mini_stepper(19,12);
   color("#a2b9ba") translate([0,0,mz-2.95]) ring(8.5,5.35,5.2);
 }
+module scraper_erm_envelope(){
+  // Indicative 6 × 2.5 mm coin ERM under the chute root, outside the rotating center shaft.
+  // Not a flight motor selection: the eccentric marker is an inspection convention.
+  color("#2e6e79") difference(){
+    cylinder(d=${MASTER_PROBE.scraperErmDiameterMm},h=${MASTER_PROBE.scraperErmThicknessMm},$fn=42);
+    translate([0,0,-.02]) cylinder(d=4.7,h=.31,$fn=36);
+  }
+  color("#d8ad5f") translate([.85,.14,.12]) cylinder(d=2.0,h=.26,$fn=24);
+}
+module scraper_erm(){
+  // A captive mount couples the vibration to the feed floor, not to the vial or lid.
+  // The motor and lid keep-out are packaging concepts; dynamic clearance is not verified.
+  // A raised tab is integral with the fixed scraper. A motor directly below the
+  // chute floor would sit in the lid-pod sweep.
+  motor_z=rim_z+17.7;
+  translate([15.9,0,motor_z]) scraper_erm_envelope();
+  color("#76959e") union(){
+    translate([8.55,-.8,scraper_z+.55]) cube([.85,1.6,11.5]);
+    hull(){
+      translate([8.75,-.8,rim_z+15.45]) cube([.65,1.6,.50]);
+      translate([14.1,-1.18,motor_z+2.29]) cube([3.65,2.36,.78]);
+    }
+  }
+}
 module sample_tools(){
   // Above-sweep linear guides, actuator and bearing blocks are inspection envelopes.
   for(s=[-1,1]){
@@ -333,7 +357,7 @@ module sample_tools(){
   color("#aeb9bc") translate([lx,ly,rim_z+7.9]) cylinder(d=2.15,h=lz-rim_z-7.8,$fn=30);
   color("#9a7d4a") translate([lx,ly,rim_z+8.2]) ring(5.7,2.13,3.15);
   color("#9a7d4a") translate([lx+2.18,ly-1.05,rim_z+8.19]) cube([6.18,2.1,3.05]);
-  // Fixed shallow chute: center outlet feeds exactly one parked station.
+  // Fixed, flat chute with dose-only vibration assistance: use one parked station.
   color("#c6a367") translate([5,-1.46,scraper_z]) cube([14.5,2.92,1.05]);
   for(y=[-1.68,1.07]) color("#b58a48") translate([8,y,scraper_z+.78]) cube([11.3,.61,1.4]);
   rotate([0,0,-360/vial_count*2]) {
@@ -341,6 +365,7 @@ module sample_tools(){
     color("#c19b64") for(i=[0:6],j=[0:1]) translate([13.4+i*.83,-.72+j*1.44,rim_z+3])
       cylinder(d=.42,h=2.1,$fn=12);
   }
+  scraper_erm();
 }
 module cable_run(points,d=1) {
   for(i=[0:len(points)-2]) hull(){

@@ -58,8 +58,8 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
     for(let i=0;i<14;i++){const y=218+i*13;line([[293,y],[312,y+6]],'#7896a9',1.4);}
     const stageVial=vial??0;
     for(const [j,x] of [233,333].entries()){
-      const active=j===1&&(cue==='fill'||cue==='weigh'||cue==='mix'||cue==='brush');
-      const loaded=cue==='brush'||cue==='close'||cue==='medium'||cue==='mix'||cue==='index'||((cue==='fill'||cue==='weigh')&&(j===1||stageVial>0));
+      const active=j===1&&(cue==='fill'||cue==='settle'||cue==='weigh'||cue==='mix'||cue==='brush');
+      const loaded=cue==='brush'||cue==='close'||cue==='medium'||cue==='mix'||cue==='index'||((cue==='fill'||cue==='settle'||cue==='weigh')&&(j===1||stageVial>0));
       const amount=!loaded||(active&&controlVial)?0:active&&f.fillGuard?f.fillGuard.netMassFraction*43:43;
       box(x,259,40,103,'#13263b',active?gold:'#88a9b9',3);
       line([[x+3,264],[x+3,357],[x+36,357],[x+36,264]],active?'#a5754a':'#59788b',1);
@@ -93,19 +93,26 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
       text('CENTERLINE AUGER',45,336,14,gold,true);line([[184,332],[268,332]],gold,1.2);
       text('FIXED LOAD SLEEVE',45,362,12,muted,true);line([[177,358],[275,358]],muted,1.1);
     }
-    if(cue==='auger'||cue==='fill'||cue==='weigh'||cue==='index'){
+    if(cue==='auger'||cue==='fill'||cue==='settle'||cue==='weigh'||cue==='index'){
       // Fixed to the housing, above the vial rim. Material only moves while a vial is parked.
-      line([[302,235],[326,235],[346,248],[353,252]],cue==='fill'?gold:'#caa578',4);
+      line([[302,235],[353,235]],cue==='fill'?gold:'#caa578',4);
+      line([[317,235],[317,217],[338,213]],muted,1.8);
     }
-    if(cue==='fill'||cue==='weigh'||cue==='index'){
-      if(cue==='fill'&&!controlVial){
+    if(cue==='fill'||cue==='settle'||cue==='weigh'||cue==='index'){
+      if(f.scraperVibrating){
         for(let n=0;n<8;n++){
           const u=(motion+n*.143)%1;
           const x=u<.5?303+50*(u/.5):353;
-          const y=u<.5?231+21*(u/.5):252+56*((u-.5)/.5);
+          const y=u<.5?231:235+73*((u-.5)/.5);
           ellipse(x,y,2.5,2.5,gold);
         }
         text('FIXED SCRAPER',411,249,13,gold,true);line([[405,244],[350,244]],gold,1);
+        ellipse(332,218,7,3,teal);
+        for(const d of [-1,1]) line([[332+d*9,214],[332+d*13,218],[332+d*10,222]],teal,1.3);
+        text('VIBRATOR PULSING',407,271,11,teal,true);
+      }else if(cue==='settle'){
+        ellipse(332,218,7,3,muted);
+        text('VIBRATOR OFF · SETTLING',401,269,11,teal,true);
       }else if(cue==='weigh'){
         const hx=453,hy=317;box(hx-9,hy-47,125,83,'#0b2635','#367485',6);
         text('PIEZO RESONANCE',hx,hy-28,10,teal,true);
@@ -148,21 +155,21 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
     VIALS.forEach((_,i)=>{
       const a=(i-f.carouselIndex)*2*Math.PI/VIAL_COUNT, labelRadius=MASTER_PROBE.pitchRadius*scale;
       const x=cx+labelRadius*Math.cos(a),y=cy+labelRadius*Math.sin(a);
-      const isActive=i===active, done=cue==='brush'||cue==='close'||cue==='medium'||cue==='mix'||(vial!==null&&i<=vial&&cue==='index')||(vial!==null&&i<vial&&(cue==='fill'||cue==='weigh'));
+      const isActive=i===active, done=cue==='brush'||cue==='close'||cue==='medium'||cue==='mix'||(vial!==null&&i<=vial&&cue==='index')||(vial!==null&&i<vial&&(cue==='fill'||cue==='settle'||cue==='weigh'));
       const {vialInnerRadius:ri,vialOuterRadius:ro,vialWall}=MASTER_PROBE;
       const gap=VIAL_WALL_GAP_MM/2;
       wedge(a,ri,ro,gap,isActive?'#ffe1a9':'#7194a4');
       wedge(a,ri+vialWall,ro-vialWall,gap+vialWall,isActive?gold:done?'#745139':'#234456');
       text(String(i+1).padStart(2,'0'),x-6,y+3.5,9.5,isActive?'#161d26':ink,true);
     });
-    if(cue==='auger'||cue==='fill'||cue==='weigh'||cue==='index'){
+    if(cue==='auger'||cue==='fill'||cue==='settle'||cue==='weigh'||cue==='index'){
       // Station does not turn. The selected vial stops at the entry marker.
       line([[845,299],[866,299],[866,268]],gold,1.5);
       text('FIXED',872,273,10,gold,true);
       text('SCRAPER',872,286,10,gold,true);
     }
     if(f.fillGuard){
-      text(`${Math.round(100*f.fillGuard.netMassFraction)}% OF MASS LIMIT   ·   ${f.fillGuard.doseInhibited?'STOP':'DOSING'}`,618,405,12,gold,true);
+      text(`${Math.round(100*f.fillGuard.netMassFraction)}% OF MASS LIMIT   ·   ${f.scraperVibrating?'DOSING':'MOTOR OFF'}`,618,405,12,gold,true);
       box(619,435,284,5,'#214051',undefined,2);
       box(619,435,284*f.fillGuard.netMassFraction,5,f.fillGuard.doseInhibited?teal:gold,undefined,2);
     }

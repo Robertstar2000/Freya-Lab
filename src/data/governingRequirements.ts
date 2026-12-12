@@ -61,22 +61,22 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     verification:'Measure chute-stabilized impact, hardware survival and actual acquisition depth across representative terrain.',
   },{
     id:'P-02',group:'Probe & sampling',scope:'2029 precursor',
-    requirement:'Use the same mini stepper to rotate and advance the center auger inside the stationary structural sleeve. Target 8 auger revolutions per mm of axial descent and a maximum 40 mm stroke below the head (0.125 mm/rev; 320 turns end to end). The fixed scraper feeds the indexed vial; no-regolith controls bypass dosing.',
+    requirement:'Use the same mini stepper to rotate and advance the center auger inside the stationary structural sleeve. Target 8 auger revolutions per mm of axial descent and a maximum 40 mm stroke below the head (0.125 mm/rev; 320 turns end to end). Fit an enclosed eccentric-weight vibration motor beneath the fixed scraper to assist dry transfer to the parked vial. No-regolith controls shall bypass dosing and vibration.',
     source:'December 10 pitch, slide 8; December 12 owner-specified auger feed',
     evidence:'OpenSCAD records the nominal rate and stroke; the torque-transfer, feed, clearance and sample delivery at full extension are not validated.',
-    verification:'Measure travel over 320 turns. Verify coupling engagement, retraction, end stops, jam behavior and regolith transfer at the deployed stroke without cross-feed.',
+    verification:'Measure travel over 320 turns. Verify coupling and stops, then test assisted flow, bridging and carryover with coarse and fines-rich Mars simulants at Mars gravity.',
   },{
     id:'P-03',group:'Probe & sampling',scope:'2029 precursor',
-    requirement:'Lift the common lid to unseal 14 individually identified sterile wedge vials on one ring. Retain a 1.00 mm nominal clear gap between adjacent vial walls. Bottom-drive the carousel in 25.714° increments, and advance a sample vial only after its resonant mass check permits dosing to stop. Provide 4.00 cc working volume per vial and at least 0.40 cc target headspace.',
+    requirement:'Lift the common cover before dosing and keep all 14 individually identified sterile wedge vials open through filling, individual resonance checks, indexing, and brushing. Retain a 1.00 mm nominal clear gap between adjacent vial walls. For each sampled station: park one vial, vibrate the scraper only while filling, stop vibration and allow settling, measure that vial by resonance, then index 25.714° to the next vial only after the mass check passes. Provide 4.00 cc working volume per vial and at least 0.40 cc target headspace.',
     source:'December 12 carousel and impact trade study; current per-vial fill sequence',
     evidence:'Nominal fourteen-position wedge geometry and 90 mm clear cavity; Science Sim exercises sequential dosing and indexing.',
     verification:'Inspect all 14 stations; measure actual volume, headspace and clearance, and verify indexing repeatability and dose/rotation interlocks under thermal and post-impact conditions.',
   },{
     id:'P-04',group:'Probe & sampling',scope:'2029 precursor',
-    requirement:'After filling, rotate all rims past the fixed cleaning brush. Lower the common lid and seal each vial independently, then release its separately stored medium before sonic mixing.',
+    requirement:'Only after all sample doses and control tare checks are complete, keep the cover raised and the scraper motor off while rotating all 14 rims past the fixed cleaning brush. Park the rotor, then lower the common cover once to close all 14 vials together with separate seals. Release each assigned stored medium only after closure, before sonic mixing.',
     source:'December 10 pitch, slide 8; current brush and seal sequence',
     evidence:'Animated sequence and nominal fit only.',
-    verification:'Validate brushing, debris tolerance, seal wear and leak/cross-talk limits after representative impact.',
+    verification:'Verify that brushing cannot start before the final mass or tare check and that the common cover cannot close before all rims are brushed and the rotor is parked. Validate seal leakage and cross-talk after representative impact.',
   },{
     id:'P-05',group:'Probe & sampling',scope:'2029 precursor',
     requirement:'Support the 14-vial assembly within the nominal Ø65 mm body and 10 mm radial shell. Use the printed carbon-composite outer wall and fixed sleeve around the auger as parallel concept load paths to the top-hat bulkhead. The rotating screw, drive, vessels and sensors are not primary struts. Retain and protect the rotor, lids and sensors during impact.',
@@ -91,10 +91,10 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     verification:'Verify formulation, identity, compatibility, sterility, controls and acceptance limits before qualification.',
   },{
     id:'S-02',group:'Science & assay',scope:'2029 precursor',
-    requirement:'During filling, use each vial’s bottom piezoelectric transducer to estimate added regolith mass from resonance against a dry tare. Inhibit dosing at a calibrated limit that preserves headspace for the working charge.',
+    requirement:'During filling, use each vial’s bottom piezoelectric transducer to estimate added regolith mass from resonance against a dry tare. Switch off the scraper vibrator and wait for a verified settling criterion before resonance. Inhibit dosing at the calibrated limit; do not advance on an unconfirmed sample dose.',
     source:'December 10 pitch, slide 8; current mass-before-mix operating decision',
     evidence:'Science Sim illustrates the dose-to-resonance cutoff. No flight calibration is available.',
-    verification:'Calibrate mass-to-resonance response, estimator drift and overfill prevention with independent measured masses and headspace checks.',
+    verification:'Calibrate using independent measured masses. Verify vibration decay, the mass-check gate, overfill protection and headspace.',
   },{
     id:'S-03',group:'Science & assay',scope:'2029 precursor',
     requirement:'After all vials have been sealed, switch the same piezoelectric transducer from resonance readout to sonic drive and mix each vial individually.',

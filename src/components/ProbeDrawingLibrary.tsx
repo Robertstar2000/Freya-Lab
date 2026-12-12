@@ -48,7 +48,7 @@ export function ProbeDrawingLibrary() {
     <div className="grid gap-3 md:grid-cols-2">
       <article className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
         <h3 className="font-bold text-slate-950">Probe kinematic drawing</h3>
-        <p className="text-sm text-slate-700">Follow the auger’s 40 mm descent and 14-position index on sheet 1. Sheet 2 shows the fixed scraper, single-vial fill, moving rims under the brush, and guided lid closure.</p>
+        <p className="text-sm text-slate-700">Follow the auger’s 40 mm descent and 14-position index on sheet 1. Sheet 2 shows the fixed scraper’s underside vibrator, single-vial filling, motor-off settling before weighing, rim brushing, and guided closure.</p>
         <div className="flex flex-wrap gap-2">
           <a className={style} href={base + 'probe-kinematics.pdf#page=1'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open motion drawing (PDF)</a>
           <a className={style} href={base + 'probe-kinematics.pdf#page=2'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open scraper, fill, brush and seal (PDF)</a>
@@ -62,9 +62,9 @@ export function ProbeDrawingLibrary() {
     </div>
     <figure className="overflow-hidden rounded-lg border border-slate-200 bg-white" aria-label="Scraper, fill, brush and seal motion detail">
       <a href={base + 'probe-kinematics.pdf#page=2'} target="_blank" rel="noreferrer" aria-label="Open full-size scrape, fill, brush and seal drawing">
-        <img src={base + 'probe-handling-motions.png'} loading="lazy" width={1737} height={1228} className="mx-auto max-h-[36rem] w-full object-contain" alt="Four close-ups show the rotating auger feeding a fixed scraper and chute, one parked vial being filled and weighed, the ring turning under a fixed brush, and the guided lid lowering individual seals."/>
+        <img src={base + 'probe-handling-motions.png'} loading="lazy" width={1737} height={1228} className="mx-auto max-h-[36rem] w-full object-contain" alt="Four close-ups show the rotating auger feeding a fixed scraper with an underside eccentric-weight motor, one parked vial being filled and weighed after settling, the ring turning under a fixed brush, and the guided lid lowering individual seals."/>
       </a>
-      <figcaption className="border-t border-slate-200 px-3 py-2 text-sm text-slate-600">Sheet 2 · Material moves through the fixed chute, the rotor carries each rim under the fixed brush, and the lid lowers only after the rotor parks.</figcaption>
+      <figcaption className="border-t border-slate-200 px-3 py-2 text-sm text-slate-600">Sheet 2 · Keep the cover open: pulse during each fill, stop and settle, weigh, then index. After the final check, brush all rims with the motor off, park, and close all 14 vials together.</figcaption>
     </figure>
     <figure className="overflow-hidden rounded-lg border border-slate-200 bg-white">
       <a href={base + 'probe-kinematics.pdf'} target="_blank" rel="noreferrer" aria-label="Open full-size probe kinematic drawing">

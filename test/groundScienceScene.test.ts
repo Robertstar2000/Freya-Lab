@@ -36,3 +36,11 @@ test('canvas and delivered film use a no-dose caption for either proposed contro
   assert.ok(postSeal.labels.includes('Release isolated medium'));
   assert.ok(postSeal.labels.includes('LID MEMS'));
 });
+
+test('canvas shows scraper vibration during the dose and motor-off settling before weighing',()=>{
+ const at=(i:number,u:number)=>paint(FILL_START+(i+u)*(FILL_END-FILL_START)/VIAL_COUNT).labels;
+ assert.ok(at(0,.25).includes('VIBRATOR PULSING'));
+ assert.ok(at(0,.64).includes('VIBRATOR OFF · SETTLING'));
+ assert.ok(!at(0,.84).includes('VIBRATOR PULSING'));
+ assert.ok(!at(VIAL_COUNT-1,.25).includes('VIBRATOR PULSING'));
+});

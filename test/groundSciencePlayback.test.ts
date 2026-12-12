@@ -59,3 +59,13 @@ test('the carousel stays parked until mass cutoff, then moves exactly one statio
  }
  assert.equal(at(VIAL_COUNT-1,.98).cue,'weigh'); // no fifteenth fill position
 });
+
+test('the scraper vibrator runs only at a parked sample station and stops before resonance',()=>{
+ const at=(i:number,u:number)=>describeGroundScience(FILL_START+(i+u)*(FILL_END-FILL_START)/VIAL_COUNT);
+ for(let i=0;i<VIAL_COUNT;i++){
+   assert.equal(at(i,.25).scraperVibrating,receivesMarsRegolith(i));
+   assert.equal(at(i,.64).scraperVibrating,false);
+   assert.equal(at(i,.84).scraperVibrating,false);
+   if(receivesMarsRegolith(i)) { assert.equal(at(i,.64).cue,'settle');assert.equal(at(i,.64).carouselIndex,i); }
+ }
+});

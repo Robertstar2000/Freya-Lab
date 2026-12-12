@@ -1,5 +1,5 @@
 {
-  "sourceSha256": "0cce4b21d90d00dc34461b8a81dad7ccb5c66b2a33752b5bd32be87ee24d0f9c",
+  "sourceSha256": "637f3b7b7ae82d57e4fedb1c9b57080a8169246bf319bc1a77a0c98f9f14b471",
   "pdf": "probe-three-view-sheets.pdf",
   "drawings": [
     {
@@ -214,64 +214,71 @@
     },
     {
       "id": "scraper",
-      "title": "Fixed scraper chute",
+      "title": "Fixed scraper chute and underside vibrator",
       "page": 31,
-      "description": "Chute floor and side rails feeding one parked station.",
+      "description": "Flat chute floor, side rails and captive ERM envelope feeding one parked station.",
       "svg": "three-view-scraper.svg"
+    },
+    {
+      "id": "scraper-erm",
+      "title": "Scraper eccentric-weight motor and mount",
+      "page": 32,
+      "description": "6 × 2.5 mm nominal coin motor envelope with eccentric marker and raised, captive underside mount; selection and travel clearance unverified.",
+      "svg": "three-view-scraper-erm.svg"
     },
     {
       "id": "brush",
       "title": "Vial seal brush",
-      "page": 32,
+      "page": 33,
       "description": "Mount and bristle envelopes in the modeled fixed orientation.",
       "svg": "three-view-brush.svg"
     },
     {
       "id": "pcb",
       "title": "Probe avionics PCB assembly",
-      "page": 33,
+      "page": 34,
       "description": "Board with four mounting bores and simplified electronic / header package envelopes.",
       "svg": "three-view-pcb.svg"
     },
     {
       "id": "electronics-tray",
       "title": "Electronics trays and standoffs",
-      "page": 34,
+      "page": 35,
       "description": "Repeated tray rails and standoffs at the active board interface.",
       "svg": "three-view-electronics-tray.svg"
     },
     {
       "id": "harness",
       "title": "Probe harness routing",
-      "page": 35,
+      "page": 36,
       "description": "Two modeled harness runs. Conductors, connectors and strain-relief are not detailed.",
       "svg": "three-view-harness.svg"
     },
     {
       "id": "chute",
       "title": "Packed chute canister",
-      "page": 36,
+      "page": 37,
       "description": "Canister, lid and external rings. Fabric, shrouds and deployer internals are not modeled.",
       "svg": "three-view-chute.svg"
     },
     {
       "id": "antenna",
       "title": "Antenna coils, mounts and routing",
-      "page": 37,
+      "page": 38,
       "description": "Repeated antenna envelopes, seats, fastener heads and local cable routes.",
       "svg": "three-view-antenna.svg"
     },
     {
       "id": "antenna-mount",
       "title": "Antenna mount and fastener heads",
-      "page": 38,
+      "page": 39,
       "description": "The paired mount blocks and their native head envelopes; threads are not modeled.",
       "svg": "three-view-antenna-mount.svg"
     },
     {
       "id": "shell-fasteners",
       "title": "Shell service screw heads",
-      "page": 39,
+      "page": 40,
       "description": "Repeated inspection head envelopes. They are not selected or fully modeled fasteners.",
       "svg": "three-view-shell-fasteners.svg"
     }

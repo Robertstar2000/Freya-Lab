@@ -10,9 +10,11 @@ test('one vial is dosed and checked repeatedly before the carousel indexes',()=>
  let state=next();
  assert.equal(state.stage,'auger');
  state=next(state); assert.equal(state.stage,'fill');
- state=next(state); assert.deepEqual([state.stage,state.vial,state.loadedMg,state.observedMg],['weigh',0,100,null]);
+ state=next(state); assert.deepEqual([state.stage,state.vial,state.loadedMg,state.observedMg],['settle',0,100,null]);
+ state=next(state); assert.equal(state.stage,'weigh');
  state=next(state); assert.deepEqual([state.stage,state.vial,state.loadedMg,state.observedMg],['fill',0,100,100]);
- state=next(state); assert.deepEqual([state.stage,state.vial,state.loadedMg],['weigh',0,150]);
+ state=next(state); assert.deepEqual([state.stage,state.vial,state.loadedMg],['settle',0,150]);
+ state=next(state); assert.equal(state.stage,'weigh');
  state=next(state); assert.deepEqual([state.stage,state.vial,state.addedMassMg[0]],['index',0,150]);
  state=next(state); assert.deepEqual([state.stage,state.vial,state.loadedMg,state.observedMg],['fill',1,0,null]);
 });

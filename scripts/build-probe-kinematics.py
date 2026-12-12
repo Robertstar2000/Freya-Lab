@@ -132,8 +132,8 @@ for j,x in enumerate(panels):
         label(x+145,zz(-20)-14,'below head',9.2,True)
     else:
         arrow(cx+40,zz(rim+lift),cx+40,zz(rim),teal,1.7,(2,2))
-        label(x+151,zz(rim+lift)+1,'Close after',9.4,True,teal)
-        label(x+151,zz(rim+lift)-12,'final index',9.4,True,teal)
+        label(x+151,zz(rim+lift)+1,'Close once',9.4,True,teal)
+        label(x+151,zz(rim+lift)-12,'after brushing',9.4,True,teal)
         label(x+151,zz(130),'Individual',9.4,True)
         label(x+151,zz(130)-14,'vial / MEMS',9.4,True)
         ln(cx+20,zz(137),x+147,zz(134),muted)
@@ -141,7 +141,7 @@ for j,x in enumerate(panels):
     lines=[
       ['Stowed state depicted; concept retention', 'and launch/impact locks still need verification.'],
       [f'{turns:g} output rev/mm × {stroke:g} mm = {turns*stroke:g} revolutions.', f'Nominal axial feed lead: {lead:g} mm/rev.'],
-      ['Lid stays raised during index and rim brush.', 'Seal, release medium, mix, then read pressure.'],
+      ['Keep all vials open through the last fill and brush.', 'Lower the common cover once to seal all vials.'],
     ][j]
     ln(tx,244,x+w-14,244,linec,.6)
     for k,l in enumerate(lines):label(tx,224-15*k,l,10,k==0)
@@ -169,7 +169,7 @@ label(rx+16,cy-147,'Rotation shown schematically, not a command direction.',9.4,
 for i,(h,s) in enumerate([
  ('FIXED REFERENCES', 'Nose datum; load sleeve, scraper and brush.'),
  ('COMMANDED MOTIONS','Auger turn + descent, lid lift, rotor indexing.'),
- ('SEQUENCE GATES','Park to dose/weigh; raise lid to index.')]):
+ ('SEQUENCE GATES','Park to dose; stop motor and settle before weighing.')]):
     yy=340-i*49
     label(rx+16,yy,h,9.9,True)
     label(rx+16,yy-16,s,9.7,False,grey)
@@ -235,7 +235,7 @@ def tag(x,y,s,c=teal):
 
 # A: only auger and grains move; chute and sleeve are stationary.
 tile(xL,yu,'A','Scrape at the fixed outlet','Section through the auger centerline and fill station.',
-     'The rotating auger raises dry regolith. The fixed scraper strips it off, then the chute directs it into the one open vial parked beneath the outlet.')
+     'The fixed scraper strips dry regolith from the auger. The eccentric-weight motor pulses beneath a raised scraper tab, above the lid path, to assist flow into one parked vial.')
 x=xL;y=yu
 rect(x+70,y+97,56,107,pale,linec,3)
 rect(x+84,y+101,28,102,'#ffffff')
@@ -245,19 +245,29 @@ for k in range(6):
 arc_arrow(x+98,y+210,20,20,275)
 arrow(x+57,y+114,x+57,y+188,orange)
 tag(x+19,y+235,'AUGER TURNS')
-poly([(x+111,y+193),(x+190,y+186),(x+215,y+162),(x+207,y+155),(x+186,y+176),(x+105,y+181)],'#b8733b')
-for a,b in [(111,189),(130,190),(151,187),(171,184),(192,175),(204,163),(212,146)]:particle(x+a,y+b)
-arrow(x+123,y+202,x+210,y+170,orange,1.3)
+rect(x+107,y+178,105,8,'#b8733b',None,2)
+ln(x+132,y+186,x+132,y+215,muted,2.5)
+ln(x+132,y+215,x+174,y+222,muted,2.5)
+rect(x+154,y+205,24,14,teal,None,4)
+circ(x+166,y+212,4,'#b9ded8');circ(x+168,y+213,2,'#e1a353')
+for dx in (-1,1):
+    o=x+166+dx*15
+    ln(o,y+206,o+dx*4,y+210,teal,1.2);ln(o+dx*4,y+210,o,y+214,teal,1.2)
+for a,b in [(111,189),(130,191),(151,189),(171,188),(192,189),(205,188),(215,168),(215,148)]:particle(x+a,y+b)
+arrow(x+122,y+201,x+211,y+201,orange,1.3)
+arrow(x+219,y+179,x+219,y+143,orange,1.3)
 vial(x+194,y+77,59,62,True,True)
-tag(x+270,y+198,'FIXED SCRAPER + CHUTE',orange)
-ln(x+264,y+195,x+186,y+182,muted,.8)
+tag(x+270,y+200,'FIXED SCRAPER + FLAT CHUTE',orange)
+ln(x+264,y+197,x+186,y+182,muted,.8)
+tag(x+270,y+232,'MOTOR BENEATH RAISED TAB',teal)
+ln(x+264,y+227,x+176,y+216,muted,.8)
 tag(x+270,y+129,'OPEN VIAL AT THE FILL STATION')
 tag(x+270,y+110,'ROTOR PARKED')
 ln(x+263,y+124,x+253,y+124,muted,.8)
 
 # B: size-control flow stops before carousel advances, neighboring vials remain undosed.
 tile(xR,yu,'B','Fill and check mass','Section through one sample vial and its neighbors.',
-     'Dose only the selected sample vial. Use its bottom piezo for a resonance mass check. Stop at the calibrated cutoff, then index one station; the two no-Mars-regolith controls bypass dosing.')
+     'Park, pulse the motor only during filling, switch it off, let it settle, weigh by piezo, then index. Keep every vial open; the two no-regolith controls receive a tare check only.')
 x=xR;y=yu
 for i in range(3):
     vial(x+32+i*84,y+99,65,87,i==1,i==1)
@@ -266,14 +276,14 @@ arrow(x+148,y+213,x+148,y+190,orange,2)
 for a,b in [(139,208),(145,198),(154,204),(153,190)]:
     particle(x+a,y+b,1.9)
 tag(x+279,y+209,'DRY REGOLITH TO ONE VIAL',orange)
-tag(x+279,y+178,'ADJACENT VIALS NOT DOSED')
+tag(x+279,y+178,'MOTOR OFF · SETTLE BEFORE WEIGHING')
 tag(x+279,y+130,'BOTTOM PIEZO WEIGHS THIS DOSE')
 ln(x+271,y+126,x+154,y+95,muted,.9)
 tag(x+279,y+93,'CUTOFF BEFORE INDEX')
 
 # C: plan at the rims. The brush is fixed at the SCAD offset, not a moving actuator.
 tile(xL,yd,'C','Brush the sealing rims','Plan view: lid stays raised during cleaning.',
-     'After filling, rotate the carousel so all 14 rims pass under the fixed brush. The moving rim sweeps the bristles; the brush support and scraper stay fixed.')
+     'After the last fill and mass or tare check, keep the lid raised and the motor off. Rotate all 14 rims past the fixed brush before closing.')
 x=xL;y=yd
 px=x+137;py=y+156;ir=34;orr=75
 for i in range(count):
@@ -298,7 +308,7 @@ ln(x+264,y+101,bx+6,by-3,muted,.85)
 
 # D: a guided linear closure; dashed outline records the open position.
 tile(xR,yd,'D','Lower and seal','Section through two independent lid pods.',
-     'Once brushing is complete, park the rotor. Lower the common guided lid so each pod seats on its own clean rim. Seal before releasing medium or sonic mixing.')
+     'Park the rotor after brushing all rims. Lower the common cover once to close all 14 vials together, each on its own seal. Only then release medium and mix.')
 x=xR;y=yd
 for i in range(2):
     vial(x+55+i*98,y+80,66,82,i==0,i==0)
@@ -320,7 +330,7 @@ ln(x+265,y+138,x+190,y+161,muted,.75)
 tag(x+273,y+101,'ROTOR PARKED')
 
 ln(31,70,W-31,70,linec,.65)
-label(31,54,'ARROWS SHOW COMMANDED MOTION OR MATERIAL FLOW; CONTACT, SEAL COMPRESSION AND REGOLITH TRANSFER REMAIN UNVERIFIED.',9,True)
+label(31,54,'COMMANDED MOTION ONLY. VIBRATION, CLEARANCE, SEAL COMPRESSION AND MARS-G REGOLITH TRANSFER REMAIN UNVERIFIED.',9,True)
 label(31,37,'Source A/B probe.scad SHA-256: '+sha256(source).hexdigest(),8.3,False,grey)
 label(W-122,47,'K-02  /  2 OF 2',8.5,True)
 p.showPage();p.save()

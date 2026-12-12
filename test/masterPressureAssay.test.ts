@@ -7,7 +7,7 @@ test('current baseline has fourteen unique vials and five D/L pairs',()=>{
  assert.deepEqual(VIALS.slice(-2),['Abiotic comparison','Procedural blank']);
  assert.deepEqual(VIALS.map((_,i)=>receivesMarsRegolith(i)),[...Array(12).fill(true),false,false]);
  assert.ok(Math.abs(VIAL_STEP_DEG*VIALS.length-360)<1e-9);
- assert.equal(ASSAY_STEPS.length,12);
+ assert.equal(ASSAY_STEPS.length,13);
 });
 test('pressure model checks zero, scaling, leak and chirality',()=>{
  assert.equal(pressurePa(0,5,273,2),0);
@@ -23,7 +23,7 @@ test('pressure model checks zero, scaling, leak and chirality',()=>{
 
 test('current operations weigh during fill and mix only after resealing',()=>{
  const names=ASSAY_STEPS.map(([name])=>name);
- assert.deepEqual(names.slice(3,11),['Slide regolith into one vial','Weigh by resonance','Index the next vial','Index & brush clean','Close & reseal','Release isolated medium','Sonically mix one vial','Monitor vial pressure']);
+ assert.deepEqual(names.slice(3,12),['Vibrate the scraper during dosing','Stop motor and settle','Weigh by resonance','Index the next vial','Index & brush clean','Close & reseal','Release isolated medium','Sonically mix one vial','Monitor vial pressure']);
 });
 
 test('illustrative resonance conversion checks calibration and reports tared mass',()=>{

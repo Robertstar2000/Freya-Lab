@@ -3,7 +3,7 @@ import { illustrativeResonance, receivesMarsRegolith, SOL_HOURS, VIALS } from '.
 
 export const DEMO_PRESSURE_HOURS = SOL_HOURS - DEMO_HANDLING_SEC / 3600;
 export const DEMO_DOSE_INCREMENT_MG = 100;
-export type PrepStage = 'lift' | 'auger' | 'fill' | 'weigh' | 'index' | 'brush' | 'seal' | 'medium' | 'mix' | 'pressure';
+export type PrepStage = 'lift' | 'auger' | 'fill' | 'settle' | 'weigh' | 'index' | 'brush' | 'seal' | 'medium' | 'mix' | 'pressure';
 export interface InteractivePrepState {
   stage: PrepStage;
   vial: number;
@@ -21,8 +21,9 @@ export function advanceInteractivePrep(state: InteractivePrepState, targetMg: nu
     case 'auger': return {...state,stage:'fill'};
     case 'fill': {
       const loadedMg=Math.min(state.loadedMg+DEMO_DOSE_INCREMENT_MG,safeTarget);
-      return {...state,stage:'weigh',loadedMg};
+      return {...state,stage:loadedMg>state.loadedMg?'settle':'weigh',loadedMg};
     }
+    case 'settle': return {...state,stage:'weigh'};
     case 'weigh': {
       const estimate=illustrativeResonance('weighed',state.loadedMg,sensitivity);
       if(!estimate) return state;

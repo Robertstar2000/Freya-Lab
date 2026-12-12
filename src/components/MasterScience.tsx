@@ -84,7 +84,7 @@ export function MasterPressureSimulation(){
  const [prep,setPrep]=useState(createInteractivePrep),[autoPrep,setAutoPrep]=useState(false);
  const [sampleMass,setSampleMass]=useState(200),[cutoff,setCutoff]=useState(200),[massSensitivity,setMassSensitivity]=useState(.1),[frequencyNoise,setFrequencyNoise]=useState(.25);
  const pressureEnabled=prep.stage==='pressure';
- const isFilling=['fill','weigh','index'].includes(prep.stage), stepVial=VIALS[prep.vial];
+ const isFilling=['fill','settle','weigh','index'].includes(prep.stage), stepVial=VIALS[prep.vial];
  const acceptsMarsSample=receivesMarsRegolith(prep.vial);
  const hasDose=acceptsMarsSample&&prep.loadedMg<Math.min(sampleMass,cutoff);
  const resonance=prep.observedMg===null?null:illustrativeResonance('weighed',prep.observedMg,massSensitivity);
@@ -104,11 +104,12 @@ export function MasterPressureSimulation(){
  const statusText:Record<typeof prep.stage,[string,string,string]>={
   lift:['Lift the top and unseal','The common top lifts off the individual sterile vial rims.','Lift top and unseal'],
   auger:['Raise regolith through the center','The center auger rotates inside a fixed load-bearing sleeve and raises regolith to the fixed scraper at the top.','Deliver regolith to scraper'],
-  fill:['Position one vial under the fixed scraper',!acceptsMarsSample?'This provisional control receives no Mars regolith. Check its precharged or blank state against its own tare.':hasDose?'Feed a demonstration increment. Material scraped off the auger slides directly down into the vial, without rotating the carousel.':'No additional dose is allowed at the demo target or mass cutoff. A resonance readout is still needed. ',hasDose?'Dose current vial':'Proceed to resonance check'],
+  fill:['Position one vial under the fixed scraper',!acceptsMarsSample?'This provisional control receives no Mars regolith. Check its precharged or blank state against its own tare.':hasDose?'Pulse the scraper motor to assist a demonstration dose into the parked vial. Flow achieved in hardware is not assumed.':'No additional dose is allowed at the demo target or mass cutoff. A resonance readout is still needed. ',hasDose?'Pulse motor and dose vial':'Proceed to resonance check'],
+  settle:['Stop motor and settle','The scraper motor is off. Hold the rotor still and let residual vibration settle before reading resonance. The demo wait is not a flight timing requirement.','Confirm settled'],
   weigh:['Check mass by resonance','Read the bottom piezo against the dry tare. For a dosed vial, repeat below the demonstration setpoint and stop before indexing; for an undosed control, check its own tare.','Measure mass by resonance'],
   index:['Index to the next vial',`The completed vial stays on the carousel. Rotate ${VIAL_STEP_DEG.toFixed(2)}° to align the next vial beneath the fixed scraper.`,'Index carousel'],
-  brush:['Brush all sealing rims',`Sweep each rim past the stationary brush after all ${VIAL_COUNT} mass checks are complete.`,'Brush current rim'],
-  seal:['Close and reseal',`Lower the common top. All ${VIAL_COUNT} vials seal independently with one MEMS pressure sensor per lid.`,'Close and seal vials'],
+  brush:['Brush all sealing rims',`Keep the cover raised and motor off. Sweep each rim past the fixed brush only after all ${VIAL_COUNT} mass or tare checks.`,'Brush current rim'],
+  seal:['Close and reseal',`With the brush pass complete and rotor parked, lower the cover once. All ${VIAL_COUNT} vials close together with independent seals and lid pressure sensors.`,'Close and seal vials'],
   medium:['Release isolated medium','Meter the assigned medium after resealing. Fluid routing and delivered volume are conceptual.','Release medium'],
   mix:['Sonically mix each sealed vial','Drive the same piezo used for the mass check to mix regolith with the sample medium. Mix one vial at a time.','Mix current vial'],
   pressure:['Monitor pressure and queue summaries','Separate MEMS pressure sensors supply the time series. The demo sends a representative summary only at the opening of a scheduled window.','Preparation complete'],

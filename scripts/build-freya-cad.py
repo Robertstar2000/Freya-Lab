@@ -162,7 +162,7 @@ def probe_sheet(pdf,destination,key,title,source_sha,mesh_sha,mesh,tri,engine,in
         (249,-18,'Avionics and seam attachments','Component packages, headers, mounts and harness routing.'),
         (224,32,'Open-web load bridge','Ribbed shoulder saddle and three counterbored mounting pads.'),
         (215,15,'14 independent liftable lids','Separate seal lands, pressure ports, PCBs and lid MEMS.'),
-        (206,-17,'Fixed scraper and seal brush','Single-station feed chute, separate brush and guided lift.'),
+        (206,-17,'Fixed scraper and seal brush','Fixed feed chute with underside eccentric motor, rim brush and lift.'),
         (158,-15,'14-vial rotor and cut-open sleeve','Two wall faces with 1.00 clear gap; center auger shown.'),
         (110,14,'Bottom piezos and retention hardware','One dry-side pad per vial; carrier clips and smooth drive flange.'),
         (87,-13,'Lower drive and bearing stack','Annular mini stepper, independent bearings and direct coupling.'),
