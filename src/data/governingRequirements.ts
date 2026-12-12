@@ -61,10 +61,10 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     verification:'Measure chute-stabilized impact, hardware survival and actual acquisition depth across representative terrain.',
   },{
     id:'P-02',group:'Probe & sampling',scope:'2029 precursor',
-    requirement:'Run the rotating auger through its stationary structural sleeve at the carousel center. A fixed scraper above the rotor sends regolith into the indexed open vial; preassigned no-regolith controls bypass dosing.',
-    source:'December 10 pitch, slide 8; current probe sequence',
-    evidence:'Probe animation demonstrates the intended transfer path; OpenSCAD shows nominal position.',
-    verification:'Demonstrate successful transfer without spillage or cross-feed under representative conditions.',
+    requirement:'Use the same mini stepper to rotate and advance the center auger inside the stationary structural sleeve. Target 8 auger revolutions per mm of axial descent and a maximum 20 mm stroke below the head (0.125 mm/rev; 160 turns end to end). The fixed scraper feeds the indexed vial; no-regolith controls bypass dosing.',
+    source:'December 10 pitch, slide 8; December 12 owner-specified auger feed',
+    evidence:'OpenSCAD records the nominal rate and stroke; the torque-transfer, feed, clearance and sample delivery at full extension are not validated.',
+    verification:'Measure travel over 160 turns. Verify coupling engagement, retraction, end stops, jam behavior and regolith transfer at the deployed stroke without cross-feed.',
   },{
     id:'P-03',group:'Probe & sampling',scope:'2029 precursor',
     requirement:'Lift the common lid to unseal 14 individually identified sterile wedge vials on one ring. Retain a 1.00 mm nominal clear gap between adjacent vial walls. Bottom-drive the carousel in 25.714° increments, and advance a sample vial only after its resonant mass check permits dosing to stop. Provide 4.00 cc working volume per vial and at least 0.40 cc target headspace.',

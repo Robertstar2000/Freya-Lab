@@ -36,12 +36,15 @@ test('static and state-driven OpenSCAD downloads emit the same current probe mod
 
 test('probe includes modeled service details and the active CAD exports omit the legacy cartridge',()=>{
  const source=masterProbeScad(createDefaultScad('A'));
- for(const m of ['shell_half','screw_head','ring_gear','drive_and_bearings','load_sleeve','upper_load_bridge','lid_pod','sample_tools','cable_run','avionics_and_chute']) {
+ for(const m of ['shell_half','screw_head','axial_bores','auger_motor_mount','mini_stepper','drive_and_bearings','load_sleeve','upper_load_bridge','lid_pod','sample_tools','cable_run','avionics_and_chute']) {
    assert.ok(source.includes('module '+m+'('),m);
  }
  for(const view of ['open_lid','vial_detail','assembled']) assert.match(source,new RegExp('view=="'+view+'"'));
  assert.match(source,/projection\(cut=true\)/);
- assert.match(source,/ring_gear\(76\)/);
+ assert.doesNotMatch(source,/module ring_gear|pinion/);
+ assert.match(source,/axial_bores\(4,27\.5,3\.2/);
+ assert.match(source,/axial_bores\(4,11\.75,2\.2/);
+ assert.match(source,/for\(s=\[-1,1\], zz=\[3,26\]\)/);
  assert.match(source,/i=\[0:6\],j=\[0:1\]/);
  for(const path of ['src/components/ScadGeometrySection.tsx']){
    assert.doesNotMatch(fs.readFileSync(path,'utf-8'),/'loc_chip'|freya-loc-chip\.scad/);

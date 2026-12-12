@@ -126,7 +126,7 @@ def probe_sheet(pdf,destination,key,title,source_sha,mesh_sha,mesh,tri,engine,in
         pdf.drawString(x,y,value)
     def top(page,heading):
         pdf.setFillColor(dark);pdf.rect(0,H-82,W,82,fill=1,stroke=0)
-        txt(29,H-24,f'FREYA  /  PROBE ENGINEERING  /  CONFIGURATION {key}  /  SHEET {page} OF 3',10,True,HexColor('#8fd7dc'))
+        txt(29,H-24,f'FREYA  /  PROBE ENGINEERING  /  CONFIGURATION {key}  /  SHEET {page} OF 4',10,True,HexColor('#8fd7dc'))
         txt(29,H-56,heading,23,True,HexColor('#ffffff'))
     def footer(page):
         pdf.setStrokeColor(light);pdf.line(28,69,W-28,69)
@@ -160,13 +160,13 @@ def probe_sheet(pdf,destination,key,title,source_sha,mesh_sha,mesh,tri,engine,in
     leaders([
         (283,28,'Top hat and stowed antenna','Stepped chute canister, reel mounts and antenna coil.'),
         (249,-18,'Avionics and seam attachments','Component packages, headers, mounts and harness routing.'),
-        (224,32,'Open-web load bridge','Shoulder ring, ribs and central flange; not strength validated.'),
+        (224,32,'Open-web load bridge','Ribbed shoulder saddle and three counterbored mounting pads.'),
         (215,15,'14 independent liftable lids','Separate seal lands, pressure ports, PCBs and lid MEMS.'),
         (206,-17,'Fixed scraper and seal brush','Single-station feed chute, separate brush and guided lift.'),
         (158,-15,'14-vial rotor and cut-open sleeve','Two wall faces with 1.00 clear gap; center auger shown.'),
-        (110,14,'Bottom piezos and retention hardware','One dry-side pad per vial; carrier clips and toothed ring.'),
-        (87,-13,'Lower drive and bearing stack','Stepped seats, motor, coupling and compact drive envelope.'),
-        (28,-16,'Nose collar, intake and three fins','Stepped steel concept head; external envelope retained.'),
+        (110,14,'Bottom piezos and retention hardware','One dry-side pad per vial; carrier clips and smooth drive flange.'),
+        (87,-13,'Lower drive and bearing stack','Annular mini stepper, independent bearings and direct coupling.'),
+        (28,-16,'Nose collar, intake and three fins','Piloted seat and four axial fastener bores; external envelope retained.'),
     ],mid,z0,disp)
     footer(1)
     top(2,'Orthographic views and interface details')
@@ -180,7 +180,7 @@ def probe_sheet(pdf,destination,key,title,source_sha,mesh_sha,mesh,tri,engine,in
     txt(450,470,'ENLARGED DETAILS / DIFFERENT SCALE',9,True,teal)
     for i,(name,basis,world,mag) in enumerate([
        ('A  Lids · bridge · sample feed',FRONT,[0,-217],5.6),
-       ('B  Bottom pads · gear · drive',FRONT,[0,-96],5.6),
+       ('B  Bottom pads · direct-drive flange',FRONT,[0,-96],5.6),
     ]):
         x=450;y=338-i*134;w=360;h=107
         txt(x,y+112,name,9.5,True,dark)
@@ -241,6 +241,35 @@ def probe_sheet(pdf,destination,key,title,source_sha,mesh_sha,mesh,tri,engine,in
     txt(592,149,'pressure-sensor pod above the seal land.',8.7)
     txt(29,102,'Inspection views compile the same SCAD with a different view selection. They are not separate fabricated hardware configurations.',8.7)
     footer(3)
+    top(4,'Fastener locations and mounting interfaces')
+    txt(29,484,'HOLE AND INTERFACE SCHEDULE / NOMINAL, NOT THREAD OR TORQUE SPECIFICATIONS',9,True,teal)
+    pdf.setFillColor(HexColor('#e8f2f5'));pdf.rect(29,449,W-58,23,fill=1,stroke=0)
+    txt(41,456,'INTERFACE',8.8,True);txt(253,456,'LOCATION AND BORE',8.8,True);txt(598,456,'PRIMARY FUNCTION',8.8,True)
+    schedule=[
+        ('Nose collar / pilot seat','4 × Ø3.20 through seat; Ø5.10 counterbore','Takes axial load on shoulder,'),
+        ('z = 42.25 to 45.90','Ø55.0 bolt circle, clocked 45°; Ø2.55 nose pilots','not on screw shanks alone.'),
+        ('Upper load-bridge saddle','3 × Ø2.70; Ø4.50 counterbores; radius 36.25','Registers shoulder bridge;'),
+        ('z ≈ 223 to 228','Boss angles 72°, 194°, 280° from the +X axis','retains against separation.'),
+        ('Carousel annular stepper','3 × Ø2.20 on Ø34.50 at 20° + 120° increments','Locates the stator mount;'),
+        ('Fixed flange z = 76','Driven flange holes on Ø33.80 bolt circle','rotor supported by bearings.'),
+        ('Direct auger mini stepper','4 × Ø2.20 on Ø23.50, 45° + 90° increments','Coaxial direct-coupler mount;'),
+        ('Flange z = 230','Ø9.00 central opening; Ø19 motor envelope','sleeve remains the load member.'),
+        ('Mini stepper / lid lead screw','2 × Ø2.20 at 13.50 pitch; Ø5.00 center passage','Raises guide-supported lid'),
+        ('Mount center X=-27 Y=-9 z=232','Lead screw direct from motor; no gear stage','through a separate follower.'),
+        ('Avionics PCB and removable tray','4 × Ø2.20 on 46 × 23 rectangle through PCB/tray','Standoffs and access for'),
+        ('X = ±23; z = 239 and 262','Bores parallel to Y; PCB front datum Y = -22','removal and harness restraint.'),
+    ]
+    for i,(a,b,c) in enumerate(schedule):
+        yy=431-20*i
+        if (i//2)%2==0:
+            pdf.setFillColor(bg);pdf.rect(29,yy-5,W-58,18,fill=1,stroke=0)
+        txt(41,yy,a,8.9,i%2==0);txt(253,yy,b,8.75);txt(598,yy,c,8.65)
+    txt(29,178,'WHY THESE DRIVES ARE GEARLESS',9,True,teal)
+    txt(29,160,'Carousel: annular stepper indexes a bearing-supported rotor. Auger: same stepper rotates and advances the shaft.',9)
+    txt(29,143,'Auger feed: 8 turns/mm, 20 mm below head, 0.125 mm/rev, 160 turns. Lid: direct lead screw with parallel guides.',9)
+    txt(29,126,'No motor is selected. Check auger coupling engagement over the full stroke, transfer at the scraper, end stops and cold torque.',8.8)
+    txt(29,109,'Verify tool access and assembly order, then test fastener pull-out, composite bearing and off-axis loading.',8.8)
+    footer(4)
     # Fill the browser card with the model, rather than unused landscape margins.
     basis=(np.array([-1.,.36,0.])/np.linalg.norm([-1.,.36,0.]),None,None)
     u=basis[0]; wv=np.array([.36,1.,.44]);wv/=np.linalg.norm(wv)
@@ -338,9 +367,11 @@ def main():
     args=p.parse_args()
     out=args.output.resolve();src=args.sources.resolve()
     process=subprocess.run(['openscad','--version'],capture_output=True,text=True,check=True);engine=(process.stdout+process.stderr).strip()
-    records={'engine':engine,'baseline':'December 12 14-vial detailed mechanical and drawing review','designNotes':[
+    records={'engine':engine,'baseline':'December 12 14-vial fastener and gearless mini-stepper mounting review','designNotes':[
         {'title':'14-vial packaging, not a flight release',
          'reason':'One ring of wedge vials, 1 mm gap and 4 cc working volume each. The fixed sleeve around the auger carries the conceptual axial load. Cold fit, shock survival, seals and mass closure remain open.'},
+        {'title':'Gearless mini-stepper mounts and fastener bores',
+         'reason':'The probe concept shows a direct annular carousel stepper, coaxial auger motor and offset lid lead screw, with drilled load rings and a removable electronics tray. Part selection, shaft couplings, impact locks and joint loads are not qualified.'},
         {'title':'Ten attitude-control thrusters',
          'reason':'Six canted nozzles serve X/Y and off-axis control. Four tangential roll nozzles form two opposite-facing pairs at stations 180° apart; the clockwise and counterclockwise commands each pair opposite stations and opposing exhaust directions. Dimensions, clearances, valve allocation and control authority remain unverified.'}
     ],'configurations':{'A':[],'B':[]}}

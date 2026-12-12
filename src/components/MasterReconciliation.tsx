@@ -73,12 +73,12 @@ export function MasterCad() {
    <div className="grid gap-4 md:grid-cols-2">
     {[
       ['probe.png','Full cutaway: top hat, sectioned sleeve, carousel and fins'],
-      ['probe_mech.png','Housing removed: load bridge, lids, rotor and bearing stack'],
+      ['probe_mech.png','Housing removed: load bridge, direct-drive rotor and bearing stack'],
       ['probe_plan.svg','Source-derived plan of the 14-station ring'],
     ].map(([src,caption])=><figure className="rounded border border-slate-200 p-2" key={src}><img src={CAD_BASE+src} alt={caption} loading="lazy" className="mx-auto max-h-[33rem] w-full object-contain" /><figcaption className="mt-2 text-sm text-slate-600">{caption}</figcaption></figure>)}
    </div>
    <dl className="grid gap-3 md:grid-cols-2">{MASTER_PROBE_VISUAL_MAP.map(({label,detail})=><div className="rounded border border-slate-200 p-3" key={label}><dt className="font-semibold">{label}</dt><dd className="text-sm">{detail}</dd></div>)}</dl>
-   <p className="text-sm text-slate-700">Fourteen independent wedges index at 25.714° around the central sleeve. The Ø44 mm rotor sits inside a Ø45 mm bore; double walls leave a 1.00 mm nominal clear gap. The 90 mm cavity provides 4.0 cc working volume plus at least 0.4 cc target headspace. The sensor, brush, drive and seal packages are concept envelopes, not fabrication or flight verification.</p>
+   <p className="text-sm text-slate-700">Fourteen independent wedges index at 25.714° around the central sleeve. The Ø44 mm rotor sits inside a Ø45 mm bore; double walls leave a 1.00 mm nominal clear gap. The 90 mm cavity provides 4.0 cc working volume plus at least 0.4 cc target headspace. Inspect the mounting sheet for the nose and shoulder fastener bores, direct-drive mini stepper mounts, and the drilled avionics tray. These are concept envelopes, not fabrication or flight verification.</p>
    <p><a href="#live-probe-drawings" className="rounded bg-sky-700 px-4 py-2 text-white">Open checked CAD downloads</a></p>
    <p><a href="/?view=flight&flight=science-experiment#science-experiment-trade-study" className="text-sky-800 underline">Read the 14-vial packaging and impact trade</a></p>
  </section>;

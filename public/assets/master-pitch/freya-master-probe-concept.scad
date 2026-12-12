@@ -25,6 +25,11 @@ lower_od=65;
 upper_od=100;
 shoulder_z=224;
 nose_z=42;
+// Axial feed requirement, not a modeled or qualified thread and coupling.
+auger_travel_below_head=20;
+auger_output_turns_per_mm=8;
+auger_axial_lead_mm_per_rev=0.125;
+auger_full_travel_turns=auger_travel_below_head*auger_output_turns_per_mm;
 auger_tip_z=0;
 auger_d=10;
 rotor_d=44;
@@ -71,11 +76,14 @@ module bottom_piezo() {
   color("#49bfc0") translate([13.8,-1.25,-.86]) cube([4.4,2.5,.25]);
   for(y=[-.72,.72]) color("#c4924b") translate([18.15,y-.18,-.83]) cube([.52,.36,.22]);
 }
-module ring_gear(teeth=76) {
-  color("#b8894b") union(){
-    ring(42,rotor_bore,2);
-    for(k=[0:teeth-1]) rotate([0,0,k*360/teeth]) translate([20.8,-.34,0]) cube([1.12,.68,2]);
-  }
+// Hole sizes in this model are diametral clearance/pilot envelopes, not threads.
+// Use numbered bolt circles on load rings; keep all reliefs out of the vial sweep.
+module axial_bores(count,r,d,z,h,clock=0){
+  for(i=[0:count-1]) rotate([0,0,clock+i*360/count])
+    translate([r,0,z]) cylinder(d=d,h=h,$fn=26);
+}
+module axial_foot(od,id,h,br,d=2.2,clock=0){
+  difference(){ ring(od,id,h); axial_bores(3,br,d,-.12,h+.24,clock); }
 }
 module rotor(){
   color("#96816a") translate([0,0,vial_z-4]) ring(rotor_d,rotor_bore,2);
@@ -84,7 +92,12 @@ module rotor(){
     // Short retention clips engage only the outer arc, not the inter-vial gap.
     stations(index_position) color("#9ea8a8") translate([20.83,-.8,z-.45]) cube([.98,1.6,3.35]);
   }
-  translate([0,0,vial_z-8]) rotate([0,0,-index_position*pitch]) ring_gear(76);
+  // Smooth driven flange, not a gear. Coupling and locked-state hardware are placeholders.
+  color("#8cabae") translate([0,0,vial_z-8]) difference(){
+    ring(43.2,rotor_bore,2.4);
+    axial_bores(3,16.9,2.2,-.12,2.7,20);
+  }
+  color("#6e9fa1") translate([0,0,vial_z-6.05]) ring(41.6,rotor_bore,2.22);
   stations(index_position) translate([0,0,vial_z]) { vial(); bottom_piezo(); }
 }
 module lid_pod(){
@@ -153,13 +166,14 @@ module nose_and_auger(){
         polygon([[lower_od/2-8,nose_z-14],[lower_od/2+9,nose_z-5],[lower_od/2+9,nose_z+1.7],[lower_od/2-1,nose_z+5]]);
     }
     translate([0,0,-1]) cylinder(d=auger_d+2,h=nose_z+8);
+    axial_bores(4,27.5,2.55,nose_z-2.8,9.1,45);
     for(a=[0:120:240]) rotate([0,0,a])
       translate([lower_od/2+5.7,0,nose_z-5.5]) cylinder(d=2.3,h=8);
   }
   for(a=[0:120:240]) rotate([0,0,a])
     translate([lower_od/2+5.7,0,nose_z+.5]) screw_head(2.65,1);
   color("#adb6b8") {
-    translate([0,0,auger_tip_z]) cylinder(d=auger_d*.54,h=rim_z+2-auger_tip_z);
+    translate([0,0,auger_tip_z]) cylinder(d=auger_d*.54,h=shoulder_z+23-auger_tip_z);
     flight_h=rim_z+5-auger_tip_z;
     translate([0,0,auger_tip_z+1]) linear_extrude(height=flight_h,twist=-flight_h*17,slices=ceil(flight_h*.72))
       translate([auger_d*.20,-.85]) polygon([[0,0],[auger_d*.30,.25],[auger_d*.30,1.4],[0,1.7]]);
@@ -171,7 +185,16 @@ module load_sleeve(inspect=false){
     translate([0,0,nose_z+3.5]) ring(sleeve_od,sleeve_id,rim_z-3-nose_z-3.5);
     if(inspect) translate([-10,.05,drive_top+1]) cube([20,10,rim_z-drive_top-4]);
   }
-  color("#a9a28f") translate([0,0,nose_z+3]) ring(lower_od-2*shell_wall,sleeve_id,3.3);
+  // Piloted compression joint: stepped seat bears directly onto the nose collar.
+  // The four indexed counterbores locate retainers; they are not the sole shear path.
+  color("#a9a28f") difference(){
+    union(){
+      translate([0,0,nose_z+.25]) ring(62,sleeve_id,3.65);
+      translate([0,0,nose_z+3.68]) ring(46.5,17.7,3.1);
+    }
+    axial_bores(4,27.5,3.2,nose_z+.12,4.0,45);
+    axial_bores(4,27.5,5.1,nose_z+2.22,1.8,45);
+  }
   color("#8496a2") difference(){
     translate([0,0,rim_z-3.2]) ring(sleeve_od,sleeve_id,scraper_z+15-(rim_z-3.2));
     translate([0,-4.5,rim_z-2]) cube([12,9,8.8]);
@@ -181,35 +204,62 @@ module load_sleeve(inspect=false){
 // Skeletal load bridge: open sight lines over the sensor ring. No strength credit
 // is assigned to unverified ribs, joints or the reduced section around the outlet.
 module upper_load_bridge(){
-  color("#8298a7") union(){
-    rotate_extrude() polygon([[29.2,shoulder_z-1.45],[35.1,shoulder_z-1.45],
-                               [43.2,shoulder_z+1.45],[37.2,shoulder_z+1.45]]);
-    for(a=[72,194,280]) rotate([0,0,a]) hull(){
-      translate([10.9,-2.0,shoulder_z-2.0]) cube([2,4,2.2]);
-      translate([33.1,-2.6,shoulder_z-.55]) cube([4.5,5.2,2.2]);
+  // Wide stepped load web and registered shoulder saddle; no strength qualification.
+  color("#8298a7") difference(){
+    union(){
+      rotate_extrude() polygon([[29.2,shoulder_z-1.45],[35.1,shoulder_z-1.45],
+                                 [43.2,shoulder_z+1.45],[37.2,shoulder_z+1.45]]);
+      for(a=[72,194,280]) rotate([0,0,a]) {
+        hull(){
+          translate([10.9,-2.35,shoulder_z-2.0]) cube([2.0,4.7,2.45]);
+          translate([33.1,-2.85,shoulder_z-.56]) cube([4.6,5.7,2.55]);
+        }
+        hull(){
+          translate([31.9,-3.1,shoulder_z+.38]) cube([6.1,6.2,2.6]);
+          translate([37.8,-2.1,shoulder_z+2.55]) cube([3.8,4.2,1.8]);
+        }
+      }
+    }
+    for(a=[72,194,280]) rotate([0,0,a]){
+      translate([36.25,0,shoulder_z-.9]) cylinder(d=2.7,h=5.7,$fn=26);
+      translate([36.25,0,shoulder_z+2]) cylinder(d=4.5,h=2.8,$fn=28);
     }
   }
-  for(a=[72,194,280]) rotate([0,0,a])
-    translate([36.1,0,shoulder_z+1.05]) screw_head(2.7,.78);
 }
 module drive_and_bearings(inspect=false){
   load_sleeve(inspect); upper_load_bridge();
-  // Stepped bearing seats and open motor bay remain in the z=76–98 envelope.
-  color("#718995") for(z=[drive_bottom,drive_top-2.6])
-    translate([0,0,z]) ring(43,sleeve_od-.24,2.6);
-  color("#a99577") for(z=[drive_bottom+2.4,drive_top-4.8])
-    translate([0,0,z]) ring(23.6,sleeve_od-.20,2.5);
-  for(a=[50,158,262]) rotate([0,0,a]){
-    color("#82939f") translate([16.7,-1.65,drive_bottom+2.35]) cube([4.22,3.3,drive_top-drive_bottom-4.62]);
-    translate([18.9,0,drive_top-.18]) screw_head(2.4,.63);
+  // Annular miniature stepper concept: fixed stator and a directly driven hollow rotor.
+  // Independent bearing seats, smooth lift-out coupling, bolt circle through the fixed flange.
+  color("#657e8a") translate([0,0,drive_bottom]) axial_foot(43,18,2.55,17.25,2.2,20);
+  color("#9a7858") translate([0,0,drive_bottom+2.38]) ring(39.7,28.2,15.2);
+  for(a=[45:90:315]) rotate([0,0,a])
+    color("#496773") translate([17.7,-1.9,drive_bottom+3.1]) cube([2.68,3.8,13.2]);
+  color("#b8a179") translate([0,0,drive_bottom+2.41]) ring(24.6,17.85,2.3);
+  color("#b8a179") translate([0,0,drive_top-4.0]) ring(24.6,17.85,2.3);
+  color("#718d98") translate([0,0,drive_top-2.85]) axial_foot(41.6,19.2,2.5,17.25,2.2,20);
+  color("#7aa9a6") translate([0,0,drive_top-.6]) ring(27.8,20.15,vial_z-7.7-(drive_top-.6));
+  color("#92b5b1") translate([0,0,vial_z-8.15]) difference(){
+    ring(39.5,20.15,1.15);
+    axial_bores(3,16.9,2.2,-.12,1.4,20);
   }
-  color("#947444") translate([12.9,5.4,drive_bottom+2.42]) cylinder(d=8.9,h=drive_top-drive_bottom-4.8,$fn=28);
-  color("#718694") translate([12.9,5.4,drive_top-2.5]) cylinder(d=5.8,h=2.85,$fn=24);
-  color("#b4bfc4") translate([12.9,5.4,drive_top+.1]) cylinder(d=2,h=vial_z-drive_top-4);
-  color("#c6aa61") translate([12.9,5.4,vial_z-7.45]) union(){
-    cylinder(d=5.8,h=1.65,$fn=24);
-    for(a=[0:30:330]) rotate([0,0,a]) translate([2.8,-.23,0]) cube([.4,.46,1.65]);
+}
+module mini_stepper(d=18,h=12){
+  color("#516d7c") cylinder(d=d,h=h,$fn=38);
+  color("#9aa8aa") translate([0,0,h-.12]) cylinder(d=d-.7,h=1.15,$fn=38);
+  for(a=[45:90:315]) rotate([0,0,a])
+    color("#bf9e61") translate([d*.28,-1.45,1.1]) cube([d*.20,2.9,h-2.1]);
+}
+module auger_motor_mount(){
+  mz=shoulder_z+6;
+  // Four flange mounting bores around the direct coupler; fasteners not modeled in the bores.
+  color("#8397a6") difference(){
+    translate([0,0,mz]) ring(29,9,2.25);
+    axial_bores(4,11.75,2.2,mz-.12,2.5,45);
   }
+  for(a=[14,136,252]) rotate([0,0,a])
+    color("#8397a6") translate([10.6,-1.55,shoulder_z+2.15]) cube([3.2,3.1,4.05]);
+  translate([0,0,mz+2.15]) mini_stepper(19,12);
+  color("#a2b9ba") translate([0,0,mz-2.95]) ring(8.5,5.35,5.2);
 }
 module sample_tools(){
   // Above-sweep linear guides, actuator and bearing blocks are inspection envelopes.
@@ -217,9 +267,17 @@ module sample_tools(){
     color("#718995") translate([s*19,-9,rim_z+7]) cylinder(d=1.6,h=13);
     color("#858b83") translate([s*19,-9,rim_z+9]) ring(3.4,1.58,3.8);
   }
-  color("#8b7361") translate([-23,-8,rim_z+14]) cylinder(d=5.2,h=7);
-  color("#aeb9bc") translate([-23,-8,rim_z+8.8]) cylinder(d=2.15,h=5.32);
-  color("#8b7361") translate([-23.9,-8.8,rim_z+8.6]) cube([4.6,1.6,1.42]);
+  // Direct mini stepper drives a lead screw; housing mounts on an offset two-hole bracket.
+  lx=-27; ly=-9; lz=shoulder_z+8;
+  color("#8397a6") difference(){
+    translate([lx-9,ly-8,lz]) cube([18,16,2.2]);
+    translate([lx,ly,lz-.1]) cylinder(d=5,h=2.45,$fn=22);
+    for(s=[-1,1]) translate([lx+s*6.75,ly,lz-.1]) cylinder(d=2.2,h=2.45,$fn=22);
+  }
+  translate([lx,ly,lz+2.08]) mini_stepper(12,10);
+  color("#aeb9bc") translate([lx,ly,rim_z+7.9]) cylinder(d=2.15,h=lz-rim_z-7.8,$fn=30);
+  color("#9a7d4a") translate([lx,ly,rim_z+8.2]) ring(5.7,2.13,3.15);
+  color("#9a7d4a") translate([lx+2.18,ly-1.05,rim_z+8.19]) cube([6.18,2.1,3.05]);
   // Fixed shallow chute: center outlet feeds exactly one parked station.
   color("#c6a367") translate([5,-1.46,scraper_z]) cube([14.5,2.92,1.05]);
   for(y=[-1.68,1.07]) color("#b58a48") translate([8,y,scraper_z+.78]) cube([11.3,.61,1.4]);
@@ -236,11 +294,19 @@ module cable_run(points,d=1) {
   }
 }
 module avionics_and_chute(){
-  board_z=236; chute_z=275; board_y=-8;
-  color("#357b63") translate([-27,board_y-1.7,board_z]) cube([54,1.7,29]);
-  for(s=[-1,1], zz=[3,26]) {
-    color("#a79b75") translate([s*23,board_y-1.7,board_z+zz]) rotate([90,0,0]) cylinder(d=3.8,h=5.3);
-    translate([s*23,board_y,board_z+zz]) rotate([-90,0,0]) screw_head(2.3,.6);
+  board_z=236; chute_z=275; board_y=-22;
+  // Removable tray and PCB have corresponding four bores on a 46 × 23 pattern.
+  color("#357b63") difference(){
+    translate([-27,board_y-1.7,board_z]) cube([54,1.7,29]);
+    for(s=[-1,1], zz=[3,26])
+      translate([s*23,board_y+1,board_z+zz]) rotate([90,0,0]) cylinder(d=2.2,h=6,$fn=24);
+  }
+  for(s=[-1,1]) color("#737f8a") translate([s*23-2.45,board_y-8.5,board_z-.6]) difference(){
+    cube([4.9,1.85,30.2]);
+    for(zz=[3.6,26.6]) translate([2.45,2.1,zz]) rotate([90,0,0]) cylinder(d=2.2,h=2.5,$fn=24);
+  }
+  for(s=[-1,1], zz=[3,26]){
+    color("#a79b88") translate([s*23,board_y-1.64,board_z+zz]) rotate([90,0,0]) ring(4.4,2.4,5.22);
   }
   // IC packages, related passives and two keyed header rows face the open service side.
   for(chip=[[-15,9,8,10],[3,8,13,12],[-4,20,6.7,4]])
@@ -250,8 +316,8 @@ module avionics_and_chute(){
   color("#b7a992") for(i=[0:6])
     translate([-16+5.3*i,board_y,board_z+23.7]) cube([2.2,.72,1.1]);
   color("#ded0a7") for(xp=[-14,14]) translate([xp-4,board_y-.03,board_z+.7]) cube([8,2.3,2.4]);
-  color("#9a6145") cable_run([[-18,board_y+2,board_z+1],[-29,-12,board_z-2],[-29,-14,rim_z+16]],.98);
-  color("#c69f59") cable_run([[18,board_y+2,board_z+1],[29,-12,board_z-2],[29,-14,rim_z+17]],.98);
+  color("#9a6145") cable_run([[-18,board_y-2,board_z+1],[-29,-25,board_z-2],[-29,-19,rim_z+16]],.98);
+  color("#c69f59") cable_run([[18,board_y-2,board_z+1],[29,-25,board_z-2],[29,-19,rim_z+17]],.98);
   color("#837c70") translate([0,0,chute_z]) cylinder(d=32,h=11);
   color("#b2a797") translate([0,0,chute_z+10.9]) cylinder(d1=34,d2=32,h=2.1);
   color("#d6ae69") for(i=[0:3]) translate([0,0,chute_z+1.2+i*2])
@@ -265,7 +331,7 @@ module avionics_and_chute(){
   }
 }
 module probe_stack(inspect=false){
-  nose_and_auger(); drive_and_bearings(inspect); rotor(); lifted_seal(); sample_tools(); avionics_and_chute();
+  nose_and_auger(); drive_and_bearings(inspect); auger_motor_mount(); rotor(); lifted_seal(); sample_tools(); avionics_and_chute();
 }
 if(view=="plan") projection(cut=true) translate([0,0,-(rim_z-2)]) stations(index_position) translate([0,0,vial_z]) vial();
 else if(view=="carousel") rotor();

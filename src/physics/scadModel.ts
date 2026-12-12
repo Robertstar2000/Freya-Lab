@@ -1,3 +1,4 @@
+import { AUGER_TRAVEL_MM, AUGER_TURNS_PER_MM, AUGER_FEED_MM_PER_REV } from './augerFeed';
 import type {
   ConfigKey,
   FreyaSimulationState,
@@ -31,7 +32,7 @@ export function createDefaultScad(configKey: ConfigKey): ScadGeometryParams {
     probeUpperLengthMm: MASTER_PROBE.length - 200,
     probeNoseLengthMm: 42,
     augerDiameterMm: 10,
-    augerStrokeMm: 50,
+    augerStrokeMm: AUGER_TRAVEL_MM,
     augerLengthMm: 252,
     driveHubZMm: MASTER_PROBE.driveBottom,
     driveHubHeightMm: 16,
@@ -287,20 +288,18 @@ export function evaluateScadGeometry(
     passed: pocketDepthMarginMm > 0,
   });
 
-  // 8. Probe Rev C: Sliding-hub spline engagement at full auger depth (FR-MIS-025 / FR-MIS-030)
-  const hubEngageMm =
-    Math.min(scad.driveHubZMm + scad.driveHubHeightMm, scad.augerLengthMm - scad.augerStrokeMm) -
-    scad.driveHubZMm;
+  // Owner feed input is a kinematic target, not evidence of coupling engagement.
+  const augerTravelMatches = Math.abs(scad.augerStrokeMm-AUGER_TRAVEL_MM)<1e-6;
   assertions.push({
     id: 'SCAD-08',
     file: 'freya-probe.scad',
     requirementId: 'FR-MIS-025',
-    label: 'Nominal auger engagement at full depth (spline not modeled)',
-    expression: 'min(hub_z + hub_h, auger_len - stroke) - hub_z >= 8 mm',
-    measuredText: `${hubEngageMm.toFixed(1)} mm`,
-    limitText: '>= 8.0 mm',
-    marginMm: hubEngageMm - 8,
-    passed: hubEngageMm >= 8,
+    label: 'Auger axial feed target (coupler travel unverified)',
+    expression: 'travel = 20 mm; shaft turns = travel × 8 turns/mm',
+    measuredText: `${scad.augerStrokeMm.toFixed(1)} mm · ${(scad.augerStrokeMm*AUGER_TURNS_PER_MM).toFixed(0)} turns`,
+    limitText: `${AUGER_TRAVEL_MM} mm · ${AUGER_FEED_MM_PER_REV.toFixed(3)} mm/rev`,
+    marginMm: -Math.abs(scad.augerStrokeMm-AUGER_TRAVEL_MM),
+    passed: augerTravelMatches,
   });
 
   // 9. Probe Rev C: Retracted auger tail clears drogue chute storage bay floor (FR-MIS-025)

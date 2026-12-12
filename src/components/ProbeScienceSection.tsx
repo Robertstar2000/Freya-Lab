@@ -13,7 +13,7 @@ export function ProbeScienceSection(){
     <img className="mx-auto max-h-72 rounded" src="/assets/current-cad/A/probe.png" alt="FREYA probe CAD cutaway with the top hat, narrow barrel, central auger and 14-vial carousel"/>
     <ul className="list-disc space-y-2 pl-5 text-sm">
      <li>{g.length} mm model length, Ø{g.upperOD} mm top hat, Ø{g.lowerOD} mm barrel. The tapered nose and three fixed fins enter the ground first.</li>
-     <li>The auger rotates inside a fixed structural sleeve and raises regolith to the stationary scraper. Regolith slides into the vial directly beneath it; the carousel indexes only after checking mass by resonance.</li>
+     <li>The same stepper rotates and advances the auger inside its fixed structural sleeve: 8 turns/mm and 20 mm maximum descent below the head. Transfer to the fixed scraper across that travel still needs verification. Regolith slides into the vial directly beneath it; the carousel indexes only after checking mass by resonance.</li>
      <li>Fourteen wedge vials, each with 4.0 cc working capacity and a 1 mm clear gap to adjacent vials. Brush the rims, reseal, release stored medium and mix one sealed vial at a time with its bottom piezo.</li>
      <li>One MEMS pressure sensor per lid tracks pressure; record temperature alongside it. Summary packets queue for available relay windows.</li>
     </ul>
