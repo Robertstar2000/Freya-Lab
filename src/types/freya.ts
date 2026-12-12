@@ -40,7 +40,7 @@ export interface ScadGeometryParams {
   probeUpperLengthMm: number; // 100 mm
   probeNoseLengthMm: number; // 42 mm
   augerDiameterMm: number; // 10 mm
-  augerStrokeMm: number; // 20 mm below the nose datum at full descent
+  augerStrokeMm: number; // 40 mm below the nose datum at full descent
   augerLengthMm: number; // 252 mm (clears drogue chute bay when retracted)
   driveHubZMm: number; // 76 mm nominal drive envelope; actual spline not modeled
   driveHubHeightMm: number; // 16 mm

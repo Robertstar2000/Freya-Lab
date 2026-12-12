@@ -25,7 +25,7 @@ export const PRESSURE_ASSAY_TRADES = [
   {
     title: 'Working volume and index geometry',
     selected: 'Index by 25.714° per station. Clear cavity depth is 90 mm; the ideal 51.0947 mm² cross-section yields 4.599 mL gross. Allocate 4.00 mL working volume, at least 0.40 mL target gas headspace, and at most 0.199 mL for features and fill variability.',
-    trade: 'Keeping the fill rim at z=202 mm preserves the fixed scraper and cleaning station but moves the 1.6 mm vial floor down to z=110.4 mm. Place the direct annular mini stepper below the rotor (concept envelope z=76–98 mm). Use one coaxial mini stepper for auger rotation and axial feed: 8 turns/mm and 20 mm below the head (160 turns at nominal lead). A third mini stepper drives the guided lid lead screw. No reduction gearing is modeled; auger coupling travel and transfer to the fixed scraper remain open.',
+    trade: 'Keeping the fill rim at z=202 mm preserves the fixed scraper and cleaning station but moves the 1.6 mm vial floor down to z=110.4 mm. Place the direct annular mini stepper below the rotor (concept envelope z=76–98 mm). Use one coaxial mini stepper for auger rotation and axial feed: 8 turns/mm and 40 mm below the head (320 turns at nominal lead). A third mini stepper drives the guided lid lead screw. No reduction gearing is modeled; auger coupling travel and transfer to the fixed scraper remain open.',
     verify: 'Measure finished volumes and headspace, check temperature and filling tolerance, and verify the drive, lid lift and scraper clearances throughout travel.',
   },
   {

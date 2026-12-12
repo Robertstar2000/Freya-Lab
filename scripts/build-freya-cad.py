@@ -266,7 +266,7 @@ def probe_sheet(pdf,destination,key,title,source_sha,mesh_sha,mesh,tri,engine,in
         txt(41,yy,a,8.9,i%2==0);txt(253,yy,b,8.75);txt(598,yy,c,8.65)
     txt(29,178,'WHY THESE DRIVES ARE GEARLESS',9,True,teal)
     txt(29,160,'Carousel: annular stepper indexes a bearing-supported rotor. Auger: same stepper rotates and advances the shaft.',9)
-    txt(29,143,'Auger feed: 8 turns/mm, 20 mm below head, 0.125 mm/rev, 160 turns. Lid: direct lead screw with parallel guides.',9)
+    txt(29,143,'Auger feed: 8 turns/mm, 40 mm below head, 0.125 mm/rev, 320 turns. Lid: direct lead screw with parallel guides.',9)
     txt(29,126,'No motor is selected. Check auger coupling engagement over the full stroke, transfer at the scraper, end stops and cold torque.',8.8)
     txt(29,109,'Verify tool access and assembly order, then test fastener pull-out, composite bearing and off-axis loading.',8.8)
     footer(4)

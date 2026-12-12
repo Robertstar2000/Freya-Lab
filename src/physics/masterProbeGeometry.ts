@@ -17,7 +17,7 @@ export const MASTER_PROBE_VISUAL_MAP = [
   { label: 'Fourteen wedge-shaped 4 cc working vials', detail: 'One ring, spaced 25.714° apart, with separate 0.4 mm walls and a full 1 mm clear gap. Each 90 mm cavity is nominally 4.599 cc gross, with a target of at least 0.4 cc gas headspace at a full 4 cc charge.' },
   { label: 'Individual lids, MEMS and sonic transducers', detail: 'Fourteen lid pods each depict a seal land, PCB and MEMS package. The carriage uses a rim and bosses rather than a solid plate. The piezo beneath every floor estimates mass by resonance during filling and mixes after resealing.' },
   { label: 'Scraper, brush and lift drive', detail: 'A fixed scraper chute with raised cheeks, separate brush with bristle rows, and a guided lift with an offset mini stepper, direct lead screw and follower. Working clearances remain open.' },
-  { label: 'Avionics, packed chute and twin antenna coils', detail: 'A removable avionics tray has four drilled standoffs, headers and strain-relieved harness routes. A separate top mini stepper must rotate and advance the auger: 8 turns/mm, 20 mm below the head. The sliding drive and feed interface are not yet validated. Two wound antenna coils on supports flank the canister.' },
+  { label: 'Avionics, packed chute and twin antenna coils', detail: 'A removable avionics tray has four drilled standoffs, headers and strain-relieved harness routes. A separate top mini stepper must rotate and advance the auger: 8 turns/mm, 40 mm below the head. The sliding drive and feed interface are not yet validated. Two wound antenna coils on supports flank the canister.' },
 ] as const;
 
 export function getMasterProbeGeometry(scad: ScadGeometryParams) {

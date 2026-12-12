@@ -295,7 +295,7 @@ export function evaluateScadGeometry(
     file: 'freya-probe.scad',
     requirementId: 'FR-MIS-025',
     label: 'Auger axial feed target (coupler travel unverified)',
-    expression: 'travel = 20 mm; shaft turns = travel × 8 turns/mm',
+    expression: `travel = ${AUGER_TRAVEL_MM} mm; shaft turns = travel × ${AUGER_TURNS_PER_MM} turns/mm`,
     measuredText: `${scad.augerStrokeMm.toFixed(1)} mm · ${(scad.augerStrokeMm*AUGER_TURNS_PER_MM).toFixed(0)} turns`,
     limitText: `${AUGER_TRAVEL_MM} mm · ${AUGER_FEED_MM_PER_REV.toFixed(3)} mm/rev`,
     marginMm: -Math.abs(scad.augerStrokeMm-AUGER_TRAVEL_MM),

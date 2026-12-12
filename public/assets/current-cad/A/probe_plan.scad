@@ -26,7 +26,7 @@ upper_od=100;
 shoulder_z=224;
 nose_z=42;
 // Axial feed requirement, not a modeled or qualified thread and coupling.
-auger_travel_below_head=20;
+auger_travel_below_head=40;
 auger_output_turns_per_mm=8;
 auger_axial_lead_mm_per_rev=0.125;
 auger_full_travel_turns=auger_travel_below_head*auger_output_turns_per_mm;
