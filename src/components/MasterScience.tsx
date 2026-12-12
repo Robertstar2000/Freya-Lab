@@ -1,15 +1,15 @@
 import { PROBE_ANIMATION_SPEEDS, parseProbeAnimationSpeed, probeAnimationDurationMs } from '../physics/missionPlayback';
 import { advanceInteractivePrep, createInteractivePrep, DEMO_PRESSURE_HOURS, describeInteractiveRelay } from '../physics/interactivePressureSequence';
 import React,{useEffect,useRef,useState} from 'react';
-import {VIALS,SOL_HOURS,pressurePa,illustrativeRates,advanceSonicStage,illustrativeResonance,type SonicStage} from '../physics/masterPressureAssay';
-import {describeGroundScience,GROUND_SCIENCE_CUES,GROUND_SCIENCE_JUMPS} from '../physics/groundSciencePlayback';
+import {VIALS,VIAL_COUNT,VIAL_STEP_DEG,VIAL_WORKING_CC,VIAL_WALL_GAP_MM,TARGET_HEADSPACE_CC,receivesMarsRegolith,pressurePa,illustrativeRates,illustrativeResonance} from '../physics/masterPressureAssay';
+import {describeGroundScience,groundScienceCaption,GROUND_SCIENCE_CUES,GROUND_SCIENCE_JUMPS} from '../physics/groundSciencePlayback';
 import {drawGroundScienceScene} from '../utils/groundScienceScene';
 import {drawStandaloneProbeImpact} from '../utils/probePenetrationScene';
 import {STANDALONE_IMPACT_END,standaloneImpactFrame,standaloneAssayProgress,standaloneAssayJump} from '../physics/probeImpactPlayback';
 import {useFreya} from '../context/FreyaContext';
 
 const panel='bg-white border border-slate-200 rounded-xl p-5';
-const colors=['#0ea5e9','#f97316','#0ea5e9','#f97316','#0ea5e9','#f97316','#0ea5e9','#f97316','#0ea5e9','#f97316','#a855f7','#64748b'];
+const colors=['#0ea5e9','#f97316','#0ea5e9','#f97316','#0ea5e9','#f97316','#0ea5e9','#f97316','#0ea5e9','#f97316','#a855f7','#64748b','#0f766e','#94a3b8'];
 const PROBE_ANIMATION_CHAPTERS=[
  {id:'impact',title:'Probe penetration',fraction:STANDALONE_IMPACT_END*.48},
  ...GROUND_SCIENCE_JUMPS.map(({id,fraction})=>({id,title:GROUND_SCIENCE_CUES[id][0],fraction:standaloneAssayJump(fraction)})),
@@ -25,11 +25,11 @@ export function MasterProbeAnimation(){
  const clock=useRef(0);
  const showingImpact=progress<STANDALONE_IMPACT_END;
  const assayProgress=standaloneAssayProgress(progress);
- const cue=describeGroundScience(assayProgress).cue;
+ const assayFrame=describeGroundScience(assayProgress), {cue}=assayFrame;
  const chapter=showingImpact?'impact':cue;
  const [title,detail]=showingImpact
   ? ['Probe penetration','The tapered nose and three fixed harpoon fins enter first. The wider top hat steps down to the narrower barrel.']
-  : GROUND_SCIENCE_CUES[cue];
+  : groundScienceCaption(assayFrame);
  const stepIndex=PROBE_ANIMATION_CHAPTERS.findIndex(step=>step.id===chapter);
  const jump=(fraction:number)=>{setPlaying(false);clock.current=fraction;setProgress(fraction)};
  useEffect(()=>{
@@ -54,7 +54,7 @@ export function MasterProbeAnimation(){
    }
  },[progress,showingImpact,assayProgress,impactDepthMm,state.scad]);
  return <div className="space-y-4">
-  <header className={panel}><div className="text-xs font-bold text-sky-700">PENETRATION & GROUND OPERATIONS · 12-VIAL PRECURSOR</div>
+  <header className={panel}><div className="text-xs font-bold text-sky-700">PENETRATION & GROUND OPERATIONS · {VIAL_COUNT}-VIAL BASELINE</div>
    <h2 className="text-2xl font-bold">FREYA probe operations animation</h2>
    <p>See the top-hat probe enter the regolith before the science sequence starts. In the carousel top view, the auger stays centered and the scraper stays fixed as the vials rotate.</p>
   </header>
@@ -80,12 +80,13 @@ export function MasterProbeAnimation(){
  </div>;
 }
 export function MasterPressureSimulation(){
- const [mode,setMode]=useState<'none'|'abiotic'|'D'|'L'>('D'),[rate,setRate]=useState(2),[temp,setTemp]=useState(273),[volume,setVolume]=useState(2),[asym,setAsym]=useState(65),[hours,setHours]=useState(0),[leak,setLeak]=useState(0),[playing,setPlaying]=useState(false),[probe,setProbe]=useState(1);
+ const [mode,setMode]=useState<'none'|'abiotic'|'D'|'L'>('D'),[rate,setRate]=useState(2),[temp,setTemp]=useState(273),[volume,setVolume]=useState(TARGET_HEADSPACE_CC),[asym,setAsym]=useState(65),[hours,setHours]=useState(0),[leak,setLeak]=useState(0),[playing,setPlaying]=useState(false),[probe,setProbe]=useState(1);
  const [prep,setPrep]=useState(createInteractivePrep),[autoPrep,setAutoPrep]=useState(false);
  const [sampleMass,setSampleMass]=useState(200),[cutoff,setCutoff]=useState(200),[massSensitivity,setMassSensitivity]=useState(.1),[frequencyNoise,setFrequencyNoise]=useState(.25);
  const pressureEnabled=prep.stage==='pressure';
  const isFilling=['fill','weigh','index'].includes(prep.stage), stepVial=VIALS[prep.vial];
- const hasDose=prep.loadedMg<Math.min(sampleMass,cutoff);
+ const acceptsMarsSample=receivesMarsRegolith(prep.vial);
+ const hasDose=acceptsMarsSample&&prep.loadedMg<Math.min(sampleMass,cutoff);
  const resonance=prep.observedMg===null?null:illustrativeResonance('weighed',prep.observedMg,massSensitivity);
  const advance=()=>setPrep(s=>advanceInteractivePrep(s,sampleMass,cutoff,massSensitivity));
  useEffect(()=>{
@@ -102,12 +103,13 @@ export function MasterPressureSimulation(){
  const resetSequence=()=>{setPlaying(false);setAutoPrep(false);setHours(0);setPrep(createInteractivePrep())};
  const statusText:Record<typeof prep.stage,[string,string,string]>={
   lift:['Lift the top and unseal','The common top lifts off the individual sterile vial rims.','Lift top and unseal'],
-  auger:['Raise regolith through the center','The auger passes through the carousel center and raises regolith to a fixed scraper at its top.','Deliver regolith to scraper'],
-  fill:['Fill one vial under the fixed scraper',hasDose?'Feed a demonstration increment. Material scraped off the auger slides directly down into the vial, without rotating the carousel.':'No additional dose is allowed at the demo target or mass cutoff. A resonance readout is still needed. ',hasDose?'Dose current vial':'Proceed to resonance check'],
-  weigh:['Check mass by resonance','Read the current vial’s piezo against its medium-only reference. Dose again only if below the demonstration setpoint; then inhibit dosing before indexing.','Measure mass by resonance'],
-  index:['Index to the next vial','The completed vial stays on the carousel. Rotate 30° to align the next vial beneath the fixed scraper.','Index carousel'],
-  brush:['Brush all sealing rims','Rotate each rim past the stationary brush after all twelve mass checks are complete.','Brush current rim'],
-  seal:['Close and reseal','Lower the common top. All twelve vials seal independently.','Close and seal vials'],
+  auger:['Raise regolith through the center','The center auger rotates inside a fixed load-bearing sleeve and raises regolith to the fixed scraper at the top.','Deliver regolith to scraper'],
+  fill:['Position one vial under the fixed scraper',!acceptsMarsSample?'This provisional control receives no Mars regolith. Check its precharged or blank state against its own tare.':hasDose?'Feed a demonstration increment. Material scraped off the auger slides directly down into the vial, without rotating the carousel.':'No additional dose is allowed at the demo target or mass cutoff. A resonance readout is still needed. ',hasDose?'Dose current vial':'Proceed to resonance check'],
+  weigh:['Check mass by resonance','Read the bottom piezo against the dry tare. For a dosed vial, repeat below the demonstration setpoint and stop before indexing; for an undosed control, check its own tare.','Measure mass by resonance'],
+  index:['Index to the next vial',`The completed vial stays on the carousel. Rotate ${VIAL_STEP_DEG.toFixed(2)}° to align the next vial beneath the fixed scraper.`,'Index carousel'],
+  brush:['Brush all sealing rims',`Sweep each rim past the stationary brush after all ${VIAL_COUNT} mass checks are complete.`,'Brush current rim'],
+  seal:['Close and reseal',`Lower the common top. All ${VIAL_COUNT} vials seal independently with one MEMS pressure sensor per lid.`,'Close and seal vials'],
+  medium:['Release isolated medium','Meter the assigned medium after resealing. Fluid routing and delivered volume are conceptual.','Release medium'],
   mix:['Sonically mix each sealed vial','Drive the same piezo used for the mass check to mix regolith with the sample medium. Mix one vial at a time.','Mix current vial'],
   pressure:['Monitor pressure and queue summaries','Separate MEMS pressure sensors supply the time series. The demo sends a representative summary only at the opening of a scheduled window.','Preparation complete'],
  };
@@ -119,9 +121,9 @@ export function MasterPressureSimulation(){
  const action='bg-sky-700 text-white px-3 py-2 rounded disabled:opacity-50';
  return <div className="space-y-4">
   <section className={panel}>
-   <div className="text-xs font-bold text-sky-700">DEC 10 MASTER PITCH • UPDATED SCIENCE WORKFLOW</div>
-   <h2 className="text-2xl font-bold">Twelve-vial MEMS pressure simulation</h2>
-   <p>Five D/L compound pairs, formate and a null control. The 4 cc allocations, resonance response and pressure scenarios are conceptual; no measured Mars data or flight calibration is used.</p>
+   <div className="text-xs font-bold text-sky-700">FREYA LAB • UPDATED SCIENCE WORKFLOW</div>
+   <h2 className="text-2xl font-bold">{VIAL_COUNT}-vial MEMS pressure simulation</h2>
+   <p>Five D/L compound pairs, formate, a null control, and two provisional stations: abiotic comparison and procedural blank. The one-ring geometry has {VIAL_WORKING_CC.toFixed(1)} cc working volume per vial, a {VIAL_WALL_GAP_MM} mm gap, and a {TARGET_HEADSPACE_CC.toFixed(1)} cc target headspace. Demo treatments, pressure response, and calibration are illustrative, not Mars data.</p>
    <label className="block text-sm mt-3">Probe <select className="border rounded p-2 ml-2" value={probe} onChange={e=>{setProbe(+e.target.value);resetSequence()}}>{[1,2,3].map(n=><option key={n}>{n}</option>)}</select></label>
   </section>
   <section className={panel} aria-label="Sample preparation and measurement sequence">
@@ -137,24 +139,24 @@ export function MasterPressureSimulation(){
       <button type="button" className="border rounded px-3 py-2" onClick={resetSequence}>Reset sequence</button>
      </div>
      <p className="text-sm" aria-live="polite">{prep.addedMassMg.filter(m=>m!==null).length} / {VIALS.length} mass checks complete. {prep.stage==='index'?'Dosing inhibited; ready to index.':pressureEnabled?'MEMS pressure baseline enabled.':''}</p>
-     {prep.stage==='weigh'&&<p className="mt-2 text-sm text-sky-900">A new resonance reading is pending.</p>}{isFilling&&resonance&&<p className="text-sm text-sky-900 mt-2">Last measured: {resonance.shiftHz.toFixed(1)} Hz · {resonance.estimatedMassMg.toFixed(0)} ± {(frequencyNoise/massSensitivity).toFixed(1)} mg. {resonance.estimatedMassMg+1e-9<Math.min(sampleMass,cutoff)?'Below demo setpoint.':'At demo setpoint or cutoff.'}</p>}
+     {prep.stage==='weigh'&&<p className="mt-2 text-sm text-sky-900">A new resonance reading is pending.</p>}{isFilling&&resonance&&<p className="text-sm text-sky-900 mt-2">Last measured: {resonance.shiftHz.toFixed(1)} Hz · {resonance.estimatedMassMg.toFixed(0)} ± {(frequencyNoise/massSensitivity).toFixed(1)} mg. {!acceptsMarsSample?'Undosed control tare.':resonance.estimatedMassMg+1e-9<Math.min(sampleMass,cutoff)?'Below demo setpoint.':'At demo setpoint or cutoff.'}</p>}
     </div>
     <div className="text-slate-700">{slider('Requested demo sample mass',sampleMass,0,500,25,v=>{setSampleMass(v);resetSequence()},'mg')}{slider('Demo mass cutoff',cutoff,25,500,25,v=>{setCutoff(v);resetSequence()},'mg')}{slider('Assumed resonance sensitivity',massSensitivity,.01,.5,.01,v=>{setMassSensitivity(v);resetSequence()},'Hz/mg')}{slider('Frequency uncertainty',frequencyNoise,.05,2,.05,setFrequencyNoise,'Hz')}<p className="text-xs">The illustrative cutoff stops dosing; it does not validate headspace or replace a measured vial tare and a flight calibration. Sample mass does not tune the independent gas-production scenario.</p></div>
    </div>
-   <div aria-label="Vial mass checks" className="my-3 grid grid-cols-2 gap-1 text-xs sm:grid-cols-3 lg:grid-cols-6">{VIALS.map((v,i)=><div key={v} className={'rounded border px-2 py-1 '+(prep.vial===i&&isFilling?'border-sky-600 bg-sky-50':'border-slate-200')}><span className="font-medium">{i+1} · {v}</span><br/>{prep.addedMassMg[i]===null?'Not checked':prep.addedMassMg[i]?.toFixed(0)+' mg checked'}</div>)}</div>
+   <div aria-label="Vial mass checks" className="my-3 grid grid-cols-2 gap-1 text-xs sm:grid-cols-3 lg:grid-cols-7">{VIALS.map((v,i)=><div key={v} className={'rounded border px-2 py-1 '+(prep.vial===i&&isFilling?'border-sky-600 bg-sky-50':'border-slate-200')}><span className="font-medium">{i+1} · {v}</span><br/>{prep.addedMassMg[i]===null?'Not checked':prep.addedMassMg[i]?.toFixed(0)+' mg Mars regolith checked'}</div>)}</div>
   </section>
   <div className="grid lg:grid-cols-3 gap-4">
    <section className={panel}>
     <label className="block text-sm">Synthetic scenario<select className="block w-full border rounded p-2" value={mode} onChange={e=>setMode(e.target.value as typeof mode)}><option value="none">No net gas</option><option value="abiotic">Equal response</option><option value="D">D-preferred</option><option value="L">L-preferred</option></select></label>
-    {slider('Net gas evolution',rate,0,10,.1,setRate,'nmol/h')}{slider('Temperature',temp,240,310,1,setTemp,'K')}{slider('Gas headspace',volume,.5,3.5,.1,setVolume,'cc')}{slider('D/L asymmetry',asym,0,100,1,setAsym,'%')}{slider('Leak coefficient',leak,0,.2,.005,setLeak,'/h')}
-    <p className="text-xs text-slate-500">ΔP = nRT/V; constant volume and temperature. First-order gas loss sensitivity.</p>
+    {slider('Net gas evolution',rate,0,10,.1,setRate,'nmol/h')}{slider('Temperature',temp,240,310,1,setTemp,'K')}{slider('Demo gas headspace',volume,TARGET_HEADSPACE_CC,3.5,.1,setVolume,'cc')}{slider('D/L asymmetry',asym,0,100,1,setAsym,'%')}{slider('Leak coefficient',leak,0,.2,.005,setLeak,'/h')}
+    <p className="text-xs text-slate-500">ΔP = nRT/V; constant volume and temperature; slider values above the target are sensitivity cases, not simultaneous with a full 4.0 cc charge. Null and procedural blank are flat examples; the abiotic comparison has its own non-chiral synthetic background.</p>
    </section>
    <section className={panel+' lg:col-span-2'}>
     <div className="flex flex-wrap items-center gap-2"><h3 className="font-bold text-lg mr-auto">Probe {probe} · pressure monitoring</h3>
      <button type="button" className={action} disabled={!pressureEnabled} onClick={()=>{if(hours>=DEMO_PRESSURE_HOURS)setHours(0);setPlaying(!playing)}}>{playing?'Pause pressure monitoring':'Run pressure monitoring'}</button>
      <button type="button" className="border rounded px-3 py-2" onClick={()=>{setPlaying(false);setHours(0)}}>Reset pressure clock</button>
     </div>
-    <p className="text-sm mt-2">{pressureEnabled?hours.toFixed(2)+' h since pressure baseline':'Locked until all twelve sealed vials finish mixing.'}</p>
+    <p className="text-sm mt-2">{pressureEnabled?hours.toFixed(2)+' h since pressure baseline':`Locked until all ${VIAL_COUNT} sealed vials finish mixing.`}</p>
     <input aria-label="Experiment hours" disabled={!pressureEnabled} className="w-full my-3" type="range" min="0" max={DEMO_PRESSURE_HOURS} step=".01" value={hours} onChange={e=>{setPlaying(false);setHours(+e.target.value)}}/>
     <div className="space-y-2">{VIALS.map((v,i)=><div key={v} className="grid grid-cols-[130px_1fr_75px] items-center gap-2 text-sm"><span>{v}</span><div className="h-5 bg-slate-100 rounded overflow-hidden"><div className="h-full rounded transition-all" style={{width:100*values[i]/max+'%',background:colors[i]}}/></div><span className="text-right font-mono">{pressureEnabled?values[i].toFixed(2)+' Pa':'—'}</span></div>)}</div>
     <div className="mt-5 border-t pt-3"><h4 className="font-semibold">Local paired pressure differences (D − L)</h4><div className="grid sm:grid-cols-5 gap-2 mt-2">{VIALS.filter((_,i)=>i<10&&i%2===0).map((v,j)=><div key={v} className="bg-slate-50 p-2 rounded text-sm">{v.slice(2)}<br/><b>{pressureEnabled?(values[j*2]-values[j*2+1]).toFixed(2)+' Pa':'—'}</b></div>)}</div></div>
@@ -165,7 +167,7 @@ export function MasterPressureSimulation(){
    <p className="text-sm">These contact windows are synthetic, not Mars orbiter or DSN availability. Each window logs one representative summary at opening; while closed, observations remain buffered. The scrubber replays the same simulated schedule.</p>
    <p className="mt-3 font-medium">{!pressureEnabled?'Pending pressure monitoring':relay.openWindow>=0?'Demo relay window '+(relay.openWindow+1)+' open':'Relay closed · observations buffered'}</p>
    {pressureEnabled&&relay.sentAtHours.length>0?<ol className="mt-2 space-y-2">{relay.sentAtHours.map((h,i)=>{
-    const sample=at(h);return <li key={i} className="rounded border border-slate-200 p-2 text-sm"><strong>Summary {i+1} · demo relay opening at {h.toFixed(2)} h</strong><p>D−L pairs (Pa): {[0,2,4,6,8].map(j=>(sample[j]-sample[j+1]).toFixed(2)).join(' / ')} · formate {sample[10].toFixed(2)} Pa · null {sample[11].toFixed(2)} Pa.</p></li>;
+    const sample=at(h);return <li key={i} className="rounded border border-slate-200 p-2 text-sm"><strong>Summary {i+1} · demo relay opening at {h.toFixed(2)} h</strong><p>D−L pairs (Pa): {[0,2,4,6,8].map(j=>(sample[j]-sample[j+1]).toFixed(2)).join(' / ')} · formate {sample[10].toFixed(2)} Pa · null {sample[11].toFixed(2)} Pa · abiotic comparison {sample[12].toFixed(2)} Pa · procedural blank {sample[13].toFixed(2)} Pa.</p></li>;
    })}</ol>:<p className="text-sm mt-2">No relay summaries sent yet.</p>}
   </section>
  </div>

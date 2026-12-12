@@ -2,7 +2,7 @@
 // FREYA CONFIGURATION B AEROSHELL, CARRIER & REENTRY MODULE (LIVE SYNCED)
 // File: freya-configuration-b.scad
 // Total Wet Mass: 40.000 kg Constant | Probes: 7 x 2.000 kg Constant
-// Uniform 20% MGA Margin | Unallocated Growth Reserve: +4.663 kg
+// Uniform 20% MGA Margin | Unallocated Growth Reserve: +0.984 kg
 // ============================================================================
 // COUPLED PHYSICS & MASS FORMULAS:
 //   Forebody Area : A_cone = pi * R^2 / cos(90 - 70 deg) = 1.0113 m^2

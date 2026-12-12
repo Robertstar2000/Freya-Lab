@@ -30,7 +30,7 @@ export function buildCurrentRequirementsPdf() {
   };
   header();
   lines('Governing mission and payload requirements',21,true);
-  lines('December 10 design baseline with current operating decisions',11,false,[57,76,94]);
+  lines('December 12 probe baseline with current mission and operating requirements',11,false,[57,76,94]);
   y+=8;
   lines(CURRENT_REQUIREMENTS_DOCUMENT.qualification,10,true,[119,67,8]);
   lines(CURRENT_REQUIREMENTS_DOCUMENT.authority,10);

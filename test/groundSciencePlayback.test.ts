@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DEMO_RELAY_WINDOWS,demoFillGuard,describeGroundScience,FILL_START,FILL_END,GROUND_SCIENCE_JUMPS,MIX_START,MONITOR_START} from '../src/physics/groundSciencePlayback';
-import { SOL_HOURS } from '../src/physics/masterPressureAssay';
+import {DEMO_RELAY_WINDOWS,demoFillGuard,describeGroundScience,groundScienceCaption,FILL_START,FILL_END,GROUND_SCIENCE_JUMPS,MIX_START,MONITOR_START} from '../src/physics/groundSciencePlayback';
+import { SOL_HOURS, VIAL_COUNT, receivesMarsRegolith } from '../src/physics/masterPressureAssay';
 
 test('mission storyboard jumps show each illustrated step',()=>{
  for(const {id,fraction} of GROUND_SCIENCE_JUMPS) assert.equal(describeGroundScience(fraction).cue,id);
@@ -9,14 +9,17 @@ test('mission storyboard jumps show each illustrated step',()=>{
  assert.equal(describeGroundScience(.15).cue,'auger');
  assert.equal(describeGroundScience(.54).cue,'brush');
  assert.equal(describeGroundScience(.63).cue,'close');
+ assert.equal(describeGroundScience(.68).cue,'medium');
 });
-test('all twelve fill and weigh individually, then mix individually only after closure',()=>{
- for(let vial=0;vial<12;vial++){
+test('all fourteen visit each handling stage and two controls bypass Mars dosing',()=>{
+ for(let vial=0;vial<VIAL_COUNT;vial++){
    for(const [sub,cue] of [[.25,'fill'],[.84,'weigh']] as const){
-     const f=describeGroundScience(FILL_START+(vial+sub)*(FILL_END-FILL_START)/12);
+     const f=describeGroundScience(FILL_START+(vial+sub)*(FILL_END-FILL_START)/VIAL_COUNT);
      assert.equal(f.cue,cue);assert.equal(f.vial,vial);
+     assert.equal(f.fillGuard!==null,receivesMarsRegolith(vial));
+     if(!receivesMarsRegolith(vial)) assert.match(groundScienceCaption(f)[0],/bypass|tare/i);
    }
-   const f=describeGroundScience(MIX_START+(vial+.5)*(MONITOR_START-MIX_START)/12);
+   const f=describeGroundScience(MIX_START+(vial+.5)*(MONITOR_START-MIX_START)/VIAL_COUNT);
    assert.equal(f.cue,'mix');assert.equal(f.vial,vial);
  }
 });
@@ -43,15 +46,16 @@ test('example fill guard inhibits dosing at its tared mass threshold and does no
 });
 
 test('the carousel stays parked until mass cutoff, then moves exactly one station',()=>{
- const at=(i:number,u:number)=>describeGroundScience(FILL_START+(i+u)*(FILL_END-FILL_START)/12);
- for(let i=0;i<11;i++){
+ const at=(i:number,u:number)=>describeGroundScience(FILL_START+(i+u)*(FILL_END-FILL_START)/VIAL_COUNT);
+ for(let i=0;i<VIAL_COUNT-1;i++){
    assert.equal(at(i,.25).carouselIndex,i);
    assert.equal(at(i,.84).carouselIndex,i);
    const moving=at(i,.93);
    assert.equal(moving.cue,'index');
-   assert.equal(moving.fillGuard?.doseInhibited,true);
+   if(receivesMarsRegolith(i)) assert.equal(moving.fillGuard?.doseInhibited,true);
+   else assert.equal(moving.fillGuard,null);
    assert.ok(Math.abs(moving.carouselIndex-(i+.5))<1e-9);
    assert.equal(at(i+1,.25).carouselIndex,i+1);
  }
- assert.equal(at(11,.98).cue,'weigh'); // no thirteenth fill position
+ assert.equal(at(VIAL_COUNT-1,.98).cue,'weigh'); // no fifteenth fill position
 });

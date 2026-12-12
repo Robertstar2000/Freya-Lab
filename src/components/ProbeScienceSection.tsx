@@ -10,15 +10,15 @@ export function ProbeScienceSection(){
    <p className="text-xs font-semibold text-sky-800">PROBE DESIGN · CONFIG {state.configKey}</p>
    <h1 className="text-2xl font-bold">Penetration & probe hardware</h1>
    <div className="grid items-start gap-4 md:grid-cols-2">
-    <img className="mx-auto max-h-72 rounded" src="/assets/master-pitch/probe-cutaway.jpg" alt="FREYA probe concept showing the top hat, narrow barrel, tapered nose and twelve-vial carousel"/>
+    <img className="mx-auto max-h-72 rounded" src="/assets/current-cad/A/probe.png" alt="FREYA probe CAD cutaway with the top hat, narrow barrel, central auger and 14-vial carousel"/>
     <ul className="list-disc space-y-2 pl-5 text-sm">
      <li>{g.length} mm model length, Ø{g.upperOD} mm top hat, Ø{g.lowerOD} mm barrel. The tapered nose and three fixed fins enter the ground first.</li>
-     <li>The central auger raises regolith to the stationary scraper. Regolith slides into the vial directly beneath it; the carousel indexes only after checking mass by resonance.</li>
-     <li>Twelve 4 cc vial allocations. Brush the rims, reseal each vial, then mix one vial at a time with the same piezoelectric transducers.</li>
-     <li>Separate MEMS sensors record pressure and temperature. Summary packets are queued for available relay windows.</li>
+     <li>The auger rotates inside a fixed structural sleeve and raises regolith to the stationary scraper. Regolith slides into the vial directly beneath it; the carousel indexes only after checking mass by resonance.</li>
+     <li>Fourteen wedge vials, each with 4.0 cc working capacity and a 1 mm clear gap to adjacent vials. Brush the rims, reseal, release stored medium and mix one sealed vial at a time with its bottom piezo.</li>
+     <li>One MEMS pressure sensor per lid tracks pressure; record temperature alongside it. Summary packets queue for available relay windows.</li>
     </ul>
    </div>
-   <a className="text-sm font-medium text-sky-800 underline" href="/?view=scad">Open source-derived CAD and drawings</a>
+   <nav className="flex flex-wrap gap-4 font-medium text-sky-800 underline" aria-label="Probe engineering links"><a href="/?view=scad">Open source-derived CAD and drawings</a><a href="/?view=flight&flight=science-experiment#science-experiment-trade-study">14-vial trade study and impact limits</a></nav>
   </section>
   <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
    <h2 className="text-xl font-semibold">Modeled impact in three materials</h2>

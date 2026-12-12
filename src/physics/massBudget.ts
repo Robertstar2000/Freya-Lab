@@ -81,13 +81,13 @@ export function computeRightSizedNitrogen(
 /**
  * Compute physics-derived & bottom-up hardware Minimum-Mass Reallocation Budget
  * compared directly against the FREYA SRS Target Allocation:
- * - Incorporates actual 100% 3D-Printed Continuous Carbon-Fiber (CF-PEEK) interior architecture (ZERO interior metals):
+ * - Uses concept planning inputs for the vehicle; the probe retains metal load-path hardware:
  *   1. Monolithic 1-piece 3D-printed CF filament space-frame Aeroshell Avionics & Heat-Shield Deck w/ honeycombed cone & recessed carrier depression (<= 35 mm to TPS)
  *   2. Unenclosed bare FR-4 PWB COTS avionics on flat outer deck mounting pads & 3D-printed CF-PEEK cutout rails/cradles
  *   3. Equilateral triangular 3-square open space-frame Reentry Module + 180°-opposed N2 COPVs
  *   4. Carrier-OD Integrated-Top 3D-printed CF-PEEK pancake DGB parachute mortar (small top-side ring flange + 3× female REM latch fittings)
  *   5. 3D-printed CF-PEEK cutout release mechanisms (both probe carrier & aeroshell interior) + 2× spring-straight rabbit-ear antennas
- *   6. Twelve-vial pressure assay modeled with provisional allocations pending measured masses
+ *   6. Fourteen-vial pressure assay modeled as a planning sensitivity, not a closed flight mass budget
  * - Retains uniform 20% Mass Growth Allowance (MGA) on EVERY subsystem and probe element
  * - Compares every reallocated subsystem & probe element line-by-line against Target Allocation
  */
@@ -205,7 +205,7 @@ export function computeCoupledMassBudget(params: {
   const avionicsAllocKg = avionicsCbeKg * (1 + M);
 
   // 8. Individual Probe Bottom-Up Low-Mass Reallocation vs 2.000 kg SRS Target Allocation
-  // Existing numerical envelopes are retained where replacement pressure hardware has not been weighed.
+  // Replace structural planning rows with a concept sensitivity; retain assay envelopes until hardware is weighed.
   const probeScale = targetProbeKg / 2.0;
   const probeRawItems: {
     id: string;
@@ -217,26 +217,26 @@ export function computeCoupledMassBudget(params: {
   }[] = [
     {
       id: 'PRB-STR',
-      name: 'Steel Harpoon Head (R50 Fins) & 3D-CF Cutout Body/Bulkheads',
-      baseCbe: 0.335,
+      name: 'Steel head, printed carbon-composite shell & load rings',
+      baseCbe: 0.660,
       targetAlloc: 0.456,
-      formula: 'Monolithic hardened steel penetrating head w/ 3× integral R=50 mm harpoon fins + 3D-CF stepped barrel & cutout ribs',
+      formula: 'Planning sensitivity only: 0.440 kg gross Ø65/45 × 182 mm shell at 1.4 g/cm³ + 0.220 kg unverified nose, top-hat and load-ring allowance',
       req: 'FR-MIS-031',
     },
     {
       id: 'PRB-AUG',
-      name: 'Axial Auger, Hollow-Shaft Stepper & 3D-CF Spline Hub',
-      baseCbe: 0.145,
+      name: 'Axial auger, lowered drive & stationary load sleeve',
+      baseCbe: 0.258,
       targetAlloc: 0.288,
-      formula: '10 mm helical auger (252 mm) + pancake stepper + 3D-printed CF cutout drive spline hub (zero moving anchors)',
+      formula: 'Planning sensitivity only: 0.113 kg gross Ø18/12 × 180 mm sleeve + 0.145 kg carried drive/auger placeholder; no load credit for the screw',
       req: 'FR-MIS-025',
     },
     {
       id: 'PRB-CAR',
-      name: 'Twelve-vial carousel, lids, seals and sonic transducers',
+      name: 'Fourteen-vial carousel, lids, seals and sonic transducers',
       baseCbe: 0.142,
       targetAlloc: 0.252,
-      formula: 'Provisional 142 g planning allowance for rotor, 12 vials, individual seals and 12 dual-mode sonic transducers; unweighed',
+      formula: '142 g carried planning placeholder for rotor, 14 wedge vials, seals and 14 bottom dual-mode piezos; not a mass estimate for the revised design',
       req: 'FR-MIS-027',
     },
     {
@@ -244,7 +244,7 @@ export function computeCoupledMassBudget(params: {
       name: 'MEMS pressure sensors & mounting allowance',
       baseCbe: 0.105,
       targetAlloc: 0.18,
-      formula: 'Provisional 105 g planning allowance for 12 MEMS pressure sensors, carriers and wiring; unweighed',
+      formula: '105 g carried planning placeholder for 14 lid MEMS sensors, carriers and wiring; not a mass estimate for the revised design',
       req: 'FR-BIO-001',
     },
     {
@@ -345,7 +345,7 @@ export function computeCoupledMassBudget(params: {
       marginPct,
       allocatedKg: totalProbeAllocatedKg,
       targetAllocatedKg: targets.probes,
-      basisFormula: `${m.count} × (${probeSumCbeKg.toFixed(3)} kg CBE × 1.20) with provisional probe assay allowances; measured masses pending`,
+      basisFormula: `${m.count} × (${probeSumCbeKg.toFixed(3)} kg CBE × 1.20) with planning-only shell/sleeve and assay allowances; 2 kg flight mass remains unverified`,
       requirementId: 'FR-MIS-001',
     }),
     mkVehicleRow({

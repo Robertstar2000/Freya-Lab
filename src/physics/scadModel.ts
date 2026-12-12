@@ -24,7 +24,7 @@ export function createDefaultScad(configKey: ConfigKey): ScadGeometryParams {
     mortarHeightMm: isB ? 142 : 95, // Proportionally increased integrated-top pancake DGB mortar (pyro or high-force spring)
     reentryModuleHeightMm: isB ? 245 : 190,
     reentryModuleDiameterMm: isB ? 334 : 360,
-    // Science Probe Rev C (freya-probe.scad)
+    // 14-station wedge-carousel probe (freya-probe.scad)
     probeUpperDiameterMm: 100,
     probeLowerDiameterMm: 65,
     probeLowerLengthMm: 200,
@@ -33,13 +33,13 @@ export function createDefaultScad(configKey: ConfigKey): ScadGeometryParams {
     augerDiameterMm: 10,
     augerStrokeMm: 50,
     augerLengthMm: 252,
-    driveHubZMm: 186,
+    driveHubZMm: MASTER_PROBE.driveBottom,
     driveHubHeightMm: 16,
-    tubeDiameterMm: MASTER_PROBE.vialOD,
+    tubeDiameterMm: MASTER_PROBE.vialOuterRadius - MASTER_PROBE.vialInnerRadius,
     tubeCircleRadiusMm: MASTER_PROBE.pitchRadius,
     tubeBottomMm: MASTER_PROBE.vialBottom,
     tubeHeightMm: MASTER_PROBE.vialDepth + MASTER_PROBE.vialFloor,
-    scraperZMm: MASTER_PROBE.vialBottom + MASTER_PROBE.vialDepth + MASTER_PROBE.vialFloor + 1,
+    scraperZMm: MASTER_PROBE.scraperDatum,
     probeKinematicState: 'transfer',
     carouselIndex: 0,
     explosionGapMm: 140,
@@ -295,7 +295,7 @@ export function evaluateScadGeometry(
     id: 'SCAD-08',
     file: 'freya-probe.scad',
     requirementId: 'FR-MIS-025',
-    label: 'Auger Sliding-Hub Spline Engagement at Full Depth',
+    label: 'Nominal auger engagement at full depth (spline not modeled)',
     expression: 'min(hub_z + hub_h, auger_len - stroke) - hub_z >= 8 mm',
     measuredText: `${hubEngageMm.toFixed(1)} mm`,
     limitText: '>= 8.0 mm',
@@ -320,16 +320,16 @@ export function evaluateScadGeometry(
   });
 
   const probe = getMasterProbeGeometry(scad);
-  const rotorRadius = probe.pitchRadius + probe.vialOD / 2 + 1;
-  const inner = probe.pitchRadius - probe.vialOD / 2 - 16;
-  const wall = (probe.lowerOD - 4) / 2 - rotorRadius;
+  const rotorRadius = probe.rotorOD / 2;
+  const inner = (probe.rotorBore - probe.sleeveOD) / 2;
+  const wall = probe.lowerOD / 2 - probe.shellWall - rotorRadius;
   const scraper = scad.scraperZMm - probe.vialTop;
   const lidToBoard = probe.avionicsZ - (probe.vialTop + probe.sealLift + 4.6);
   const checks = [
-    ['SCAD-10','FR-MIS-027','Twelve-vial ring clears center sleeve','pitch_radius − vial_od/2 − sleeve_radius',inner],
+    ['SCAD-10','FR-MIS-027','Fourteen-vial ring clears center sleeve','(rotor_bore − sleeve_od) / 2',inner],
     ['SCAD-11','FR-MIS-031','Dry rotor clears lower clamshell','inner_shell_radius − dry_rotor_radius',wall],
     ['SCAD-12','FR-MIS-029','Scraper clears the upper vial rim','scraper_z − vial_rim_z',scraper],
-    ['SCAD-13','FR-MIS-027','Twelve adjacent vial bodies do not overlap','2r × sin(15°) − vial_od',probe.adjacentGap],
+    ['SCAD-13','FR-MIS-027','Fourteen separate wedge walls preserve gap','2 × outer side-face offset',probe.adjacentGap],
     ['SCAD-14','FR-MIS-029','Lifted lid and MEMS envelope clear avionics','avionics_z − lifted_MEMS_top_z',lidToBoard],
   ] as const;
   for (const [id, requirementId, label, expression, marginMm] of checks) {

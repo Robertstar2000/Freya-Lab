@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {VIALS,VIAL_COUNT,receivesMarsRegolith} from '../src/physics/masterPressureAssay';
 import {DEMO_RELAY_WINDOWS} from '../src/physics/groundSciencePlayback';
 import {advanceInteractivePrep,createInteractivePrep,DEMO_PRESSURE_HOURS,describeInteractiveRelay} from '../src/physics/interactivePressureSequence';
 
@@ -15,14 +16,15 @@ test('one vial is dosed and checked repeatedly before the carousel indexes',()=>
  state=next(state); assert.deepEqual([state.stage,state.vial,state.addedMassMg[0]],['index',0,150]);
  state=next(state); assert.deepEqual([state.stage,state.vial,state.loadedMg,state.observedMg],['fill',1,0,null]);
 });
-test('all twelve mass checks precede brushing, sealing, sequential mixing and pressure',()=>{
+test('fourteen mass/tare checks precede brushing, sealing, medium release, mixing and pressure',()=>{
  let state=createInteractivePrep(), actions=0;
  while(state.stage!=='brush' && actions++<100) state=next(state);
  assert.equal(state.stage,'brush');
- assert.deepEqual(state.addedMassMg, Array(12).fill(150));
- for(let j=0;j<12;j++){assert.equal(state.stage,'brush'); assert.equal(state.vial,j);state=next(state);}
+ assert.deepEqual(state.addedMassMg, VIALS.map((_,i)=>receivesMarsRegolith(i)?150:0));
+ for(let j=0;j<VIAL_COUNT;j++){assert.equal(state.stage,'brush'); assert.equal(state.vial,j);state=next(state);}
  assert.equal(state.stage,'seal');state=next(state);
- for(let j=0;j<12;j++){assert.equal(state.stage,'mix'); assert.equal(state.vial,j);state=next(state);}
+ assert.equal(state.stage,'medium');state=next(state);
+ for(let j=0;j<VIAL_COUNT;j++){assert.equal(state.stage,'mix'); assert.equal(state.vial,j);state=next(state);}
  assert.equal(state.stage,'pressure');
  assert.equal(next(state),state);
 });

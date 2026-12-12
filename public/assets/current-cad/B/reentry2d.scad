@@ -2,7 +2,7 @@
 // FREYA MARS ORBITAL REENTRY & MULTI-PROBE DELIVERY — 2D ENGINEERING DRAWING
 // File: reentry2d.scad (frozen baseline model inputs for this export)
 // Configuration: Config B (2031 expanded science mission) | Wet Mass: 40.000 kg Constant
-// Probe Manifest: 7 x 2.000 kg Constant | Reserve: +4.663 kg (+20% MGA)
+// Probe Manifest: 7 x 2.000 kg Constant | Reserve: +0.984 kg (+20% MGA)
 // Projection: 2D Schematic Blueprint (X = Downrange / Phase, Y = Altitude / Radial)
 // Units: mm on 420 x 297 mm ISO A3 Drawing Sheet (1:1 Sheet Space)
 // ============================================================================

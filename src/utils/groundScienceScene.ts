@@ -1,10 +1,11 @@
-import { DEMO_RELAY_WINDOWS, describeGroundScience, GROUND_SCIENCE_CUES } from '../physics/groundSciencePlayback';
-import { VIALS } from '../physics/masterPressureAssay';
+import { DEMO_RELAY_WINDOWS, describeGroundScience, groundScienceCaption } from '../physics/groundSciencePlayback';
+import { VIALS, VIAL_COUNT, VIAL_STEP_DEG, VIAL_WORKING_CC, VIAL_WALL_GAP_MM, receivesMarsRegolith } from '../physics/masterPressureAssay';
+import { MASTER_PROBE } from '../physics/masterProbeGeometry';
 
 /** Draw the same original vector artwork in the live mission and the video export. */
 export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: number, probeId: number) {
   const f=describeGroundScience(progress), {cue,motion,vial,monitor}=f;
-  const [title,desc]=GROUND_SCIENCE_CUES[cue];
+  const [title,desc]=groundScienceCaption(f);
   const ink='#ebf7ff', muted='#a0bbcf', teal='#65e8d4', gold='#f5b769', lineColor='#294760';
   ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';
   const text=(s:string,x:number,y:number,size=15,color=ink,bold=false)=>{
@@ -36,34 +37,51 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
   wrap(desc,616,130,287);
   const observing=cue==='relay'||cue==='pressure';
   if (!observing) {
-    // Stable longitudinal cutaway, based on the December 10 geometry. Only three vials
-    // are visible in section; the overview at right always accounts for all twelve.
-    const lid=cue==='lift'?motion:cue==='close'?1-motion:cue==='mix'?0:1;
+    // Schematic axial section of the current wedge cassette. Two opposite samples
+    // are visible here; the plan view displays the complete annulus.
+    const lid=cue==='lift'?motion:cue==='close'?1-motion:cue==='mix'||cue==='medium'?0:1;
+    const controlVial=vial!==null&&!receivesMarsRegolith(vial);
+    const mediumVisible=cue==='mix'?1:cue==='medium'?motion:0;
     const shell=ctx.createLinearGradient(165,0,418,0);shell.addColorStop(0,'#31495a');shell.addColorStop(.52,'#1b3447');shell.addColorStop(1,'#334955');
     ctx.beginPath();[[170,124],[435,124],[435,207],[403,229],[403,386],[339,431],[267,431],[202,386],[202,229],[170,207]].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=shell;ctx.fill();ctx.strokeStyle='#6f8e9d';ctx.lineWidth=2;ctx.stroke();
     box(192,133,221,66,'#153040','#38677b',8);
     box(220,147,138,30,'#28594d','#67a095',4);
     for(let i=0;i<5;i++)box(229+i*24,153,14,13,'#16332e','#719184',2);
     ellipse(368,160,12,12,'#415668','#99b8c6');ellipse(389,160,8,9,'#4c5361','#99b8c6');
-    box(216,371,173,13,'#4c5355','#968f7e',3);ellipse(303,422,24,10,'#675b54','#9a7a60');
+    // Nose collar and drive below the deep wedge vessels.
+    box(217,379,172,13,'#52636c','#a5bcc4',3);
+    box(227,385,152,17,'#34445d','#69889e',3);
+    ellipse(303,422,24,10,'#675b54','#9a7a60');
+    box(276,233,54,143,'#21394b','#698c9f',3);
+    line([[279,237],[279,373]],'#839fac',2);line([[327,237],[327,373]],'#839fac',2);
     line([[303,419],[303,206]],'#a9c2d1',4);
     for(let i=0;i<14;i++){const y=218+i*13;line([[293,y],[312,y+6]],'#7896a9',1.4);}
     const stageVial=vial??0;
-    for(const [j,x] of [229,317,365].entries()){
+    for(const [j,x] of [233,333].entries()){
       const active=j===1&&(cue==='fill'||cue==='weigh'||cue==='mix'||cue==='brush');
-      const filled=cue==='brush'||cue==='close'||cue==='mix'||cue==='index'||((cue==='fill'||cue==='weigh')&&(j===1||stageVial>0));
-      const amount=!filled?19:active&&f.fillGuard?19+f.fillGuard.netMassFraction*30:49;
-      box(x,259,38,102,'#13263b',active?gold:'#88a9b9',6);
-      box(x+4,356-amount,30,amount,filled?'#a9683b':'#3d777b',undefined,4);
-      line([[x+5,356-amount],[x+32,356-amount]],filled?'#e3a56c':'#69b8bc',1.6);
+      const loaded=cue==='brush'||cue==='close'||cue==='medium'||cue==='mix'||cue==='index'||((cue==='fill'||cue==='weigh')&&(j===1||stageVial>0));
+      const amount=!loaded||(active&&controlVial)?0:active&&f.fillGuard?f.fillGuard.netMassFraction*43:43;
+      box(x,259,40,103,'#13263b',active?gold:'#88a9b9',3);
+      line([[x+3,264],[x+3,357],[x+36,357],[x+36,264]],active?'#a5754a':'#59788b',1);
+      if(mediumVisible>0)box(x+5,355-mediumVisible*46,30,mediumVisible*46,'#245e63',undefined,4);
+      if(amount>0){
+        box(x+5,355-amount,30,amount,mediumVisible?'#786651':'#a9683b',undefined,4);
+        line([[x+6,355-amount],[x+33,355-amount]],'#e3a56c',1.6);
+      }
       line([[x+6,282],[x+32,282]],'#768690',1);
-      box(x-2,255-35*lid,42,9,'#8da3ad','#c1d2d5',3);
-      box(x+11,250-35*lid,16,5,'#4c9b8f',undefined,2);
-      box(x+7,363,24,5,active&&(cue==='mix'||cue==='weigh')?teal:'#6a659c',undefined,2);
+      box(x-2,255-35*lid,44,8,'#8da3ad','#c1d2d5',3);
+      // One separate MEMS sensor on each liftable lid pod.
+      box(x+13,248-35*lid,14,6,'#50b2a7',undefined,2);
+      box(x+8,363,24,5,active&&(cue==='mix'||cue==='weigh')?teal:'#6a659c',undefined,2);
       if (active&&cue==='mix') {
         for(let n=0;n<8;n++){const a=motion*14+n*1.9;ellipse(x+19+12*Math.cos(a),340+10*Math.sin(a),2,2,'#ffe0a7');}
-        for(let n=0;n<3;n++)line([[x+8,371+n*4],[x+30,371+n*4]],teal,1);
+        for(let n=0;n<3;n++)line([[x+8,370+n*3],[x+30,370+n*3]],teal,1);
       }
+    }
+    if(cue==='medium'){
+      text('POST-SEAL MEDIUM',409,285,12,teal,true);
+      line([[404,281],[374,281],[353,264]],teal,1.4);
+      text('LID MEMS',410,259,12,teal,true);line([[405,255],[360,251]],teal,1.3);
     }
     if(cue==='lift'||cue==='close'){
       const lift=cue==='lift';arrow(155,lift?264:213,155,lift?213:264);text(lift?'OPEN':'SEAL',82,240,14,teal,true);
@@ -72,17 +90,18 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
     if(cue==='auger'){
       arrow(281,393,281,221,gold);
       for(let n=0;n<15;n++){const y=223+((1-motion)*213+n*23)%180;ellipse(303+Math.sin(n*3+motion*11)*9,y,2.6,2.6,gold);}
-      text('CENTERLINE AUGER',45,336,14,gold,true);line([[173,332],[267,332]],gold,1.2);
+      text('CENTERLINE AUGER',45,336,14,gold,true);line([[184,332],[268,332]],gold,1.2);
+      text('FIXED LOAD SLEEVE',45,362,12,muted,true);line([[177,358],[275,358]],muted,1.1);
     }
     if(cue==='auger'||cue==='fill'||cue==='weigh'||cue==='index'){
       // Fixed to the housing, above the vial rim. Material only moves while a vial is parked.
-      line([[302,235],[314,235],[333,248],[337,252]],cue==='fill'?gold:'#caa578',4);
+      line([[302,235],[326,235],[346,248],[353,252]],cue==='fill'?gold:'#caa578',4);
     }
     if(cue==='fill'||cue==='weigh'||cue==='index'){
-      if(cue==='fill'){
+      if(cue==='fill'&&!controlVial){
         for(let n=0;n<8;n++){
           const u=(motion+n*.143)%1;
-          const x=u<.5?303+34*(u/.5):337;
+          const x=u<.5?303+50*(u/.5):353;
           const y=u<.5?231+21*(u/.5):252+56*((u-.5)/.5);
           ellipse(x,y,2.5,2.5,gold);
         }
@@ -91,13 +110,13 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
         const hx=453,hy=317;box(hx-9,hy-47,125,83,'#0b2635','#367485',6);
         text('PIEZO RESONANCE',hx,hy-28,10,teal,true);
         line(Array.from({length:87},(_,i)=>[hx+i,hy-7+Math.sin(i*.29-motion*13)*7]),teal,1.5);
-        text(f.fillGuard?.doseInhibited?'DOSE INHIBITED':'MEASURING MASS',hx,hy+22,10,gold,true);
-        line([[hx-10,hy+15],[395,hy+50],[351,hy+50]],teal,1.2);
+        text(controlVial?'CONTROL TARE':f.fillGuard?.doseInhibited?'DOSE INHIBITED':'MEASURING MASS',hx,hy+22,10,gold,true);
+        line([[hx-10,hy+15],[395,hy+50],[349,hy+50]],teal,1.2);
       }
     }
     if(cue==='index'){
       arrow(242,390,376,390,teal);
-      text('30° STEP · DOSING OFF',228,417,13,teal,true);
+      text(`${VIAL_STEP_DEG.toFixed(2)}° STEP · DOSING OFF`,228,417,13,teal,true);
       text('FIXED SCRAPER',411,249,13,gold,true);line([[405,244],[350,244]],gold,1);
     }
     if(cue==='brush'){
@@ -108,13 +127,33 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
     }
     if(cue==='mix'){text('ONE PIEZO ACTIVE',405,346,13,teal,true);line([[402,348],[365,369],[347,369]],teal,1.4);}
     // Vial map indicates every station, and highlights exactly the current one.
-    const cx=758,cy=299, active=vial??-1;
-    ellipse(cx,cy,90,90,'#0d2639','#3b6275');ellipse(cx,cy,24,24,'#182c3d','#52778a');text('AUGER',cx-17,cy+4,10,muted,true);
+    const cx=758,cy=299, active=vial??-1, scale=3.78;
+    const rotorRadius=MASTER_PROBE.rotorOD*scale/2, boreRadius=MASTER_PROBE.rotorBore*scale/2;
+    const sleeveOutside=MASTER_PROBE.sleeveOD*scale/2, sleeveInside=MASTER_PROBE.sleeveID*scale/2;
+    ellipse(cx,cy,rotorRadius,rotorRadius,'#0d2639','#3b6275');
+    ellipse(cx,cy,boreRadius,boreRadius,'#182c3d','#52778a');
+    ellipse(cx,cy,sleeveOutside,sleeveOutside,'#334d60','#688b9d');
+    ellipse(cx,cy,sleeveInside,sleeveInside,'#122839','#567889');
+    ellipse(cx,cy,5*scale,5*scale,'#245962','#85cac7');
+    text('AUGER',cx-17,cy+4,10,ink,true);
+    const wedge=(angle:number,ri:number,ro:number,offset:number,fill:string,stroke?:string)=>{
+      const halfAt=(r:number)=>Math.PI/VIAL_COUNT-Math.asin(offset/r);
+      const outer=halfAt(ro),inner=halfAt(ri);
+      ctx.beginPath();
+      ctx.arc(cx,cy,ro*scale,angle-outer,angle+outer);
+      ctx.arc(cx,cy,ri*scale,angle+inner,angle-inner,true);
+      ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+      if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.8;ctx.stroke();}
+    };
     VIALS.forEach((_,i)=>{
-      const a=(i-f.carouselIndex)*Math.PI/6, x=cx+70*Math.cos(a),y=cy+70*Math.sin(a);
-      const isActive=i===active, done=cue==='brush'||cue==='close'||cue==='mix'||(vial!==null&&i<=vial&&cue==='index')||(vial!==null&&i<vial&&(cue==='fill'||cue==='weigh'));
-      ellipse(x,y,14.5,14.5,isActive?gold:done?'#745139':'#234456',isActive?'#ffe1a9':'#7194a4');
-      text(String(i+1).padStart(2,'0'),x-7,y+4,10,isActive?'#161d26':ink,true);
+      const a=(i-f.carouselIndex)*2*Math.PI/VIAL_COUNT, labelRadius=MASTER_PROBE.pitchRadius*scale;
+      const x=cx+labelRadius*Math.cos(a),y=cy+labelRadius*Math.sin(a);
+      const isActive=i===active, done=cue==='brush'||cue==='close'||cue==='medium'||cue==='mix'||(vial!==null&&i<=vial&&cue==='index')||(vial!==null&&i<vial&&(cue==='fill'||cue==='weigh'));
+      const {vialInnerRadius:ri,vialOuterRadius:ro,vialWall}=MASTER_PROBE;
+      const gap=VIAL_WALL_GAP_MM/2;
+      wedge(a,ri,ro,gap,isActive?'#ffe1a9':'#7194a4');
+      wedge(a,ri+vialWall,ro-vialWall,gap+vialWall,isActive?gold:done?'#745139':'#234456');
+      text(String(i+1).padStart(2,'0'),x-6,y+3.5,9.5,isActive?'#161d26':ink,true);
     });
     if(cue==='auger'||cue==='fill'||cue==='weigh'||cue==='index'){
       // Station does not turn. The selected vial stops at the entry marker.
@@ -127,7 +166,7 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
       box(619,435,284,5,'#214051',undefined,2);
       box(619,435,284*f.fillGuard.netMassFraction,5,f.fillGuard.doseInhibited?teal:gold,undefined,2);
     }
-    text(cue==='index'&&vial!==null?`INDEX: VIAL ${vial+1} → ${vial+2}`:vial===null?'12 independently sealed 4 cc vials':`VIAL ${vial+1} OF 12   /   ${VIALS[vial]}`,618,424,14,ink,true);
+    text(cue==='index'&&vial!==null?`INDEX: VIAL ${vial+1} → ${vial+2}`:vial===null?`${VIAL_COUNT} independently sealed ${VIAL_WORKING_CC.toFixed(1)} cc vials`:`VIAL ${vial+1} OF ${VIAL_COUNT}  /  ${VIALS[vial]}`,618,424,14,ink,true);
   } else {
     const opened=f.relayWindow>=0;
     if (opened) {
@@ -145,7 +184,7 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
       text('Readings still being logged while the packet is relayed.',66,436,13,muted);
     } else {
       text('MEMS PRESSURE TREND',60,144,20,ink,true);
-      text('Example traces  ·  relative pressure, not flight data',60,168,13,muted);
+      text(`Three example traces · ${VIAL_COUNT} stations · not flight data`,60,168,13,muted);
       const colors=['#65e8d4','#f5b769','#a594f7'];
       for(let i=0;i<5;i++)line([[85,223+i*42],[543,223+i*42]],lineColor,1);
       line([[85,211],[85,397],[543,397]],'#92a7b9',1.2);
@@ -165,6 +204,6 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
     text('Summary: timestamp, latest/min/max P, T.',618,428,13,muted);
   }
   line([[32,473],[929,473]],lineColor,1);
-  text('4 cc vial allocation   /   Piezo: weigh during fill, mix after sealing   /   MEMS: pressure and temperature',32,500,14,muted);
+  text('4.0 cc working · 1 mm gaps   /   Bottom piezo: weigh, then mix   /   Lid MEMS: pressure',32,500,14,muted);
   ctx.restore();
 }

@@ -1,25 +1,26 @@
-import { SOL_HOURS, VIALS } from './masterPressureAssay';
+import { receivesMarsRegolith, SOL_HOURS, VIALS, VIAL_STEP_DEG } from './masterPressureAssay';
 
 export const GROUND_SCIENCE_CUES = {
   lift: ['Lift top & unseal', 'Raise the common top to open the independently sealed sterile vials.'],
-  auger: ['Raise regolith', 'The centerline auger carries subsurface regolith up to the scraper.'],
-  fill: ['Slide regolith into one vial', 'The fixed scraper at the top strips regolith from the centerline auger. It slides straight into the one open vial parked beneath the scraper.'],
-  weigh: ['Weigh by resonance', 'Read the vial’s piezoelectric resonance. Inhibit further dosing at the calibrated mass limit; preserve headspace.'],
-  index: ['Index the next vial', 'With dosing stopped, the carousel alone turns 30° to position the next open vial under the fixed scraper. The auger stays on the centerline.'],
+  auger: ['Raise regolith', 'The rotating auger carries regolith to the scraper inside a fixed, load-bearing sleeve.'],
+  fill: ['Slide regolith into one vial', 'The fixed scraper at the top strips regolith from the centerline auger. It slides into one open vial; the abiotic comparison and procedural blank bypass Mars regolith dosing.'],
+  weigh: ['Weigh by resonance', 'Read the bottom piezo against the dry tare. Stop dosing at the calibrated mass limit; preserve headspace.'],
+  index: ['Index the next vial', `With dosing stopped, the carousel alone turns ${VIAL_STEP_DEG.toFixed(2)}° to position the next open vial under the fixed scraper.`],
   brush: ['Index & brush clean', 'Rotate the carousel beneath the stationary brush to clean the sealing rims.'],
   close: ['Close & reseal', 'Lower the top. Each vial seals independently with its own pressure sensor.'],
+  medium: ['Release isolated medium', 'After closure, release the assigned medium into sealed vials. This is a concept, not a validated metering system.'],
   mix: ['Sonically mix one vial', 'Switch the same piezoelectric transducer to sonic drive. Mix regolith and medium one vial at a time.'],
   pressure: ['Monitor vial pressure', 'The separate MEMS sensors track pressure and temperature. Queue summaries while the Earth relay is closed.'],
   relay: ['Relay pressure summary to Earth', 'Send the latest buffered pressure summaries when a Mars orbiter-to-Earth relay window opens. Continue monitoring.'],
 } as const;
 export type GroundScienceCue = keyof typeof GROUND_SCIENCE_CUES;
-export const FILL_START = .18, FILL_END = .51, MIX_START = .67, MONITOR_START = .82;
+export const FILL_START = .18, FILL_END = .51, MEDIUM_START = .65, MIX_START = .70, MONITOR_START = .82;
 export const GROUND_SCIENCE_JUMPS: ReadonlyArray<{id: GroundScienceCue; fraction: number}> = [
   { id:'lift', fraction:.04 }, {id:'auger',fraction:.133},
   {id:'fill',fraction:FILL_START+.32*(FILL_END-FILL_START)/VIALS.length},
   {id:'weigh',fraction:FILL_START+.83*(FILL_END-FILL_START)/VIALS.length},
   {id:'index',fraction:FILL_START+.93*(FILL_END-FILL_START)/VIALS.length},
-  {id:'brush',fraction:.553}, {id:'close',fraction:.629}, {id:'mix',fraction:.697},
+  {id:'brush',fraction:.553}, {id:'close',fraction:.629}, {id:'medium',fraction:.676}, {id:'mix',fraction:.727},
   {id:'pressure',fraction:.831}, {id:'relay',fraction:.864},
 ];
 
@@ -51,20 +52,30 @@ export function describeGroundScience(progress: number) {
   else if (p<FILL_END) {
     const dose=(p-FILL_START)/(FILL_END-FILL_START)*VIALS.length;
     vial=Math.min(VIALS.length-1,Math.floor(dose));const pass=dose-vial;
-    fillGuard=demoFillGuard(pass);
+    fillGuard=receivesMarsRegolith(vial)?demoFillGuard(pass):null;
     const canIndex=vial<VIALS.length-1;
     const indexStart=.86;
     carouselIndex=vial;
     if (pass<.58) {cue='fill'; motion=pass/.58;}
     else if (pass<indexStart||!canIndex) {cue='weigh'; motion=(pass-.58)/((canIndex?indexStart:1)-.58);}
     else {cue='index'; motion=(pass-indexStart)/(1-indexStart);carouselIndex+=motion;}
-  } else if (p<.60) {cue='brush'; motion=(p-FILL_END)/(.60-FILL_END);carouselIndex=11+12*motion;vial=((Math.floor(carouselIndex)%12)+12)%12;}
-  else if (p<MIX_START) {cue='close'; motion=(p-.60)/(MIX_START-.60);carouselIndex=11;}
+  } else if (p<.60) {cue='brush'; motion=(p-FILL_END)/(.60-FILL_END);carouselIndex=VIALS.length-1+VIALS.length*motion;vial=Math.floor(carouselIndex)%VIALS.length;}
+  else if (p<MEDIUM_START) {cue='close'; motion=(p-.60)/(MEDIUM_START-.60);carouselIndex=VIALS.length-1;}
+  else if (p<MIX_START) {cue='medium'; motion=(p-MEDIUM_START)/(MIX_START-MEDIUM_START);carouselIndex=VIALS.length-1;}
   else if (p<MONITOR_START) {
     cue='mix';const index=(p-MIX_START)/(MONITOR_START-MIX_START)*VIALS.length;
-    vial=Math.min(VIALS.length-1,Math.floor(index));motion=index-vial;carouselIndex=11;
+    vial=Math.min(VIALS.length-1,Math.floor(index));motion=index-vial;carouselIndex=VIALS.length-1;
   } else if (relayWindow>=0) {
     cue='relay';const [a,b]=DEMO_RELAY_WINDOWS[relayWindow];motion=(monitor-a)/(b-a);
   } else {cue='pressure'; motion=monitor;}
   return {cue,motion:clamp(motion),vial,monitor,elapsedSec,relayWindow,sent,fillGuard,carouselIndex};
+}
+
+/** Context-sensitive labels ensure a control is never animated as taking a Mars dose. */
+export function groundScienceCaption({cue,vial}: ReturnType<typeof describeGroundScience>): readonly [string,string] {
+  if (vial!==null && !receivesMarsRegolith(vial)) {
+    if (cue==='fill') return ['Bypass Mars regolith dose', `The ${VIALS[vial].toLowerCase()} follows the same handling sequence without receiving a Mars regolith sample.`];
+    if (cue==='weigh') return ['Check the control tare', 'Read the bottom piezo against the precharged or blank reference before advancing. No Mars regolith is added.'];
+  }
+  return GROUND_SCIENCE_CUES[cue];
 }

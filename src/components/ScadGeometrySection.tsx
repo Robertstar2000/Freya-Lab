@@ -43,7 +43,7 @@ export function ScadGeometrySection(){
   <header>
    <p className="text-xs font-bold tracking-wide text-sky-800">SOURCE-MATCHED CAD · CONFIG {config}</p>
    <h2 className="mt-1 text-xl font-bold text-slate-950">OpenSCAD, 2D drawings and STL</h2>
-   <p className="mt-2 max-w-4xl text-slate-700">These are frozen baseline exports. Each available STL is compiled directly from the accompanying OpenSCAD source, and its sheet shows projections of that exact mesh. Simulator sliders do not regenerate or alter these downloads.</p>
+   <p className="mt-2 max-w-4xl text-slate-700">The probe exports show the current 14-vial wedge carousel, its individual bottom piezos and liftable MEMS lids, and the stationary sleeve around the centerline auger. Each available STL is compiled directly from the accompanying OpenSCAD source, and its sheet shows projections of that exact mesh. Simulator sliders do not regenerate or alter these downloads.</p>
   </header>
   {error && <p role="alert" className="rounded border border-amber-200 bg-amber-50 p-3 text-amber-900">The CAD index did not load. Refresh to retry.</p>}
   {!manifest&&!error&&<p role="status" className="text-sm text-slate-600">Loading the baseline CAD index…</p>}

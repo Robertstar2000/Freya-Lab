@@ -13,13 +13,13 @@ const phases=[
  ['Passive entry','The ablative forebody, external shape and low center of gravity provide passive entry stability and deceleration in the model.'],
  ['Extract carrier','Eject the cover and use the carrier chute to extract the carrier. Discard the aeroshell and transfer telemetry to the probes.'],
  ['Release probes','Release the probes in sequence and deploy their drogue chutes.'],
- ['Impact and sample','Deliver the probe nose-first with a top hat and harpoon fins. After impact, collect regolith from at least 5 cm below the surface.'],
- ['Run the pressure experiment','Fill and weigh one vial before indexing. Brush, reseal and mix the twelve vials individually, then monitor MEMS pressure and temperature.'],
+ ['Impact and sample','Deliver the probe nose-first with a top hat and harpoon fins. After impact, target regolith from at least 5 cm below the surface. Default sandstone modeling falls short.'],
+ ['Run the pressure experiment','Dose and weigh each sample vial before indexing. Brush rims, reseal the 14 vials, release stored medium, then mix each vial and monitor pressure and temperature.'],
  ['Relay results','Transmit buffered pressure summaries through the selected Mars relay when an Earth contact is available. Relay selection is open.'],
 ] as const;
 
 const config=[
- {id:'A',year:2029,mission:'FREYA science mission',vehicles:1,probes:3,mass:20,diameter:.8,chute:1.5,propulsion:'Solid retro motor',payload:'Three identical pressure-assay probes, 2 kg design mass each.'},
+ {id:'A',year:2029,mission:'FREYA science mission',vehicles:1,probes:3,mass:20,diameter:.8,chute:1.5,propulsion:'Solid retro motor',payload:'Three identical 14-vial pressure-assay probes, 2 kg design target each; the revised mass budget is not closed.'},
  {id:'B',year:2031,mission:'Expanded science mission',vehicles:2,probes:7,mass:40,diameter:1.1,chute:2,propulsion:'Hybrid retro engine',payload:'Seven probes per capsule in two payload sets (3 + 4). Experiment assignments and individual probe allocations remain open.'},
 ] as const;
 
@@ -53,7 +53,7 @@ export function CurrentMissionBrief(){
   <header className={card+' space-y-3'}>
    <p className="text-xs font-bold tracking-wide text-sky-800">GOVERNING MISSION CONCEPT · DECEMBER 10</p>
    <h1 className="text-3xl font-bold">FREYA Mars mission</h1>
-   <p className="max-w-3xl text-slate-700">The 2029 mission would demonstrate Mars entry, descent, serial probe delivery, impact survival and a one-sol pressure assay. The 2031 mission would use the delivery lessons to compare an expanded experiment set across multiple sites. Planning years are not launch commitments.</p>
+   <p className="max-w-3xl text-slate-700">The 2029 mission would demonstrate Mars entry, descent, serial probe delivery and a one-sol regolith-reactivity assay if the delivered probes survive and recover samples. The 2031 mission would use the delivery lessons to compare an expanded experiment set across multiple sites. Planning years are not launch commitments.</p>
    <nav className="flex flex-wrap gap-4" aria-label="Current mission tools"><a className={link} href="/?view=mission-sim">Open Mission Sim</a><a className={link} href="/?view=science">Open probe animation</a><a className={link} href="/?view=flight&flight=trades">Review open trades</a><a className={link} href="/?view=requirements">Governing requirements</a></nav>
   </header>
   <section className="grid gap-4 md:grid-cols-2" aria-label="Governing mission configurations">
@@ -67,7 +67,8 @@ export function CurrentMissionBrief(){
    <p className="text-sm text-slate-700">The lab animation shows one representative entry vehicle at a time. In Config B the seven shown probe tracks are for one capsule, not the complete fourteen-probe mission.</p>
   </section>
   <section className={card+' space-y-3'}><h2 className="text-xl font-bold">2029 probe and surface operations</h2>
-   <p>The nominal 298 mm probe is designed for about 50 m/s impact. The twelve 4 cc vial allocations hold five D/L pairs, formate and a null control. Two 600 mm rabbit-ear antennas support the proposed relay. Instrument performance and relay availability are not yet demonstrated.</p>
+   <p>The nominal 298 mm probe retains a Ø65 mm lower barrel and Ø100 mm top hat. It carries fourteen wedge vials with 4.0 cc working capacity and at least 0.4 cc target headspace each. The demonstration uses five D/L pairs, formate, a null control, an Abiotic comparison and a Procedural blank; these are not validated formulations. Two 600 mm rabbit-ear antennas support the proposed relay, but relay availability is not demonstrated.</p>
+   <p>The printed carbon-composite shell and stationary sleeve around the auger form the concept load path; the rotating screw does not carry the primary impact load. The 10,000 g screen does not qualify the hardware. <a className={link} href="/?view=flight&flight=science-experiment#science-experiment-trade-study">Review the 14-vial impact and packaging trade</a>.</p>
    <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{(Object.entries(GROUND_SCIENCE_CUES)).map(([id,[title,detail]])=><li className="rounded bg-slate-50 p-2 text-sm" key={id}><strong>{title}</strong><p>{detail}</p></li>)}</ol>
    <p className="text-sm text-slate-700">Relay windows in the animations are illustrative, not scheduled contacts. A pressure difference does not identify a gas or establish a biological cause.</p>
   </section>
@@ -87,12 +88,12 @@ export function CurrentMissionTrades(){
   ['Thermal protection and stability',sim.thermalSoak?`Model predicts ${sim.thermalSoak.minRemainingMm.toFixed(1)} mm residual TPS and ${sim.thermalSoak.peakBulkC.toFixed(0)} °C maximum bulk temperature.`:'No thermal-soak result for this trajectory.','Compare material and thickness against heating, mass distribution, uncertainty and bondline limits. Select and qualify the thermal stack with tests.'],
   ['Carrier extraction and descent',extract?.reached?`At the model gate: Mach ${extract.extractionMach.toFixed(2)} and ${extract.extractionQPa.toFixed(0)} Pa. Model carrier chute Ø${m.pcmChuteM.toFixed(1)} m; probe drogue Ø${m.probeChuteM.toFixed(2)} m.`:'No completed model extraction point in this trajectory.','Compare deployment load, inflation and clearance for each configuration. Neither an envelope check nor the animation qualifies the actual chute.'],
   ['Impact and sample access',`Tracked impact speed ${range}. Model nose depths: sand ${depths[0]?.toFixed(1)??'—'}, duricrust ${depths[1]?.toFixed(1)??'—'}, sandstone ${depths[2]?.toFixed(1)??'—'} cm.`,'Compare chute size, soil resistance and impact shock against survival and actual sample recovery. Predicted nose depth is not a measurement of the depth from which the auger collected sample.'],
-  ['Assay readout and endurance','2029: per-vial resonance cutoff before indexing, then seal, sonic mixing, and independent MEMS pressure. Model mass and relay windows are synthetic.','Confirm tare and headspace cutoff, pressure sensitivity, temperature, leakage, contamination controls and one-sol battery/thermal margins. The 2031 payload assignments are not frozen.'],
+  ['Assay readout and endurance','2029: 14 vials, per-vial resonance cutoff before indexing, then seal, release medium, sonic-mix and record lid-mounted MEMS pressure. Model mass and relay windows are synthetic.','Confirm tare and headspace cutoff, pressure sensitivity, temperature, leakage, contamination controls and one-sol battery/thermal margins. The 2031 payload assignments are not frozen.'],
   ['Communications and data return',`Modeled UHF link margin ${sim.linkEval.linkMarginDb.toFixed(1)} dB at ${m.rangeKm.toFixed(0)} km; proposed probe antennas are two 600 mm elements.`,'Select relay service; verify interfaces, contact geometry, link uncertainty and complete data return. A positive model budget is not a service commitment.'],
-  ['Mass, packaging and test','2029: 20 kg at retro burn including expendable module, capsule and three probes; 2031: 40 kg per capsule. Current assay component masses are planning allowances.','Close the build-specific mass and center-of-gravity ledger, event-specific jettisoned mass, independent seals and post-impact operation. Do not attribute mass savings or flight closure to modeled parts.'],
+  ['Mass, packaging and test','2029: 20 kg at retro burn including expendable module, capsule and three probes; 2031: 40 kg per capsule. The 14-vial hardware mass is not closed; assay masses remain carried planning allowances.','Close the build-specific mass and center-of-gravity ledger, event-specific jettisoned mass, independent seals and post-impact operation. Do not attribute mass savings or flight closure to modeled parts.'],
  ] as const;
  return <article className="space-y-5">
-  <header className={card+' space-y-3'}><p className="text-xs font-bold tracking-wide text-sky-800">CURRENT DECISIONS · DECEMBER 10 MISSION BASELINE</p><h1 className="text-3xl font-bold">FREYA trade studies</h1><p className="max-w-3xl text-slate-700">The decision register identifies what to compare and what would close each trade. Blue-column figures come from the selected lab case and change with model inputs. No trade is presented as hardware qualification.</p>
+  <header className={card+' space-y-3'}><p className="text-xs font-bold tracking-wide text-sky-800">CURRENT DECISIONS · DECEMBER 12 PROBE BASELINE</p><h1 className="text-3xl font-bold">FREYA trade studies</h1><p className="max-w-3xl text-slate-700">The decision register identifies what to compare and what would close each trade. Blue-column figures come from the selected lab case and change with model inputs. No trade is presented as hardware qualification.</p>
    <nav className="flex flex-wrap gap-4" aria-label="Trade study links"><a className={link} href="/?view=flight">Flight &amp; EDL screens</a><a className={link} href="/?view=flight&flight=science-experiment#science-experiment-trade-study">Pressure assay trade</a><a className={link} href="/?view=scad">Probe CAD</a><a className={link} href="/?view=requirements">Governing requirements</a></nav>
   </header>
   <section className={card+' space-y-3'}><h2 className="text-xl font-bold">Modeled inputs and open decisions · Config {state.configKey}</h2>

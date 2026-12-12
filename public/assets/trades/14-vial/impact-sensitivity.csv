@@ -1,0 +1,12 @@
+case,speed_mps,normal_speed_mps,angle_deg,resistance_MPa,depth_Poncelet_mm,depth_Young_mm,peak_g,peak_force_kN,lab_stop_time_proxy_ms,integrated_Poncelet_stop_ms
+Sand,48.8627,48.6768,5,0.45,730.895,20.022,306.14,6.004,30.031,39.337
+Duricrust,48.8627,48.6768,5,3,183.277,8.48,838.28,16.441,7.53,8.228
+Fractured sandstone,40,39.8478,5,9,47.796,1.909,1877.29,36.82,2.399,2.486
+Fractured sandstone,48.8627,48.6768,5,9,68.094,2.827,2051.83,40.243,2.798,2.946
+Fractured sandstone,60,59.7717,5,9,96.191,4.213,2320.55,45.514,3.219,3.465
+Fractured sandstone,40,39.8478,5,18,25.147,1.909,3399.97,66.685,1.262,1.286
+Fractured sandstone,48.8627,48.6768,5,18,36.576,2.827,3574.51,70.108,1.503,1.544
+Fractured sandstone,60,59.7717,5,18,53.124,4.213,3843.23,75.378,1.778,1.85
+Fractured sandstone,40,39.8478,5,36,12.919,1.909,6445.32,126.414,0.648,0.655
+Fractured sandstone,48.8627,48.6768,5,36,19.02,2.827,6619.87,129.838,0.781,0.793
+Fractured sandstone,60,59.7717,5,36,28.104,4.213,6888.58,135.108,0.94,0.96

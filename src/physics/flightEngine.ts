@@ -114,10 +114,10 @@ export const TIMELINE_PHASES: TimelinePhaseWindow[] = [
   {
     id: 'science',
     index: 7,
-    title: '08 · Twelve-vial MEMS pressure assay',
+    title: '08 · Fourteen-vial MEMS pressure assay',
     shortTitle: '08 Science',
-    heritageRef: 'December 10 master pitch, slides 5 and 8',
-    summary: 'After penetration, unseal and fill twelve indexed vials one at a time, checking mass by piezoelectric resonance to prevent overfill. Brush the rims, reseal, mix each vial, and relay MEMS pressure summaries at open windows.',
+    heritageRef: 'December 12 probe and pressure-assay trade study',
+    summary: 'After penetration, unseal and index 14 stations. Check regolith dose with the bottom piezo before advancing. Brush, reseal, release isolated medium where called for, mix one vial at a time, and relay lid-MEMS pressure summaries at open windows.',
     startNorm: 0.84,
     endNorm: 0.93,
   },

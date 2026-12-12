@@ -6,13 +6,16 @@ import {createDefaultState,runFreyaSimulation} from '../src/physics/flightEngine
 import {getMasterProbeGeometry, masterProbeScad, MASTER_PROBE_VISUAL_MAP} from '../src/physics/masterProbeGeometry';
 import {VIALS} from '../src/physics/masterPressureAssay';
 
-test('Dec 10 drawing geometry matches twelve indexed R06 vial positions',()=>{
+test('December 12 design matches fourteen indexed wedge vials',()=>{
  const g=getMasterProbeGeometry(createDefaultScad('A'));
- assert.equal(g.length,298);assert.equal(g.count,12);assert.equal(g.pitchDeg,30);
- assert.equal(g.pitchRadius*2,45.8);assert.equal(g.vialID,9.5);assert.equal(g.vialOD,10.8);assert.equal(g.vialDepth,60.5);
- assert.equal(g.capacityCc.toFixed(3),'4.288');assert.equal(g.adjacentGap.toFixed(3),'1.054');
- assert.equal(g.vialCenters.length,12);assert.deepEqual(g.vialCenters.map(x=>x.label),VIALS);
- assert.equal(getMasterProbeGeometry({...createDefaultScad('A'),carouselIndex:11}).vialCenters[11].y,0);
+ assert.equal(g.length,298);assert.equal(g.count,14);assert.equal(g.pitchDeg,360/14);
+ assert.equal(g.rotorOD,44);assert.equal(g.rotorBore,20);assert.equal(g.shellWall,10);assert.equal(g.vialDepth,90);
+ assert.equal(g.driveBottom,76);assert.equal(g.driveTop,98);assert.equal(g.vialTop,202);
+ assert.equal(g.vialWall,0.4);assert.equal(g.sleeveOD,18);assert.equal(g.sleeveID,12);
+ assert.equal(g.capacityCc.toFixed(3),'4.599');assert.equal(g.adjacentGap,1);
+ assert.ok(g.capacityCc-g.allocationCc>=g.headspaceCc);
+ assert.equal(g.vialCenters.length,14);assert.deepEqual(g.vialCenters.map(x=>x.label),VIALS);
+ assert.equal(getMasterProbeGeometry({...createDefaultScad('A'),carouselIndex:13}).vialCenters[13].y,0);
  assert.equal(MASTER_PROBE_VISUAL_MAP.length,7);
 });
 test('static and state-driven OpenSCAD downloads emit the same current probe model',()=>{
@@ -21,10 +24,12 @@ test('static and state-driven OpenSCAD downloads emit the same current probe mod
  assert.equal(sim.scadDerived.assertions.find(a=>a.id==='SCAD-07')?.measuredText,'300.0 mm');
  assert.equal(fs.readFileSync('public/assets/master-pitch/freya-master-probe-concept.scad','utf-8'),masterProbeScad(createDefaultScad('A')));
  for(const s of [source, generateLiveScadSource(state,sim.scadDerived,'probe_mech',sim)]){
-   assert.match(s,/vial_count=12/);
+   assert.match(s,/vial_count=14/);
    assert.match(s,/stations\(index_position\)/);
-   assert.match(s,/sonic_disc/);
+   assert.match(s,/bottom_piezo/);
    assert.match(s,/lifted_seal/);
+   assert.match(s,/wedge\(vial_ri\+vial_wall,vial_ro-vial_wall,air_gap\/2\+vial_wall\)/);
+   assert.match(s,/air_gap=1/);
    assert.doesNotMatch(s,/7.tube|loc_assay_ring|flexible gas/i);
  }
 });

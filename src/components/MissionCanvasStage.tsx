@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, RotateCcw, SkipBack, SkipForward, ShieldCheck, Video, X } from 'lucide-react';
 import { useFreya } from '../context/FreyaContext';
-import { describeGroundScience, GROUND_SCIENCE_CUES, GROUND_SCIENCE_JUMPS } from '../physics/groundSciencePlayback';
+import { describeGroundScience, groundScienceCaption, GROUND_SCIENCE_CUES, GROUND_SCIENCE_JUMPS } from '../physics/groundSciencePlayback';
 import { drawGroundScienceScene } from '../utils/groundScienceScene';
 import { drawPenetrationPanel, drawProbeExterior } from '../utils/probePenetrationScene';
 import { MISSION_VIDEO_FPS, MISSION_VIDEO_FRAME_COUNT, missionVideoProgress, isPostPenetrationPhase, missionPhasePlaybackRate } from '../physics/missionPlayback';
@@ -32,7 +32,9 @@ export const MissionCanvasStage: React.FC = () => {
     return { start, duration: Math.max(5, sim.times.missionFlightEnd - start) };
   }, [sim, state]);
 
-  const groundCue = frame.phase.id === 'science' ? describeGroundScience(frame.phaseProgress).cue : null;
+  const groundFrame = frame.phase.id === 'science' ? describeGroundScience(frame.phaseProgress) : null;
+  const groundCue = groundFrame?.cue ?? null;
+  const groundCaption = groundFrame ? groundScienceCaption(groundFrame) : null;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pulseRef = useRef<number>(0);
@@ -1711,7 +1713,7 @@ export const MissionCanvasStage: React.FC = () => {
     }
 
     // =========================================================================
-    // PHASE 08: TWELVE-VIAL ASSAY & MEMS PRESSURE READOUT
+    // PHASE 08: FOURTEEN-STATION ASSAY & MEMS PRESSURE READOUT
     // =========================================================================
     else if (phaseId === 'science') {
       drawGroundScienceScene(ctx, p, selectedProbeId);
@@ -1940,7 +1942,7 @@ export const MissionCanvasStage: React.FC = () => {
         <canvas
           ref={canvasRef}
           className="w-full h-auto block aspect-[960/520]"
-          aria-label={groundCue ? `FREYA science illustration: ${GROUND_SCIENCE_CUES[groundCue][0]}` : "FREYA Mars mission continuous 9-phase physics simulation canvas"}
+          aria-label={groundCaption ? `FREYA science illustration: ${groundCaption[0]}` : "FREYA Mars mission continuous 9-phase physics simulation canvas"}
         />
 
         {/* Compact top-right live telemetry badge inside viewport */}
@@ -1971,7 +1973,7 @@ export const MissionCanvasStage: React.FC = () => {
             {i+1}. {GROUND_SCIENCE_CUES[id][0]}
           </button>)}
         </div>
-        <p className="mt-2 text-sm text-slate-300">{GROUND_SCIENCE_CUES[groundCue][1]}</p>
+        <p className="mt-2 text-sm text-slate-300">{groundCaption?.[1]}</p>
       </section>}
 
       {/* Playback controls & continuous scrubber */}

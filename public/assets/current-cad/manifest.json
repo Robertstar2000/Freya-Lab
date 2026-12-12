@@ -1,51 +1,61 @@
 {
   "engine": "OpenSCAD version 2021.01",
-  "baseline": "December 10 governing mission concept",
+  "baseline": "December 12 14-vial wedge carousel engineering concept",
+  "designNotes": [
+    {
+      "title": "14-vial packaging, not a flight release",
+      "reason": "One ring of wedge vials, 1 mm gap and 4 cc working volume each. The fixed sleeve around the auger carries the conceptual axial load. Cold fit, shock survival, seals and mass closure remain open."
+    },
+    {
+      "title": "Ten attitude-control thrusters",
+      "reason": "Six canted nozzles serve X/Y and off-axis control. Four tangential roll nozzles form two opposite-facing pairs at stations 180\u00b0 apart; the clockwise and counterclockwise commands each pair opposite stations and opposing exhaust directions. Dimensions, clearances, valve allocation and control authority remain unverified."
+    }
+  ],
   "configurations": {
     "A": [
       {
         "id": "probe",
-        "title": "Probe assembly cutaway",
+        "title": "14-vial probe assembly cutaway",
         "source": "probe.scad",
-        "sourceSha256": "1021b8759acca529fff348546c1e89f2bbb80628be7e437b1477007f74c17f97",
+        "sourceSha256": "2e55d5f6fad5bcc976519091ce4a9bf570e41a0c966210824313769ca94b299c",
         "mesh": "probe.stl",
-        "meshSha256": "8b3f73499b4307513251ce64769db6cae16cefd1e6c4497c2a1d33147bf23aba",
+        "meshSha256": "883e8be47e6ec5594a8492616f4dbfeb25adb3a42ca862e0a2f63aaf4df18804",
         "pdf": "probe.pdf",
-        "pdfSha256": "bd831fff937dc6711a866883db95ecc72e3585d02980b654df0d08d785fea102",
+        "pdfSha256": "4909cb0cd6cd916892f091deb5c38d6c8a20e041d756a17f63a0ca09926d44c3",
         "preview": "probe.png",
-        "triangles": 71012,
+        "triangles": 33880,
         "boundsMm": [
           99.966,
-          87.24,
+          93.0,
           298.0
         ],
-        "closedEdgeTopology": false
+        "closedEdgeTopology": true
       },
       {
         "id": "probe_mech",
-        "title": "Probe internal mechanisms",
+        "title": "14-vial probe internal mechanisms",
         "source": "probe_mech.scad",
-        "sourceSha256": "44bf8aff8688c6a9b68931c31f216c9d9cb3394f360fe9bc08e1a9ff790d362f",
+        "sourceSha256": "e9287e3b5cdf58c4b355d46e2076c8742203d1e42d03013eefa5be18152174bc",
         "mesh": "probe_mech.stl",
-        "meshSha256": "b6e94c3556025400733d68f7739dbff87f1a8e017387659d9c882ad02a938522",
+        "meshSha256": "7454e3589a4b34401e8c8118a4ec837fb90a39a82f13b3b44422443fe1e5e529",
         "pdf": "probe_mech.pdf",
-        "pdfSha256": "28a68ba1fff5d3a96adc7f103b92e836d3c6a4615e3b1b3f0f61ff626391d965",
+        "pdfSha256": "51a9004b2267f45c04fc603f416703fe0f2a894530be8e87a68abc445752fb9a",
         "preview": "probe_mech.png",
-        "triangles": 69832,
+        "triangles": 32522,
         "boundsMm": [
-          76.725,
-          74.48,
+          86.0,
+          86.0,
           291.0
         ],
-        "closedEdgeTopology": false
+        "closedEdgeTopology": true
       },
       {
         "id": "probe_plan",
-        "title": "Twelve-vial carousel bore plan",
+        "title": "14-vial wedge carousel bore plan",
         "source": "probe_plan.scad",
-        "sourceSha256": "df641f5e9608174c946aec8af3952969dd0f2d7a747b1023cf43f20944e13ea5",
+        "sourceSha256": "15574ce9045e756b84a0a72f89f55fc30fc97dba4f9f1322aee1d5cecc3f6c66",
         "vector": "probe_plan.svg",
-        "vectorSha256": "663f4b6728ed4efc2140d832b2be5d83aa715b38d6a45d0717608e4d896fb0b9"
+        "vectorSha256": "12d78fb3bfa7e7da821a5c96112feb8d7ee641cb8af7dba0e7044c2d03cb03a1"
       },
       {
         "id": "carrier_release",
@@ -87,7 +97,7 @@
         "id": "reentry2d",
         "title": "Orbital reentry schematic",
         "source": "reentry2d.scad",
-        "sourceSha256": "fe0ce32a3e26de39521105f8b1dc2c4d9a0f0014d2fa5ed6bf86fb553f4f3b39",
+        "sourceSha256": "7e49723ad5870c748a2146c4c36c4c0d6373ac64095e9f227e266f5cd28a760b",
         "vector": "reentry2d.svg",
         "vectorSha256": "9ca6c42b6f12cb67db93e878fad8d056c89f22e136a63c341e862c9c545063a1"
       },
@@ -120,54 +130,54 @@
         "id": "capsule",
         "title": "Full capsule assembly",
         "source": "capsule.scad",
-        "sourceSha256": "475df6dc7a98b9eabeabbfaf408c409647d14856364f5f4ecebd97cda21d3afe",
-        "unavailable": "Baseline compile did not complete."
+        "sourceSha256": "64c38fc6e769a15d388d198160f7bd6a31e3b70f197436470368d73c91dc6d75",
+        "unavailable": "WARNING: Full capsule assembly remains source-only; complete CGAL validation is outstanding."
       }
     ],
     "B": [
       {
         "id": "probe",
-        "title": "Probe assembly cutaway",
+        "title": "14-vial probe assembly cutaway",
         "source": "probe.scad",
-        "sourceSha256": "1021b8759acca529fff348546c1e89f2bbb80628be7e437b1477007f74c17f97",
+        "sourceSha256": "2e55d5f6fad5bcc976519091ce4a9bf570e41a0c966210824313769ca94b299c",
         "mesh": "probe.stl",
-        "meshSha256": "8b3f73499b4307513251ce64769db6cae16cefd1e6c4497c2a1d33147bf23aba",
+        "meshSha256": "883e8be47e6ec5594a8492616f4dbfeb25adb3a42ca862e0a2f63aaf4df18804",
         "pdf": "probe.pdf",
-        "pdfSha256": "5d8724430849cd49e73c20709da0b0697d1ccd1a30237a892e9360eb322129a8",
+        "pdfSha256": "7d31a291f396fd086a72179665e9324ed863ab16e164873febd319cf4e3d795e",
         "preview": "probe.png",
-        "triangles": 71012,
+        "triangles": 33880,
         "boundsMm": [
           99.966,
-          87.24,
+          93.0,
           298.0
         ],
-        "closedEdgeTopology": false
+        "closedEdgeTopology": true
       },
       {
         "id": "probe_mech",
-        "title": "Probe internal mechanisms",
+        "title": "14-vial probe internal mechanisms",
         "source": "probe_mech.scad",
-        "sourceSha256": "44bf8aff8688c6a9b68931c31f216c9d9cb3394f360fe9bc08e1a9ff790d362f",
+        "sourceSha256": "e9287e3b5cdf58c4b355d46e2076c8742203d1e42d03013eefa5be18152174bc",
         "mesh": "probe_mech.stl",
-        "meshSha256": "b6e94c3556025400733d68f7739dbff87f1a8e017387659d9c882ad02a938522",
+        "meshSha256": "7454e3589a4b34401e8c8118a4ec837fb90a39a82f13b3b44422443fe1e5e529",
         "pdf": "probe_mech.pdf",
-        "pdfSha256": "ef391ce87cf790dd003d4dba73fb7fc9dcb4f0993df80a7e46e8b561d2e178f5",
+        "pdfSha256": "336ac34a3f190eaa53fe823c35e94901b683be3fa1d32d4666a61827df24ca58",
         "preview": "probe_mech.png",
-        "triangles": 69832,
+        "triangles": 32522,
         "boundsMm": [
-          76.725,
-          74.48,
+          86.0,
+          86.0,
           291.0
         ],
-        "closedEdgeTopology": false
+        "closedEdgeTopology": true
       },
       {
         "id": "probe_plan",
-        "title": "Twelve-vial carousel bore plan",
+        "title": "14-vial wedge carousel bore plan",
         "source": "probe_plan.scad",
-        "sourceSha256": "df641f5e9608174c946aec8af3952969dd0f2d7a747b1023cf43f20944e13ea5",
+        "sourceSha256": "15574ce9045e756b84a0a72f89f55fc30fc97dba4f9f1322aee1d5cecc3f6c66",
         "vector": "probe_plan.svg",
-        "vectorSha256": "663f4b6728ed4efc2140d832b2be5d83aa715b38d6a45d0717608e4d896fb0b9"
+        "vectorSha256": "12d78fb3bfa7e7da821a5c96112feb8d7ee641cb8af7dba0e7044c2d03cb03a1"
       },
       {
         "id": "carrier_release",
@@ -209,7 +219,7 @@
         "id": "reentry2d",
         "title": "Orbital reentry schematic",
         "source": "reentry2d.scad",
-        "sourceSha256": "f973f5ef95e0d4872bf7f86c5f774a5d3d1463855e75ba6d5e426c21b68c37b2",
+        "sourceSha256": "9f9ab77a5568a65bb77312686facb4a91c07d9c184d07ac42d38b45f28f57611",
         "vector": "reentry2d.svg",
         "vectorSha256": "40105724552662176d78e4e2d2cc2836c80d3dcc05b7b3faf454cb387a222ae5"
       },
@@ -242,15 +252,9 @@
         "id": "capsule",
         "title": "Full capsule assembly",
         "source": "capsule.scad",
-        "sourceSha256": "41c2f4d3af20535053fbbc017b45c07b616e362034666b54f1109fc17bd7d217",
-        "unavailable": "Baseline compile did not complete."
+        "sourceSha256": "187bb5db0b723128a006e3bf2d3ec061c9e1323c3807d88f7a8be82b4330a32d",
+        "unavailable": "WARNING: Full capsule assembly remains source-only; complete CGAL validation is outstanding."
       }
     ]
-  },
-  "designNotes": [
-    {
-      "title": "Ten attitude-control thrusters",
-      "reason": "Six canted nozzles serve X/Y and off-axis control. Four tangential roll nozzles form two opposite-facing pairs at stations 180\u00b0 apart; the clockwise and counterclockwise commands each pair opposite stations and opposing exhaust directions. Dimensions, clearances, valve allocation and control authority remain unverified."
-    }
-  ]
+  }
 }

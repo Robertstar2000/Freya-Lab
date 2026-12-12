@@ -3,7 +3,7 @@ import {CURRENT_MISSION_BASELINES,CURRENT_REQUIREMENTS,REQUIREMENT_GROUPS,type R
 import {downloadCurrentRequirements} from '../utils/governingRequirementsExport';
 import {MASTER_PROBE_VISUAL_MAP} from '../physics/masterProbeGeometry';
 import {useFreya} from '../context/FreyaContext';
-const BASE='/assets/master-pitch/';
+const CAD_BASE='/assets/current-cad/A/';
 const card='bg-white border border-slate-200 rounded-xl p-5';
 export function MasterRequirements(){
   const {state}=useFreya();
@@ -14,7 +14,7 @@ export function MasterRequirements(){
   const number=(value:number,unit:string)=>`${value} ${unit}`;
   return <div className="space-y-4">
     <header className={card}>
-      <div className="text-xs font-bold text-sky-700">GOVERNING BASELINE · DECEMBER 10</div>
+      <div className="text-xs font-bold text-sky-700">GOVERNING MISSION · DECEMBER 12 PROBE BASELINE</div>
       <h1 className="mt-1 text-2xl font-bold">FREYA mission and payload requirements</h1>
       <p className="mt-2 text-slate-700">Current mission allocations and approved probe operations. Design models and concept drawings support review; flight qualification is not established.</p>
       <div className="mt-4 flex flex-wrap gap-2" aria-label="Current requirements downloads">
@@ -28,7 +28,7 @@ export function MasterRequirements(){
         {CURRENT_MISSION_BASELINES.map(c=><article key={c.config} className={`rounded-lg border p-3 ${baseline.config===c.config?'border-sky-500 bg-sky-50':'border-slate-200'}`}>
           <h3 className="font-semibold">Config {c.config} · {c.year}</h3>
           <p className="mt-1 text-sm">{c.capsules} {c.capsules===1?'capsule':'capsules'} · Ø{number(c.capsuleDiameterM,'m')} · {number(c.retroBurnAllocationKg,'kg')} per capsule · {c.probesPerCapsule} probes per capsule · Ø{number(c.carrierChuteDiameterM,'m')} carrier chute</p>
-          <p className="mt-1 text-sm text-slate-600">{c.probeDesignMassKg===null?'Follow-on payload and probe mass remain open.':'2 kg design mass per probe; identical twelve-vial assays.'}</p>
+          <p className="mt-1 text-sm text-slate-600">{c.probeDesignMassKg===null?'Follow-on payload and probe mass remain open.':'2 kg design target per probe; identical 14-vial layouts. Build-specific mass remains open.'}</p>
         </article>)}
       </div>
       <p className="text-sm text-slate-600"><strong>Active model · Config {baseline.config}:</strong> {state.mission.vehicles} × {state.mission.count} probes; {number(state.mission.wetKg,'kg')} wet mass and Ø{number(state.mission.pcmChuteM,'m')} chute. Scenario inputs do not change requirements.</p>
@@ -67,20 +67,19 @@ export function MasterRequirements(){
 }
 export function MasterCad() {
  return <section className={card+' space-y-4'}>
-   <p className="text-xs font-bold text-sky-700">DECEMBER 10 PITCH · SLIDES 8 AND 12 · R06 DRY ROTOR</p>
-   <h2 className="text-2xl font-bold">Twelve-vial probe assembly and drawing cross-check</h2>
-   <p>Use the <a href="#live-probe-drawings" className="text-sky-800 underline">live probe drawings</a> for the same concept in CAD and OpenSCAD. Use “section” in OpenSCAD to see the installed details, “mechanisms” to hide the housing, or “plan” for the twelve vial openings.</p>
+   <p className="text-xs font-bold text-sky-700">DECEMBER 12 BASELINE · SINGLE-RING WEDGE CAROUSEL</p>
+   <h2 className="text-2xl font-bold">14-vial probe assembly and drawing cross-check</h2>
+   <p>Use the <a href="#live-probe-drawings" className="text-sky-800 underline">live probe drawings</a> for the same concept in CAD and OpenSCAD. Use “section” in OpenSCAD to see the installed details, “mechanisms” to hide the housing, or “plan” for the 14 wedge stations.</p>
    <div className="grid gap-4 md:grid-cols-2">
     {[
-      ['probe-cutaway.jpg','Slide 8: longitudinal photoreal concept'],
-      ['probe-appendix-cutaway.jpg','Slide 12: annotated probe assembly'],
-      ['probe-appendix-carousel.jpg','Slide 12: front, side and twelve-position top plan'],
-      ['probe-appendix-clamshell.jpg','Slide 12: fixed clamshell halves'],
-      ['probe-appendix-head.jpg','Slide 12: centered penetration-head intake'],
-    ].map(([src,caption])=><figure className="rounded border border-slate-200 p-2" key={src}><img src={BASE+src} alt={caption} loading="lazy" className="mx-auto max-h-72 w-full object-contain" /><figcaption className="mt-2 text-sm text-slate-600">{caption}</figcaption></figure>)}
+      ['probe.png','Current 14-vial probe cutaway'],
+      ['probe_mech.png','OpenSCAD mechanisms: 14 wedge vials, lids and drive'],
+      ['probe_plan.svg','Source-derived plan of the 14-station ring'],
+    ].map(([src,caption])=><figure className="rounded border border-slate-200 p-2" key={src}><img src={CAD_BASE+src} alt={caption} loading="lazy" className="mx-auto max-h-72 w-full object-contain" /><figcaption className="mt-2 text-sm text-slate-600">{caption}</figcaption></figure>)}
    </div>
    <dl className="grid gap-3 md:grid-cols-2">{MASTER_PROBE_VISUAL_MAP.map(({label,detail})=><div className="rounded border border-slate-200 p-3" key={label}><dt className="font-semibold">{label}</dt><dd className="text-sm">{detail}</dd></div>)}</dl>
-   <p className="text-sm text-slate-700">R06 dry geometry: twelve vials at 30° on a Ø45.8 mm pitch circle, Ø10.8 mm OD, Ø9.5 mm ID and 60.5 mm usable depth. Ideal cylindrical capacity is 4.288 cc; the design allocation is 4 cc per vial. Nominal probe length is 298 mm. Installed fits and the sensor, brush and seal packages are conceptual, not verified for fabrication or flight.</p>
+   <p className="text-sm text-slate-700">Fourteen independent wedges index at 25.714° around the central sleeve. The Ø44 mm rotor sits inside a Ø45 mm bore; double walls leave a 1.00 mm nominal clear gap. The 90 mm cavity provides 4.0 cc working volume plus at least 0.4 cc target headspace. The sensor, brush, drive and seal packages are concept envelopes, not fabrication or flight verification.</p>
    <p><a href="#live-probe-drawings" className="rounded bg-sky-700 px-4 py-2 text-white">Open checked CAD downloads</a></p>
+   <p><a href="/?view=flight&flight=science-experiment#science-experiment-trade-study" className="text-sky-800 underline">Read the 14-vial packaging and impact trade</a></p>
  </section>;
 }

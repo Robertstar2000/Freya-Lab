@@ -9,7 +9,7 @@ export interface CurrentRequirement {
   evidence: string;
   verification: string;
 }
-export const REQUIREMENTS_REVISION = 'FREYA governing requirements · 10 Dec 2026 baseline';
+export const REQUIREMENTS_REVISION = 'FREYA governing requirements · 12 Dec 2026 probe baseline';
 export const REQUIREMENT_GROUPS: RequirementGroup[] = ['Mission & delivery','Probe & sampling','Science & assay','Relay & assurance'];
 export const CURRENT_MISSION_BASELINES = [
   {config:'A',year:2029,capsules:1,capsuleDiameterM:0.8,retroBurnAllocationKg:20,probesPerCapsule:3,probeDesignMassKg:2,carrierChuteDiameterM:1.5},
@@ -56,36 +56,42 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
   },{
     id:'P-01',group:'Probe & sampling',scope:'2029 precursor',
     requirement:'Use a nominal 298 mm penetrator concept with a Ø100 mm top hat, Ø65 mm lower barrel, tapered nose and three fixed harpoon fins at 120° around the nose shoulder. Target approximately 50 m/s impact and acquire regolith from at least 5 cm below the surface.',
-    source:'December 10 pitch, slides 8 and 12; approved CAD/visual baseline',
-    evidence:'Probe OpenSCAD describes nominal geometry; penetration model predicts nose depth, not recovered sample depth.',
+    source:'December 10 pitch, slides 8 and 12; December 12 carousel and impact trade study',
+    evidence:'Probe OpenSCAD shows the concept; reference impact model estimates nose depth, not recovered sample depth. Default sandstone Poncelet depth is about 37 mm, below target.',
     verification:'Measure chute-stabilized impact, hardware survival and actual acquisition depth across representative terrain.',
   },{
     id:'P-02',group:'Probe & sampling',scope:'2029 precursor',
-    requirement:'Run the auger through the carousel center. At the top, a fixed scraper releases regolith from the auger so the material slides directly into only the open vial at the filling position.',
+    requirement:'Run the rotating auger through its stationary structural sleeve at the carousel center. A fixed scraper above the rotor sends regolith into the indexed open vial; preassigned no-regolith controls bypass dosing.',
     source:'December 10 pitch, slide 8; current probe sequence',
     evidence:'Probe animation demonstrates the intended transfer path; OpenSCAD shows nominal position.',
     verification:'Demonstrate successful transfer without spillage or cross-feed under representative conditions.',
   },{
     id:'P-03',group:'Probe & sampling',scope:'2029 precursor',
-    requirement:'Lift the common lid to unseal twelve individually identified sterile vials. Bottom-drive the carousel in 30° increments, presenting one nominal 4 cc vial at a time. Advance only after the resonant mass check permits dosing to stop.',
-    source:'December 10 pitch, slide 8; current per-vial fill sequence',
-    evidence:'Nominal twelve-position geometry; Science Sim exercises sequential dosing and indexing.',
-    verification:'Inspect twelve stations, confirm capacity and headspace, and verify indexing repeatability and fill/rotation interlocks.',
+    requirement:'Lift the common lid to unseal 14 individually identified sterile wedge vials on one ring. Retain a 1.00 mm nominal clear gap between adjacent vial walls. Bottom-drive the carousel in 25.714° increments, and advance a sample vial only after its resonant mass check permits dosing to stop. Provide 4.00 cc working volume per vial and at least 0.40 cc target headspace.',
+    source:'December 12 carousel and impact trade study; current per-vial fill sequence',
+    evidence:'Nominal fourteen-position wedge geometry and 90 mm clear cavity; Science Sim exercises sequential dosing and indexing.',
+    verification:'Inspect all 14 stations; measure actual volume, headspace and clearance, and verify indexing repeatability and dose/rotation interlocks under thermal and post-impact conditions.',
   },{
     id:'P-04',group:'Probe & sampling',scope:'2029 precursor',
-    requirement:'After filling, rotate all rims past the fixed cleaning brush. Lower the common lid and seal each vial independently before mixing.',
+    requirement:'After filling, rotate all rims past the fixed cleaning brush. Lower the common lid and seal each vial independently, then release its separately stored medium before sonic mixing.',
     source:'December 10 pitch, slide 8; current brush and seal sequence',
     evidence:'Animated sequence and nominal fit only.',
     verification:'Validate brushing, debris tolerance, seal wear and leak/cross-talk limits after representative impact.',
   },{
+    id:'P-05',group:'Probe & sampling',scope:'2029 precursor',
+    requirement:'Support the 14-vial assembly within the nominal Ø65 mm body and 10 mm radial shell. Use the printed carbon-composite outer wall and fixed sleeve around the auger as parallel concept load paths to the top-hat bulkhead. The rotating screw, drive, vessels and sensors are not primary struts. Retain and protect the rotor, lids and sensors during impact.',
+    source:'December 12 14-vial carousel and impact-survival trade study',
+    evidence:'Geometry and first-order loads only. The 10,000 g axial screen is not a qualification result; assembled mass and component shock remain open.',
+    verification:'Qualify the actual printed layup, end rings and joints. Instrument the nose, rotor and lid during representative axial and off-axis impact. Verify sealed-vial isolation and full post-impact operation.',
+  },{
     id:'S-01',group:'Science & assay',scope:'2029 precursor',
-    requirement:'Use five matched D/L pairs (glucose, ribose, glyceraldehyde, lactate and alanine), one formate vial and one null-control vial. Maintain sterile preloads and individual vial identities. The precursor readout is pressure, without an isotope tracer or an optical assay chip.',
-    source:'December 10 pitch, slides 3, 5 and 8',
-    evidence:'Twelve-vial manifest and simulation channel mapping. Null composition and acceptance limits remain open.',
+    requirement:'Provide 14 individually identified assay positions and maintain sterile preloads. The demonstration allocates five matched D/L pairs (glucose, ribose, glyceraldehyde, lactate and alanine), formate, a null control, an Abiotic comparison and a Procedural blank. Composition and acceptance criteria are provisional. The precursor readout is pressure.',
+    source:'December 10 pitch, slides 3, 5 and 8; December 12 engineering allocation and provisional controls',
+    evidence:'Fourteen-vial manifest and simulation mapping. Control compositions and acceptance limits remain open.',
     verification:'Verify formulation, identity, compatibility, sterility, controls and acceptance limits before qualification.',
   },{
     id:'S-02',group:'Science & assay',scope:'2029 precursor',
-    requirement:'During filling, use each vial’s piezoelectric transducer to estimate added regolith mass from resonance against the preloaded medium’s baseline. Inhibit dosing at a calibrated limit that preserves headspace.',
+    requirement:'During filling, use each vial’s bottom piezoelectric transducer to estimate added regolith mass from resonance against a dry tare. Inhibit dosing at a calibrated limit that preserves headspace for the working charge.',
     source:'December 10 pitch, slide 8; current mass-before-mix operating decision',
     evidence:'Science Sim illustrates the dose-to-resonance cutoff. No flight calibration is available.',
     verification:'Calibrate mass-to-resonance response, estimator drift and overfill prevention with independent measured masses and headspace checks.',
@@ -97,13 +103,13 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     verification:'Verify mix repeatability, energy and heat input, carryover and independent vial containment.',
   },{
     id:'S-04',group:'Science & assay',scope:'2029 precursor',
-    requirement:'Use separate MEMS sensors to establish pressure baselines and record each sealed vial by probe and vial identity. Record or control temperature and characterize headspace volume. Target interpretable results within one Martian sol.',
+    requirement:'Use one MEMS pressure sensor on each of the 14 individually closing lid pods. Establish pressure baselines and separately record each sealed vial by probe and vial identity. Record or control temperature and characterize headspace volume. Target interpretable results within one Martian sol.',
     source:'December 10 pitch, slides 5 and 8',
     evidence:'Science Sim uses synthetic pressure and leakage scenarios, not observations from Mars.',
     verification:'Qualify sensitivity, drift, temperature compensation, leakage and time-series completeness in representative conditions.',
   },{
     id:'S-05',group:'Science & assay',scope:'2029 precursor',
-    requirement:'Compare paired D/L pressure trajectories against formate and null controls. Report uncertainty, temperature, leaks, mass asymmetry and invalid or missing records. A pressure difference is not itself proof of life.',
+    requirement:'Compare paired D/L pressure trajectories against formate and qualified controls, including the null, abiotic comparison and procedural blank as appropriate. Report uncertainty, temperature, leaks, mass asymmetry and invalid or missing records. A pressure difference is not itself proof of life.',
     source:'December 10 pitch, science objective; current extended abstract interpretation limits',
     evidence:'Current lab distinguishes synthetic paired asymmetry from qualified evidence and from proof of biological origin.',
     verification:'Set analysis, validity and non-detection thresholds before evaluating blinded controls.',
@@ -124,7 +130,7 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
 
 export const CURRENT_REQUIREMENTS_DOCUMENT = {
   revision: REQUIREMENTS_REVISION,
-  authority: 'FREYA Mission Pitch (12-10), slides 4–8 and 12, plus subsequent user-approved operating details.',
+  authority: 'FREYA Mission Pitch (12-10), slides 4–8 and 12, for mission allocations; December 12 review supersedes earlier carousel geometry for the 2029 probe.',
   qualification: 'Design baseline. No flight hardware requirement is qualified by this register.',
   baselines: CURRENT_MISSION_BASELINES,
   requirements: CURRENT_REQUIREMENTS,

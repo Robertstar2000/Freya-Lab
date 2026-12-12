@@ -11,7 +11,7 @@ const manifest=JSON.parse(readFileSync(resolve(assetDir,'manifest.json'),'utf8')
  engine:string;
  configurations:Record<'A'|'B',Array<{id:string;source:string;sourceSha256:string;
  mesh?:string;meshSha256?:string;triangles?:number;pdf?:string;pdfSha256?:string;
- preview?:string;vector?:string;vectorSha256?:string;unavailable?:string}>>;
+ preview?:string;closedEdgeTopology?:boolean;vector?:string;vectorSha256?:string;unavailable?:string}>>;
  designNotes:Array<{title:string;reason:string}>;
 };
 
@@ -35,7 +35,17 @@ test('every current CAD download is bound to the exact baseline OpenSCAD source 
    if(vector) {
     assert.equal(digest(read(vector)),record.vectorSha256);
     assert.match(read(vector).toString(),/<path/);
-    if (id==='probe_plan') assert.equal((read(vector).toString().match(/^M /gm)??[]).length,24,'Twelve annular vial bores: twelve outer and twelve inner contours');
+    if (id==='probe_plan') {
+     const paths=Array.from(read(vector).toString().matchAll(/^M ([\s\S]*?)\bz/gm),m=>m[1]);
+     assert.equal(paths.length,28,'Fourteen wedge vial bores: fourteen outer and fourteen inner contours');
+     const areas=paths.map(path=>{
+      const xy=Array.from(path.matchAll(/(-?[\d.]+),(-?[\d.]+)/g),m=>[+m[1],+m[2]]);
+      return xy.reduce((a,[x,y],i)=>{const [nx,ny]=xy[(i+1)%xy.length];return a+x*ny-y*nx;},0)/2;
+     });
+     const bores=areas.filter(a=>a>0);
+     assert.equal(bores.length,14,'Fourteen cutaway cavities have separate, opposite-winding boundaries');
+     assert.ok(bores.every(a=>a*90/1000>4.58 && a*90/1000<4.60),'OpenSCAD standard display polygon has enough gross volume for working charge and headspace');
+    }
     assert.equal(mesh,undefined);
    } else if(mesh && pdf) {
     const solid=read(mesh);
@@ -51,8 +61,8 @@ test('every current CAD download is bound to the exact baseline OpenSCAD source 
     assert.ok(record.unavailable,`Missing status for ${config} ${id}`);
    }
   }
-  assert.ok(models.find(row=>row.id==='probe')?.mesh,'Primary probe CAD must have the exact STL');
-  assert.ok(models.find(row=>row.id==='probe_mech')?.mesh,'Mechanisms must have the exact STL');
+  assert.ok(models.find(row=>row.id==='probe')?.closedEdgeTopology,'Primary probe STL must pass closed-edge topology checks');
+  assert.ok(models.find(row=>row.id==='probe_mech')?.closedEdgeTopology,'Mechanisms STL must pass closed-edge topology checks');
   assert.ok(models.find(row=>row.id==='probe_plan')?.vector,'Vial count must have the native bore plan');
   assert.ok(models.find(row=>row.id==='carrier_release')?.mesh,'Carrier CAD must have the exact STL');
   assert.ok(models.find(row=>row.id==='reentry2d')?.vector,'Current reentry 2D source must have the exact native SVG');

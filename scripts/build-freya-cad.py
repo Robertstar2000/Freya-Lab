@@ -22,9 +22,9 @@ from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import landscape, A4
 
 TARGETS={
-    'probe': 'Probe assembly cutaway',
-    'probe_mech': 'Probe internal mechanisms',
-    'probe_plan': 'Twelve-vial carousel bore plan',
+    'probe': '14-vial probe assembly cutaway',
+    'probe_mech': '14-vial probe internal mechanisms',
+    'probe_plan': '14-vial wedge carousel bore plan',
     'carrier_release': 'Carrier and release detail',
     'mortar_cutaway': 'Parachute mortar cutaway',
     'reentry2d': 'Orbital reentry schematic',
@@ -187,17 +187,28 @@ def build_one(src,out,engine,existing, item):
 
 def main():
     p=ArgumentParser();p.add_argument('sources',type=Path);p.add_argument('--output',type=Path,default=Path('public/assets/current-cad'))
-    p.add_argument('--existing',action='store_true');p.add_argument('--workers',type=int,default=3);args=p.parse_args()
+    p.add_argument('--existing',action='store_true');p.add_argument('--workers',type=int,default=3)
+    p.add_argument('--targets',nargs='+',choices=TARGETS,help='Rebuild selected targets and preserve existing records for others.')
+    args=p.parse_args()
     out=args.output.resolve();src=args.sources.resolve()
     process=subprocess.run(['openscad','--version'],capture_output=True,text=True,check=True);engine=(process.stdout+process.stderr).strip()
-    records={'engine':engine,'baseline':'December 10 governing mission concept','designNotes':[
+    records={'engine':engine,'baseline':'December 12 14-vial wedge carousel engineering concept','designNotes':[
+        {'title':'14-vial packaging, not a flight release',
+         'reason':'One ring of wedge vials, 1 mm gap and 4 cc working volume each. The fixed sleeve around the auger carries the conceptual axial load. Cold fit, shock survival, seals and mass closure remain open.'},
         {'title':'Ten attitude-control thrusters',
          'reason':'Six canted nozzles serve X/Y and off-axis control. Four tangential roll nozzles form two opposite-facing pairs at stations 180° apart; the clockwise and counterclockwise commands each pair opposite stations and opposing exhaust directions. Dimensions, clearances, valve allocation and control authority remain unverified.'}
     ],'configurations':{'A':[],'B':[]}}
+    targets=args.targets or TARGETS
+    if args.targets:
+        previous=json.loads((out/'manifest.json').read_text())
+        for c in ['A','B']:
+            records['configurations'][c].extend(r for r in previous['configurations'][c] if r['id'] not in targets)
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        for cfg,info in pool.map(partial(build_one,src,out,engine,args.existing),[(c,t) for c in ['A','B'] for t in TARGETS]):
+        for cfg,info in pool.map(partial(build_one,src,out,engine,args.existing),[(c,t) for c in ['A','B'] for t in targets]):
             records['configurations'][cfg].append(info)
             print(cfg,info['id'],info.get('triangles','SVG' if 'vector' in info else info.get('unavailable')),flush=True)
+    for c in ['A','B']:
+        records['configurations'][c].sort(key=lambda item:list(TARGETS).index(item['id']))
     (out/'manifest.json').write_text(json.dumps(records,indent=2)+'\n')
 
 if __name__=='__main__': main()

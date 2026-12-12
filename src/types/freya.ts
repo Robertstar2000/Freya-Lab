@@ -33,7 +33,7 @@ export interface ScadGeometryParams {
   mortarHeightMm: number; // Integrated-Top Carrier-OD pancake mortar height
   reentryModuleHeightMm: number; // 190 (A) / 245 (B)
   reentryModuleDiameterMm: number; // 360 (A) / 334 (B)
-  // Science Probe Rev C (freya-probe.scad)
+  // Wedge-carousel concept (freya-probe.scad)
   probeUpperDiameterMm: number; // 100 mm
   probeLowerDiameterMm: number; // 65 mm
   probeLowerLengthMm: number; // 200 mm
@@ -42,13 +42,13 @@ export interface ScadGeometryParams {
   augerDiameterMm: number; // 10 mm
   augerStrokeMm: number; // 50 mm
   augerLengthMm: number; // 252 mm (clears drogue chute bay when retracted)
-  driveHubZMm: number; // 186 mm (full spline engagement at 50 mm stroke)
+  driveHubZMm: number; // 76 mm nominal drive envelope; actual spline not modeled
   driveHubHeightMm: number; // 16 mm
-  tubeDiameterMm: number; // 10 mm
-  tubeCircleRadiusMm: number; // 24 mm
-  tubeBottomMm: number; // 130 mm
-  tubeHeightMm: number; // 32 mm
-  scraperZMm: number; // 167 mm
+  tubeDiameterMm: number; // legacy field name; nominal radial wedge span, not a diameter
+  tubeCircleRadiusMm: number; // station reference radius for wedge labels
+  tubeBottomMm: number; // 110.4 mm
+  tubeHeightMm: number; // 91.6 mm including the 1.6 mm floor
+  scraperZMm: number; // 206 mm
   // Interactive CAD inspection state
   probeKinematicState: ProbeKinematicState;
   carouselIndex: number; // 0..11
