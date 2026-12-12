@@ -45,13 +45,29 @@ export function ProbeDrawingLibrary() {
       <h2 className="mt-1 text-xl font-bold text-slate-950" id="probe-drawing-library-title">Probe kinematics and subcomponent drawings</h2>
       <p className="mt-2 max-w-4xl text-slate-700">The kinematic drawing shows what moves and what stays fixed. The front, right-side and top views isolate the hardware actually modeled in the common 14-vial OpenSCAD concept. Identical pieces share a drawing.</p>
     </header>
-    <div className="grid gap-3 md:grid-cols-2">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <article className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
         <h3 className="font-bold text-slate-950">Probe kinematic drawing</h3>
         <p className="text-sm text-slate-700">Follow the auger’s 40 mm descent and 14-position index on sheet 1. Sheet 2 shows the fixed scraper’s underside vibrator, single-vial filling, motor-off settling before weighing, rim brushing, and guided closure.</p>
         <div className="flex flex-wrap gap-2">
           <a className={style} href={base + 'probe-kinematics.pdf#page=1'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open motion drawing (PDF)</a>
           <a className={style} href={base + 'probe-kinematics.pdf#page=2'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open scraper, fill, brush and seal (PDF)</a>
+        </div>
+      </article>
+      <article className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4" id="probe-first-results">
+        <h3 className="font-bold text-slate-950">First-results timeline</h3>
+        <p className="text-sm text-slate-700">Follow impact, sampling, the pressure baseline, buffering and first transmission. The clock is a Lab example, not a flight schedule.</p>
+        <div className="flex flex-wrap gap-2">
+          <a className={style} href={base + 'probe-first-results-timeline.pdf'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open timeline (PDF)</a>
+          <a className={style} href={base + 'probe-first-results-timeline-preview.png'} target="_blank" rel="noreferrer"><Images size={16} aria-hidden="true"/>Preview timeline</a>
+        </div>
+      </article>
+      <article className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4" id="probe-electrical">
+        <h3 className="font-bold text-slate-950">Probe wiring and power</h3>
+        <p className="text-sm text-slate-700">See the two 14-channel harnesses, scraper and auger motors, flight computer, controller board, radio, and managed battery or supercapacitor power.</p>
+        <div className="flex flex-wrap gap-2">
+          <a className={style} href={base + 'probe-electrical.pdf'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open wiring drawings (PDF)</a>
+          <a className={style} href={base + 'probe-electrical-preview.png'} target="_blank" rel="noreferrer"><Images size={16} aria-hidden="true"/>Preview wiring diagram</a>
         </div>
       </article>
       <article className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">

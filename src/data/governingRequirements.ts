@@ -114,6 +114,12 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     evidence:'Current lab distinguishes synthetic paired asymmetry from qualified evidence and from proof of biological origin.',
     verification:'Set analysis, validity and non-detection thresholds before evaluating blinded controls.',
   },{
+    id:'S-06',group:'Science & assay',scope:'2029 precursor',
+    requirement:'Use the flight computer as the master for all probe operations. A separate controller board shall execute commands and report readings and faults; interface to 14 lid MEMS sensors by flex, 14 rotor piezos via a rotating-to-fixed electrical interface, the scraper ERM motor, the single auger stepper that both rotates and advances the auger, and the radio. The controller shall manage and protect battery and/or supercapacitor power, provide protected computer startup power, and enable loads as commanded.',
+    source:'December 12 owner-specified computer, controller, harness and energy-storage architecture; electrical drawings E-01 to E-03.',
+    evidence:'Schematic harness, logical channel and power diagrams; no adapter, bus, pinout, power rating or rotating feedthrough has been selected.',
+    verification:'Verify lid flex travel, post-impact harness continuity, rotating interface and vial channel identity, piezo drive/read isolation, computer command authority, and storage protection and rail behavior.',
+  },{
     id:'C-01',group:'Relay & assurance',scope:'2029 precursor',
     requirement:'Use the conceptual two-antenna, 600 mm rabbit-ear layout. Continue logging, buffer pressure summaries when unavailable, and relay current summaries when a Mars-orbiter-to-Earth opportunity opens.',
     source:'December 10 pitch, slide 6; current relay-window operating decision',

@@ -42,3 +42,18 @@ test('motion sheet and its visible Lab entry are present',()=>{
  assert.match(ui,/probe-kinematics\.pdf#page=2/);
  assert.match(ui,/Filter by component/);
 });
+
+test('probe wiring drawing exposes the three electrical sheets from the Lab',()=>{
+ const doc=readFileSync(new URL('probe-electrical.pdf',dir)).toString('latin1');
+ assert.equal(pdf('probe-electrical.pdf'),'%PDF');
+ assert.equal((doc.match(/\/Type \/Page\b/g)??[]).length,3);
+ const ui=readFileSync(new URL('../src/components/ProbeDrawingLibrary.tsx',import.meta.url),'utf8');
+ assert.match(ui,/probe-electrical\.pdf/);
+});
+
+test('the penetration and first-results timeline is available from the probe drawing library',()=>{
+ assert.equal(pdf('probe-first-results-timeline.pdf'),'%PDF');
+ const ui=readFileSync(new URL('../src/components/ProbeDrawingLibrary.tsx',import.meta.url),'utf8');
+ assert.match(ui,/probe-first-results-timeline\.pdf/);
+ assert.match(ui,/not a flight schedule/);
+});
