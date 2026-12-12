@@ -13,7 +13,7 @@ from functools import partial
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
-import json, shutil, struct, subprocess
+import json, re, shutil, struct, subprocess
 import numpy as np
 from PIL import Image
 from reportlab.lib.utils import ImageReader
@@ -72,14 +72,17 @@ def prepare_mesh(tri):
     counts=np.diff(cuts)
     return uv,faces,normals,np.array(visible_edges),bool(np.all(counts==2))
 
-def raster_view(mesh,axes,common,show_lines,shape=(1024,730)):
+def raster_view(mesh,axes,common,show_lines,shape=(1024,730),frame=None):
     verts,faces,normals,edges,_=mesh
     u,v,w=axes
     width,height=shape
     uv=verts@np.stack([u,-v,w],axis=1)
     bounds=uv.min(axis=0),uv.max(axis=0)
     scale=min((width-76)/common,(height-65)/common)
-    uv[:,:2]=(uv[:,:2]-(bounds[0][:2]+bounds[1][:2])/2)*scale + np.array([width/2,height/2])
+    center=(bounds[0][:2]+bounds[1][:2])/2
+    if frame:
+        center, scale = frame
+    uv[:,:2]=(uv[:,:2]-center)*scale + np.array([width/2,height/2])
     zbuffer=np.full((height,width),-np.inf,dtype=np.float32)
     img=np.empty((height,width,3),dtype=np.uint8);img[:]=[245,249,251]
     # Geometric z-buffer: every source facet projects, with hidden surfaces occluded.
@@ -110,7 +113,142 @@ def raster_view(mesh,axes,common,show_lines,shape=(1024,730)):
             img[yy[show],xx[show]]=[30,66,87]
     return Image.fromarray(img)
 
-def make_pdf(destination,key,title,source_sha,mesh_sha,tri,engine):
+def put_image(pdf,image,x,y,w,h):
+    buff=BytesIO();image.save(buff,format='PNG');buff.seek(0)
+    pdf.drawImage(ImageReader(buff),x,y,width=w,height=h)
+
+def probe_sheet(pdf,destination,key,title,source_sha,mesh_sha,mesh,tri,engine,inspection):
+    W,H=landscape(A4)
+    dark=HexColor('#10283b'); text=HexColor('#234057'); teal=HexColor('#137e82'); bg=HexColor('#f5f9fb')
+    light=HexColor('#dbe8ee')
+    def txt(x,y,value,size=10,weight=False,color=text):
+        pdf.setFillColor(color);pdf.setFont('Helvetica-Bold' if weight else 'Helvetica',size)
+        pdf.drawString(x,y,value)
+    def top(page,heading):
+        pdf.setFillColor(dark);pdf.rect(0,H-82,W,82,fill=1,stroke=0)
+        txt(29,H-24,f'FREYA  /  PROBE ENGINEERING  /  CONFIGURATION {key}  /  SHEET {page} OF 3',10,True,HexColor('#8fd7dc'))
+        txt(29,H-56,heading,23,True,HexColor('#ffffff'))
+    def footer(page):
+        pdf.setStrokeColor(light);pdf.line(28,69,W-28,69)
+        txt(28,54,'Units: mm unless noted. Nominal design datums. Concept review only; not for fabrication or flight.',8.8,True)
+        txt(28,39,'SCAD SHA-256:  '+source_sha,7)
+        txt(28,26,'STL SHA-256:    '+mesh_sha,7)
+        txt(685,39,engine,7)
+        txt(685,26,f'{len(tri):,} triangles',7)
+        pdf.showPage()
+    def leaders(rows, center_x, z0, scale):
+        for index,(z,dx,name,line) in enumerate(rows,1):
+            y=z0+z*scale; target_x=center_x+dx*scale
+            peg_y=478-(index-1)*46
+            pdf.setStrokeColor(HexColor('#7b9cab'));pdf.setLineWidth(.7)
+            p=pdf.beginPath();p.moveTo(target_x,y);p.lineTo(293,y);p.lineTo(325,peg_y+3);p.lineTo(348,peg_y+3);pdf.drawPath(p)
+            pdf.setFillColor(teal);pdf.circle(target_x,y,2.5,fill=1,stroke=0)
+            pdf.circle(362,peg_y+3,8,fill=1,stroke=0)
+            txt(359.2,peg_y, str(index),8,True,HexColor('#ffffff'))
+            txt(378,peg_y+5,name,11,True,dark);txt(378,peg_y-9,line,8.3)
+    top(1,title)
+    txt(29,490,'SECTION / LOOKING INTO OPEN SERVICE SIDE',9,True,teal)
+    # Exact front projection: explicit millimeter-to-pixel transform.
+    x,y,w,h=29,83,276,390; world_mid=149; disp=1.235; mid=x+w/2; z0=y+h/2-world_mid*disp
+    px=3; front=raster_view(mesh,FRONT,298,True,(int(w*px),int(h*px)),(np.array([0,-world_mid]),disp*px))
+    put_image(pdf,front,x,y,w,h)
+    pdf.setStrokeColor(HexColor('#6d8d9b'));pdf.setLineWidth(.65)
+    pdf.line(50,z0,50,z0+298*disp)
+    for z in [0,298]:
+        yy=z0+z*disp;pdf.line(44,yy,57,yy)
+    pdf.saveState();pdf.translate(44,z0+104);pdf.rotate(90);txt(0,0,'298 NOMINAL OVERALL',8.5,True);pdf.restoreState()
+    leaders([
+        (283,28,'Top hat and stowed antenna','Stepped chute canister, reel mounts and antenna coil.'),
+        (249,-18,'Avionics and seam attachments','Component packages, headers, mounts and harness routing.'),
+        (224,32,'Open-web load bridge','Shoulder ring, ribs and central flange; not strength validated.'),
+        (215,15,'14 independent liftable lids','Separate seal lands, pressure ports, PCBs and lid MEMS.'),
+        (206,-17,'Fixed scraper and seal brush','Single-station feed chute, separate brush and guided lift.'),
+        (158,-15,'14-vial rotor and cut-open sleeve','Two wall faces with 1.00 clear gap; center auger shown.'),
+        (110,14,'Bottom piezos and retention hardware','One dry-side pad per vial; carrier clips and toothed ring.'),
+        (87,-13,'Lower drive and bearing stack','Stepped seats, motor, coupling and compact drive envelope.'),
+        (28,-16,'Nose collar, intake and three fins','Stepped steel concept head; external envelope retained.'),
+    ],mid,z0,disp)
+    footer(1)
+    top(2,'Orthographic views and interface details')
+    # Overall views at the same scale.
+    for i,(name,basis) in enumerate([('FRONT / +Y',FRONT),('RIGHT / +X',RIGHT),('ISOMETRIC',ISOMETRIC)]):
+        x=29+i*132;y=209;w=123;h=246
+        txt(x,470,name,9,True,teal)
+        projected=mesh[0]@np.stack([basis[0],-basis[1]],axis=1)
+        center=(projected.min(axis=0)+projected.max(axis=0))/2
+        put_image(pdf,raster_view(mesh,basis,298,True,(369,738),(center,2.10)),x,y,w,h)
+    txt(450,470,'ENLARGED DETAILS / DIFFERENT SCALE',9,True,teal)
+    for i,(name,basis,world,mag) in enumerate([
+       ('A  Lids · bridge · sample feed',FRONT,[0,-217],5.6),
+       ('B  Bottom pads · gear · drive',FRONT,[0,-96],5.6),
+    ]):
+        x=450;y=338-i*134;w=360;h=107
+        txt(x,y+112,name,9.5,True,dark)
+        put_image(pdf,raster_view(mesh,basis,298,True,(1080,321),(np.array(world),mag*3)),x,y,w,h)
+    txt(29,186,'NOMINAL DIMENSIONS',9,True,teal)
+    txt(29,167,'BODY Ø65   /   TOP HAT Ø100   /   SHELL WALL 10',9,True)
+    txt(29,150,'ROTOR Ø44   /   BORE Ø45   /   14 STATIONS AT 25.714°',8.7)
+    txt(29,133,'VIAL DEPTH 90   /   4.00 mL WORKING   /   HEADSPACE ≥0.40 mL',8.7)
+    txt(29,116,'CENTER AUGER Ø10   /   FIXED SLEEVE Ø18 / Ø12',8.7)
+    txt(29,99,'DRIVE ENVELOPE z=76–98   /   VIAL RIM z=202',8.7)
+    txt(450,180,'The views are derived from the accompanying STL.',9,True,dark)
+    txt(450,162,'Use probe_plan.svg for the native 14-station bore section.',8.8)
+    txt(450,146,'Use OpenSCAD “assembled” for the complete fixed sleeve;',8.8)
+    txt(450,130,'“open_lid” and “vial_detail” isolate the service features.',8.8)
+    txt(450,114,'Sensor routing, actuator fit, load and clearance remain unverified.',8.5)
+    footer(2)
+    top(3,'Carousel service views and station plan')
+    open_lid,vial,plan=inspection
+    native=plan.read_text()
+    subpaths=re.findall(r'^M (.*?)\bz',native,re.M|re.S)
+    if len(subpaths)!=28:
+        raise ValueError('Inspection plan must contain 14 outer and 14 inner contours')
+    # Plot the exact OpenSCAD SVG paths as vectors. Text and datum markers are drawing overlays.
+    cx,cy,k=173,340,5.95
+    pdf.setFillColor(bg);pdf.rect(29,198,283,281,fill=1,stroke=0)
+    geometry=pdf.beginPath()
+    for contour in subpaths:
+        for index,(sx,sy) in enumerate(re.findall(r'(-?[\d.]+),(-?[\d.]+)',contour)):
+            f=geometry.moveTo if index==0 else geometry.lineTo
+            f(cx+k*float(sx),cy-k*float(sy))
+        geometry.close()
+    pdf.setFillColor(HexColor('#94aebb'));pdf.setStrokeColor(HexColor('#214a5c'));pdf.setLineWidth(.55)
+    pdf.drawPath(geometry,fill=1,stroke=1)
+    for i in range(14):
+        theta=2*np.pi*i/14
+        pdf.setFillColor(text);pdf.setFont('Helvetica-Bold',8)
+        pdf.drawCentredString(cx+15*k*np.cos(theta),cy+15*k*np.sin(theta)-3,str(i+1))
+    txt(29,488,'MID-VIAL PLAN / NATIVE OPENSCAD SECTION',9,True,teal)
+    txt(29,183,'14 separate bores and 14 distinct exterior contours.',9,True)
+    txt(29,166,'1.00 mm gap is normal to each adjacent wall pair.',8.7)
+    txt(29,149,'No colored surfaces or hand-drawn geometry were',8.7)
+    txt(29,134,'substituted for the native vector profiles.',8.7)
+    arm=np.array([-.86,.51,0.]);arm/=np.linalg.norm(arm)
+    eye=np.array([.51,.86,.58]);eye/=np.linalg.norm(eye)
+    angle=(arm,np.cross(eye,arm),eye)
+    for title3,model,xa,w3 in [('LID RAISED 12 / ISOLATED CAROUSEL',open_lid,328,251),('SINGLE VIAL / LID SEPARATED',vial,592,219)]:
+        txt(xa,488,title3,9,True,teal)
+        specimen=prepare_mesh(model)
+        coordinates=specimen[0]@np.stack([angle[0],-angle[1]],axis=1)
+        center=(coordinates.min(axis=0)+coordinates.max(axis=0))/2
+        a3=min((w3-24)/max(np.ptp(coordinates[:,0]),1),(281-23)/max(np.ptp(coordinates[:,1]),1))
+        put_image(pdf,raster_view(specimen,angle,120,True,(int(w3*3),843),(center,a3*3)),xa,198,w3,281)
+    txt(328,183,'OpenSCAD view: open_lid',9,True)
+    txt(328,166,'The renderer suppresses the housing and upper',8.7)
+    txt(328,149,'bridge so the seal pods and scraper can be inspected.',8.7)
+    txt(592,183,'OpenSCAD view: vial_detail',9,True)
+    txt(592,166,'Dry-side piezo below the floor; independent',8.7)
+    txt(592,149,'pressure-sensor pod above the seal land.',8.7)
+    txt(29,102,'Inspection views compile the same SCAD with a different view selection. They are not separate fabricated hardware configurations.',8.7)
+    footer(3)
+    # Fill the browser card with the model, rather than unused landscape margins.
+    basis=(np.array([-1.,.36,0.])/np.linalg.norm([-1.,.36,0.]),None,None)
+    u=basis[0]; wv=np.array([.36,1.,.44]);wv/=np.linalg.norm(wv)
+    angled=(u,np.cross(wv,u),wv)
+    raster_view(mesh,angled,298,True,(460,780)).save(destination.with_suffix('.png'),optimize=True)
+    return list(map(float,np.ptp(mesh[0],axis=0))),mesh[-1]
+
+def make_pdf(destination,key,title,source_sha,mesh_sha,tri,engine,inspection=None):
     mesh=prepare_mesh(tri)
     common=max(float(np.ptp(mesh[0]@basis[i])) for basis in (FRONT,RIGHT,TOP,ISOMETRIC) for i in [0,1])
     views=[('FRONT','view from +Y',FRONT),('RIGHT','view from +X',RIGHT),
@@ -119,6 +257,10 @@ def make_pdf(destination,key,title,source_sha,mesh_sha,tri,engine):
     pdf=canvas.Canvas(str(destination),pagesize=landscape(A4),invariant=True)
     W,H=landscape(A4)
     pdf.setTitle(f'FREYA {key} — {title} / OpenSCAD-derived drawing')
+    if title in (TARGETS['probe'],TARGETS['probe_mech']):
+        result=probe_sheet(pdf,destination,key,title,source_sha,mesh_sha,mesh,tri,engine,inspection)
+        pdf.save()
+        return result
     pdf.setFillColor(HexColor('#10263a'));pdf.rect(0,H-83,W,83,fill=1,stroke=0)
     pdf.setFillColor(HexColor('#83e0e4'));pdf.setFont('Helvetica-Bold',10)
     pdf.drawString(28,H-25,f'FREYA   /   CONFIGURATION {key}   /   BASELINE CONCEPT CAD')
@@ -176,7 +318,11 @@ def build_one(src,out,engine,existing, item):
             tri=load_mesh(output)
             model_sha=digest(output)
             pdf=target_dir/(target+'.pdf')
-            dims,manifold=make_pdf(pdf,cfg,TARGETS[target],source_sha,model_sha,tri,engine)
+            inspection=None
+            if target in ('probe','probe_mech'):
+                inspection=(load_mesh(src_dir/'inspection_open_lid.stl'),
+                            load_mesh(src_dir/'inspection_vial_detail.stl'),src_dir/'inspection_plan.svg')
+            dims,manifold=make_pdf(pdf,cfg,TARGETS[target],source_sha,model_sha,tri,engine,inspection)
             export_warning=not manifold or 'not be a valid 2-manifold' in log
             info.update(mesh=output.name,meshSha256=model_sha,pdf=pdf.name,pdfSha256=digest(pdf),preview=pdf.with_suffix('.png').name,
                         triangles=len(tri),boundsMm=[round(d,3) for d in dims],closedEdgeTopology=not export_warning)
@@ -192,7 +338,7 @@ def main():
     args=p.parse_args()
     out=args.output.resolve();src=args.sources.resolve()
     process=subprocess.run(['openscad','--version'],capture_output=True,text=True,check=True);engine=(process.stdout+process.stderr).strip()
-    records={'engine':engine,'baseline':'December 12 14-vial wedge carousel engineering concept','designNotes':[
+    records={'engine':engine,'baseline':'December 12 14-vial detailed mechanical and drawing review','designNotes':[
         {'title':'14-vial packaging, not a flight release',
          'reason':'One ring of wedge vials, 1 mm gap and 4 cc working volume each. The fixed sleeve around the auger carries the conceptual axial load. Cold fit, shock survival, seals and mass closure remain open.'},
         {'title':'Ten attitude-control thrusters',
@@ -203,6 +349,21 @@ def main():
         previous=json.loads((out/'manifest.json').read_text())
         for c in ['A','B']:
             records['configurations'][c].extend(r for r in previous['configurations'][c] if r['id'] not in targets)
+    if any(t in targets for t in ('probe','probe_mech')):
+        seen={}
+        for c in ('A','B'):
+            d=src/c
+            master=d/'probe.scad'
+            for view, ext in [('open_lid','stl'),('vial_detail','stl'),('plan','svg')]:
+                f=d/f'inspection_{view}.{ext}'
+                sig=(digest(master),view)
+                if sig in seen and seen[sig]!=f:
+                    shutil.copyfile(seen[sig],f)
+                else:
+                    options=['--export-format','binstl'] if ext=='stl' else []
+                    command=['openscad','--hardwarnings',*options,'-D',f'view="{view}"','-o',str(f),str(master)]
+                    subprocess.run(command,check=True,capture_output=True,timeout=160)
+                    seen[sig]=f
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         for cfg,info in pool.map(partial(build_one,src,out,engine,args.existing),[(c,t) for c in ['A','B'] for t in targets]):
             records['configurations'][cfg].append(info)

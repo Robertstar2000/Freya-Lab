@@ -56,6 +56,10 @@ test('every current CAD download is bound to the exact baseline OpenSCAD source 
     const views=read(pdf);
     assert.equal(digest(views),record.pdfSha256);
     assert.equal(views.subarray(0,4).toString(),'%PDF');
+    if(id==='probe'||id==='probe_mech') assert.equal(
+     (views.toString('latin1').match(/\/Type \/Page\b/g)??[]).length,3,
+     'Probe review includes section, orthographic/detail and carousel service sheets'
+    );
     assert.ok(record.preview && read(record.preview).subarray(1,4).toString()==='PNG');
    } else {
     assert.ok(record.unavailable,`Missing status for ${config} ${id}`);

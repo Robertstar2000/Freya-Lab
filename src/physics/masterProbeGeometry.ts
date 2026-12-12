@@ -10,12 +10,12 @@ export const MASTER_PROBE = {
   gearTeeth: 76, scraperDatum: 206,
 } as const;
 export const MASTER_PROBE_VISUAL_MAP = [
-  { label: 'Composite shell and penetration head', detail: 'The steel nose retains its intake, collar and three radial fins. The 10 mm composite shell needs a verified reinforcement path and metal load spreaders; service interfaces are concept geometry only.' },
-  { label: 'Centerline auger and fixed structural sleeve', detail: 'A fixed 18 mm OD / 12 mm ID sleeve surrounds the freely rotating 10 mm auger and transfers load between nose and upper bulkheads. No impact load credit is assigned to the rotating screw.' },
-  { label: 'Carousel drive and index gear', detail: 'The compact drive package is relocated into the 76–98 mm axial envelope, below 14 indexed positions. Tooth fit, supports and cold swept clearances are not verified.' },
+  { label: 'Composite shell and penetration head', detail: 'The steel nose retains its intake, stepped collar, fasteners and three radial fins. The cutaway leaves the service seam and shoulder visible. The 10 mm composite shell needs a verified reinforcement path and metal load spreaders; service interfaces are concept geometry only.' },
+  { label: 'Centerline auger and fixed structural sleeve', detail: 'A fixed 18 mm OD / 12 mm ID sleeve surrounds the freely rotating 10 mm auger and transfers load between the flanged nose seat and a ribbed upper load bridge. The service cutaway sections the sleeve to show the screw; the seated assembly keeps it intact. No impact load credit is assigned to the rotating screw.' },
+  { label: 'Carousel drive and index gear', detail: 'The compact drive package is relocated into the 76–98 mm axial envelope, below 14 indexed positions. The drive view shows the bearing stack, motor, coupler, pinion and ring gear. Tooth fit, supports and cold swept clearances are not verified.' },
   { label: 'Fourteen wedge-shaped 4 cc working vials', detail: 'One ring, spaced 25.714° apart, with separate 0.4 mm walls and a full 1 mm clear gap. Each 90 mm cavity is nominally 4.599 cc gross, with a target of at least 0.4 cc gas headspace at a full 4 cc charge.' },
-  { label: 'Individual lids, MEMS and sonic transducers', detail: 'Fourteen independent MEMS packages are on the lifted seal pods. The piezo beneath every floor estimates mass by resonance during filling and mixes after resealing.' },
-  { label: 'Scraper, brush and lift drive', detail: 'A fixed rectangular scraper, separate brush with bristle rows, and an offset lift actuator. Working clearances remain open.' },
+  { label: 'Individual lids, MEMS and sonic transducers', detail: 'Fourteen lid pods each depict a seal land, PCB and MEMS package. The carriage uses a rim and bosses rather than a solid plate. The piezo beneath every floor estimates mass by resonance during filling and mixes after resealing.' },
+  { label: 'Scraper, brush and lift drive', detail: 'A fixed scraper chute with raised cheeks, separate brush with bristle rows, and a guided lift with an actuator and follower. Working clearances remain open.' },
   { label: 'Avionics, packed chute and twin antenna coils', detail: 'Board standoffs, packages, headers and wire routing sit below a stepped chute canister. Two wound antenna coils on supports flank the canister.' },
 ] as const;
 
@@ -60,7 +60,7 @@ export function masterProbeScad(scad: ScadGeometryParams, detail = false) {
 // separate lid MEMS reads pressure afterwards.
 // Stations follow the separate science manifest; assay assignments are provisional.
 $fn=52;
-view="${detail ? 'mechanisms' : 'section'}"; // [section,assembled,mechanisms,carousel,plan]
+view="${detail ? 'mechanisms' : 'section'}"; // [section,assembled,mechanisms,carousel,open_lid,vial_detail,plan]
 vial_count=${g.count};
 index_position=${g.activeIndex}; // [0:13]
 vial_ri=${g.vialInnerRadius};
@@ -120,7 +120,10 @@ module vial() {
   }
 }
 module bottom_piezo() {
-  color("#426d86") translate([13.5,-1.5,-.65]) cube([5,3,.66]);
+  // Dry side module. Pad and electrodes stay behind the intact pressure boundary.
+  color("#23465d") translate([13.5,-1.5,-.65]) cube([5,3,.66]);
+  color("#49bfc0") translate([13.8,-1.25,-.86]) cube([4.4,2.5,.25]);
+  for(y=[-.72,.72]) color("#c4924b") translate([18.15,y-.18,-.83]) cube([.52,.36,.22]);
 }
 module ring_gear(teeth=76) {
   color("#b8894b") union(){
@@ -130,20 +133,33 @@ module ring_gear(teeth=76) {
 }
 module rotor(){
   color("#96816a") translate([0,0,vial_z-4]) ring(rotor_d,rotor_bore,2);
-  for(z=[vial_z+20,rim_z-8]) color("#768993") translate([0,0,z]) ring(rotor_d,41.8,2.5);
+  for(z=[vial_z+20,rim_z-8]) {
+    color("#768993") translate([0,0,z]) ring(rotor_d,41.8,2.5);
+    // Short retention clips engage only the outer arc, not the inter-vial gap.
+    stations(index_position) color("#9ea8a8") translate([20.83,-.8,z-.45]) cube([.98,1.6,3.35]);
+  }
   translate([0,0,vial_z-8]) rotate([0,0,-index_position*pitch]) ring_gear(${MASTER_PROBE.gearTeeth});
   stations(index_position) translate([0,0,vial_z]) { vial(); bottom_piezo(); }
 }
-module lifted_seal(){
-  translate([0,0,seal_lift]) {
-    color("#627a9c") translate([0,0,rim_z+1.35]) ring(rotor_d,41.6,2.1);
-    stations() translate([0,0,rim_z]) {
-      color("#a2a1a0") linear_extrude(height=1.4) wedge(vial_ri,vial_ro,air_gap/2);
-      color("#36434b") translate([0,0,-.18]) linear_extrude(height=.22) difference() {
-        wedge(vial_ri+.08,vial_ro-.08,air_gap/2+.08);
-        wedge(vial_ri+.27,vial_ro-.27,air_gap/2+.27);
-      }
-      color("#44bfbb") translate([15,-1.5,1.65]) cube([4,3,2]);
+module lid_pod(){
+  color("#a2a1a0") difference(){
+    linear_extrude(height=1.4) wedge(vial_ri,vial_ro,air_gap/2);
+    translate([15.65,0,-.1]) cylinder(d=.85,h=1.6,$fn=18);
+  }
+  color("#36434b") translate([0,0,-.18]) linear_extrude(height=.22) difference() {
+    wedge(vial_ri+.08,vial_ro-.08,air_gap/2+.08);
+    wedge(vial_ri+.27,vial_ro-.27,air_gap/2+.27);
+  }
+  color("#287b70") translate([13.9,-1.55,1.35]) cube([5.05,3.1,.54]);
+  color("#44bfbb") translate([15,-1.19,1.85]) cube([3.5,2.38,1.52]);
+  color("#a8dedd") translate([15.33,-.75,3.34]) cube([2.65,1.5,.21]);
+}
+module lifted_seal(lift=seal_lift){
+  translate([0,0,rim_z+lift]) {
+    color("#627a9c") translate([0,0,1.32]) ring(rotor_d,41.6,2.1);
+    stations() {
+      lid_pod();
+      color("#7896a6") translate([20.48,-.52,1.26]) cube([1.16,1.04,1.43]);
     }
   }
 }
@@ -203,34 +219,68 @@ module nose_and_auger(){
       translate([auger_d*.20,-.85]) polygon([[0,0],[auger_d*.30,.25],[auger_d*.30,1.4],[0,1.7]]);
   }
 }
-module drive_and_bearings(){
-  // Fixed sleeve carries the conceptual axial load; rotating screw remains separate.
-  color("#8193a2") translate([0,0,nose_z+3.5]) ring(sleeve_od,sleeve_id,rim_z-3-nose_z-3.5);
-  color("#a9a28f") translate([0,0,nose_z+3]) ring(lower_od-2*shell_wall,sleeve_id,3.3);
-  color("#768993") translate([0,0,drive_bottom]) difference(){
-    ring(43,sleeve_od,drive_top-drive_bottom);
-    translate([13,0,2]) cylinder(d=9.2,h=drive_top-drive_bottom,$fn=22);
+module load_sleeve(inspect=false){
+  // Display section only: the actual assembly keeps the complete fixed sleeve.
+  color("#8193a2") difference(){
+    translate([0,0,nose_z+3.5]) ring(sleeve_od,sleeve_id,rim_z-3-nose_z-3.5);
+    if(inspect) translate([-10,.05,drive_top+1]) cube([20,10,rim_z-drive_top-4]);
   }
-  color("#947444") translate([13,0,drive_bottom+2]) cylinder(d=9,h=drive_top-drive_bottom-2);
-  color("#947444") translate([13,0,drive_top]) cylinder(d=2,h=vial_z-drive_top-4);
-  // Reinforced collar bypasses the sampling outlet cutout; junction stress not verified.
+  color("#a9a28f") translate([0,0,nose_z+3]) ring(lower_od-2*shell_wall,sleeve_id,3.3);
   color("#8496a2") difference(){
     translate([0,0,rim_z-3.2]) ring(sleeve_od,sleeve_id,scraper_z+15-(rim_z-3.2));
     translate([0,-4.5,rim_z-2]) cube([12,9,8.8]);
   }
   color("#8496a2") translate([0,0,shoulder_z-6]) ring(24,12,5.3);
-  color("#8496a2") translate([0,0,shoulder_z-1.5]) ring(86,21,3);
+}
+// Skeletal load bridge: open sight lines over the sensor ring. No strength credit
+// is assigned to unverified ribs, joints or the reduced section around the outlet.
+module upper_load_bridge(){
+  color("#8298a7") union(){
+    rotate_extrude() polygon([[29.2,shoulder_z-1.45],[35.1,shoulder_z-1.45],
+                               [43.2,shoulder_z+1.45],[37.2,shoulder_z+1.45]]);
+    for(a=[72,194,280]) rotate([0,0,a]) hull(){
+      translate([10.9,-2.0,shoulder_z-2.0]) cube([2,4,2.2]);
+      translate([33.1,-2.6,shoulder_z-.55]) cube([4.5,5.2,2.2]);
+    }
+  }
+  for(a=[72,194,280]) rotate([0,0,a])
+    translate([36.1,0,shoulder_z+1.05]) screw_head(2.7,.78);
+}
+module drive_and_bearings(inspect=false){
+  load_sleeve(inspect); upper_load_bridge();
+  // Stepped bearing seats and open motor bay remain in the z=76–98 envelope.
+  color("#718995") for(z=[drive_bottom,drive_top-2.6])
+    translate([0,0,z]) ring(43,sleeve_od-.24,2.6);
+  color("#a99577") for(z=[drive_bottom+2.4,drive_top-4.8])
+    translate([0,0,z]) ring(23.6,sleeve_od-.20,2.5);
+  for(a=[50,158,262]) rotate([0,0,a]){
+    color("#82939f") translate([16.7,-1.65,drive_bottom+2.35]) cube([4.22,3.3,drive_top-drive_bottom-4.62]);
+    translate([18.9,0,drive_top-.18]) screw_head(2.4,.63);
+  }
+  color("#947444") translate([12.9,5.4,drive_bottom+2.42]) cylinder(d=8.9,h=drive_top-drive_bottom-4.8,$fn=28);
+  color("#718694") translate([12.9,5.4,drive_top-2.5]) cylinder(d=5.8,h=2.85,$fn=24);
+  color("#b4bfc4") translate([12.9,5.4,drive_top+.1]) cylinder(d=2,h=vial_z-drive_top-4);
+  color("#c6aa61") translate([12.9,5.4,vial_z-7.45]) union(){
+    cylinder(d=5.8,h=1.65,$fn=24);
+    for(a=[0:30:330]) rotate([0,0,a]) translate([2.8,-.23,0]) cube([.4,.46,1.65]);
+  }
 }
 module sample_tools(){
-  // Put guides above the sweep; the pod and scraper travel is not a tested fit.
-  for(s=[-1,1])
-    color("#969a8d") translate([s*19,-9,rim_z+7]) cylinder(d=1.6,h=13);
+  // Above-sweep linear guides, actuator and bearing blocks are inspection envelopes.
+  for(s=[-1,1]){
+    color("#718995") translate([s*19,-9,rim_z+7]) cylinder(d=1.6,h=13);
+    color("#858b83") translate([s*19,-9,rim_z+9]) ring(3.4,1.58,3.8);
+  }
   color("#8b7361") translate([-23,-8,rim_z+14]) cylinder(d=5.2,h=7);
-  color("#c6a367") translate([5,-1.5,scraper_z]) cube([14.5,3,1.2]);
-  rotate([0,0,360/vial_count*2]) {
+  color("#aeb9bc") translate([-23,-8,rim_z+8.8]) cylinder(d=2.15,h=5.32);
+  color("#8b7361") translate([-23.9,-8.8,rim_z+8.6]) cube([4.6,1.6,1.42]);
+  // Fixed shallow chute: center outlet feeds exactly one parked station.
+  color("#c6a367") translate([5,-1.46,scraper_z]) cube([14.5,2.92,1.05]);
+  for(y=[-1.68,1.07]) color("#b58a48") translate([8,y,scraper_z+.78]) cube([11.3,.61,1.4]);
+  rotate([0,0,-360/vial_count*2]) {
     color("#a4835a") translate([13,-1.3,rim_z+5]) cube([6,2.6,1.1]);
     color("#c19b64") for(i=[0:6],j=[0:1]) translate([13.4+i*.83,-.72+j*1.44,rim_z+3])
-      cylinder(d=.42,h=2.1);
+      cylinder(d=.42,h=2.1,$fn=12);
   }
 }
 module cable_run(points,d=1) {
@@ -268,12 +318,16 @@ module avionics_and_chute(){
     color("#938267") cable_run([[s*27,-9,length-11],[s*30,-13,length-14],[s*30,-14,chute_z+3]],1.15);
   }
 }
-module probe_stack(){
-  nose_and_auger(); drive_and_bearings(); rotor(); lifted_seal(); sample_tools(); avionics_and_chute();
+module probe_stack(inspect=false){
+  nose_and_auger(); drive_and_bearings(inspect); rotor(); lifted_seal(); sample_tools(); avionics_and_chute();
 }
 if(view=="plan") projection(cut=true) translate([0,0,-(rim_z-2)]) stations(index_position) translate([0,0,vial_z]) vial();
 else if(view=="carousel") rotor();
-else if(view=="mechanisms") probe_stack();
-else { cutaway_shell(); probe_stack(); }
+else if(view=="mechanisms") probe_stack(true);
+else if(view=="open_lid") { rotor(); lifted_seal(12); sample_tools(); }
+else if(view=="vial_detail") {
+  vial(); bottom_piezo(); translate([0,0,vial_h+12]) lid_pod();
+}
+else { cutaway_shell(); probe_stack(view=="section"); }
 `;
 }

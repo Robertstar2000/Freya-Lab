@@ -36,9 +36,10 @@ test('static and state-driven OpenSCAD downloads emit the same current probe mod
 
 test('probe includes modeled service details and the active CAD exports omit the legacy cartridge',()=>{
  const source=masterProbeScad(createDefaultScad('A'));
- for(const m of ['shell_half','screw_head','ring_gear','drive_and_bearings','sample_tools','cable_run','avionics_and_chute']) {
+ for(const m of ['shell_half','screw_head','ring_gear','drive_and_bearings','load_sleeve','upper_load_bridge','lid_pod','sample_tools','cable_run','avionics_and_chute']) {
    assert.ok(source.includes('module '+m+'('),m);
  }
+ for(const view of ['open_lid','vial_detail','assembled']) assert.match(source,new RegExp('view=="'+view+'"'));
  assert.match(source,/projection\(cut=true\)/);
  assert.match(source,/ring_gear\(76\)/);
  assert.match(source,/i=\[0:6\],j=\[0:1\]/);

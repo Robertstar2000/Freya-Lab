@@ -69,13 +69,13 @@ export function MasterCad() {
  return <section className={card+' space-y-4'}>
    <p className="text-xs font-bold text-sky-700">DECEMBER 12 BASELINE · SINGLE-RING WEDGE CAROUSEL</p>
    <h2 className="text-2xl font-bold">14-vial probe assembly and drawing cross-check</h2>
-   <p>Use the <a href="#live-probe-drawings" className="text-sky-800 underline">live probe drawings</a> for the same concept in CAD and OpenSCAD. Use “section” in OpenSCAD to see the installed details, “mechanisms” to hide the housing, or “plan” for the 14 wedge stations.</p>
+   <p>Use the <a href="#live-probe-drawings" className="text-sky-800 underline">live probe drawings</a> for the same concept in CAD and OpenSCAD. The drawings include a labeled full-length section and enlarged close-ups of the lid and drive. In OpenSCAD use “assembled” for the complete outer shell and fixed sleeve, “open_lid” to inspect the pressure-sensor pods, “vial_detail” for an individual vessel and bottom piezo, or “plan” for all 14 wedges.</p>
    <div className="grid gap-4 md:grid-cols-2">
     {[
-      ['probe.png','Current 14-vial probe cutaway'],
-      ['probe_mech.png','OpenSCAD mechanisms: 14 wedge vials, lids and drive'],
+      ['probe.png','Full cutaway: top hat, sectioned sleeve, carousel and fins'],
+      ['probe_mech.png','Housing removed: load bridge, lids, rotor and bearing stack'],
       ['probe_plan.svg','Source-derived plan of the 14-station ring'],
-    ].map(([src,caption])=><figure className="rounded border border-slate-200 p-2" key={src}><img src={CAD_BASE+src} alt={caption} loading="lazy" className="mx-auto max-h-72 w-full object-contain" /><figcaption className="mt-2 text-sm text-slate-600">{caption}</figcaption></figure>)}
+    ].map(([src,caption])=><figure className="rounded border border-slate-200 p-2" key={src}><img src={CAD_BASE+src} alt={caption} loading="lazy" className="mx-auto max-h-[33rem] w-full object-contain" /><figcaption className="mt-2 text-sm text-slate-600">{caption}</figcaption></figure>)}
    </div>
    <dl className="grid gap-3 md:grid-cols-2">{MASTER_PROBE_VISUAL_MAP.map(({label,detail})=><div className="rounded border border-slate-200 p-3" key={label}><dt className="font-semibold">{label}</dt><dd className="text-sm">{detail}</dd></div>)}</dl>
    <p className="text-sm text-slate-700">Fourteen independent wedges index at 25.714° around the central sleeve. The Ø44 mm rotor sits inside a Ø45 mm bore; double walls leave a 1.00 mm nominal clear gap. The 90 mm cavity provides 4.0 cc working volume plus at least 0.4 cc target headspace. The sensor, brush, drive and seal packages are concept envelopes, not fabrication or flight verification.</p>

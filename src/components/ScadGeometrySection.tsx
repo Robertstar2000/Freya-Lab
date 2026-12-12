@@ -43,7 +43,7 @@ export function ScadGeometrySection(){
   <header>
    <p className="text-xs font-bold tracking-wide text-sky-800">SOURCE-MATCHED CAD · CONFIG {config}</p>
    <h2 className="mt-1 text-xl font-bold text-slate-950">OpenSCAD, 2D drawings and STL</h2>
-   <p className="mt-2 max-w-4xl text-slate-700">The probe exports show the current 14-vial wedge carousel, its individual bottom piezos and liftable MEMS lids, and the stationary sleeve around the centerline auger. Each available STL is compiled directly from the accompanying OpenSCAD source, and its sheet shows projections of that exact mesh. Simulator sliders do not regenerate or alter these downloads.</p>
+   <p className="mt-2 max-w-4xl text-slate-700">The probe exports show the current 14-vial wedge carousel, its individual bottom piezos and liftable MEMS lids, and the stationary sleeve around the centerline auger. Each available STL is compiled directly from the accompanying OpenSCAD source, and its sheet shows projections of that exact mesh. The probe drawing PDFs include a full annotated section, consistent-scale orthographic views and close-ups of the lift, scraper, sensor pods and lowered drive. Simulator sliders do not alter the release downloads.</p>
   </header>
   {error && <p role="alert" className="rounded border border-amber-200 bg-amber-50 p-3 text-amber-900">The CAD index did not load. Refresh to retry.</p>}
   {!manifest&&!error&&<p role="status" className="text-sm text-slate-600">Loading the baseline CAD index…</p>}
@@ -59,7 +59,7 @@ export function ScadGeometrySection(){
      {item.unavailable&&<p className="rounded border border-amber-200 bg-amber-50 p-2 text-sm text-amber-950">Source only. No matching 2D or STL output is offered until this model completes verified geometry export. {item.unavailable}</p>}
      <div className="flex flex-wrap gap-2 text-sm">
       {link('source', item.source,'OpenSCAD source')}
-      {item.pdf&&link('drawing',item.pdf,'2D views (PDF)')}
+      {item.pdf&&link('drawing',item.pdf,item.id==='probe'||item.id==='probe_mech'?'Annotated drawing set (PDF)':'2D views (PDF)')}
       {item.mesh&&link('mesh',item.mesh,'Matching STL')}
       {item.vector&&link('vector',item.vector,'Native 2D SVG')}
      </div>
@@ -72,7 +72,7 @@ export function ScadGeometrySection(){
       </dl>
      </details>
     </div>
-    {(item.preview||item.vector)&&<figure className="overflow-hidden rounded border border-slate-200 bg-white"><img src={prefix+(item.preview??item.vector)} alt={`${item.preview?'Mesh-derived isometric view':'Native OpenSCAD drawing'} of ${item.title}`} className="max-h-80 w-full object-contain"/><figcaption className="px-3 pb-2 text-xs text-slate-600">{item.preview?'Visible surfaces of the same STL, with no independent redraw.':'Direct OpenSCAD vector output.'}</figcaption></figure>}
+    {(item.preview||item.vector)&&<figure className="overflow-hidden rounded border border-slate-200 bg-white"><img src={prefix+(item.preview??item.vector)} alt={`${item.preview?'Mesh-derived isometric view':'Native OpenSCAD drawing'} of ${item.title}`} className={`w-full object-contain ${item.id==='probe'||item.id==='probe_mech'?'max-h-[38rem]':'max-h-80'}`}/><figcaption className="px-3 pb-2 text-xs text-slate-600">{item.preview?'Visible surfaces of the same STL, with no independent redraw.':'Direct OpenSCAD vector output.'}</figcaption></figure>}
    </article>
   </div>}
   {manifest&&<div className="space-y-3">
