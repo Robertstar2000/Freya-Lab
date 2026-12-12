@@ -68,6 +68,8 @@ def strap(x,y,num,title,summary):
     label(x+33,y+1,title,13,True)
     label(x+33,y-17,summary,9.2,False,grey)
 
+p.bookmarkPage('probe-overview')
+p.addOutlineEntry('K-01: Probe kinematics and operating sequence','probe-overview',0)
 rect(0,H-103,W,103,navy)
 label(31,H-29,'FREYA  /  PROBE ENGINEERING  /  MOTION STUDY  K-01',10.8,True,'#9de3e0')
 label(31,H-62,'Probe kinematics and operating sequence',30,True,'#ffffff')
@@ -179,6 +181,148 @@ label(46,107,'Confirm engagement, travel stops, retraction and regolith transfer
 ln(31,72,W-31,72,linec,.65)
 label(31,53,'SCHEMATIC  /  BODY Z DATUMS FROM CURRENT OPENSCAD  /  NOT A SOLVED MOTION MODEL',9,True)
 label(31,37,'Source A/B probe.scad SHA-256: '+sha256(source).hexdigest(),8.3,False,grey)
-label(W-122,47,'K-01  /  1 OF 1',8.5,True)
+label(W-122,47,'K-01  /  1 OF 2',8.5,True)
+p.showPage()
+
+# Local schematic: distinguish the moving material, rotating rotor and translating lid.
+# Positions and colors are explanatory; no contact or debris dynamics are calculated.
+from reportlab.pdfbase.pdfmetrics import stringWidth
+
+p.bookmarkPage('sample-handling')
+p.addOutlineEntry('K-02: Scrape, fill, brush and seal','sample-handling',0)
+rect(0,H-101,W,101,navy)
+label(31,H-29,'FREYA  /  PROBE ENGINEERING  /  MOTION DETAIL  K-02',10.8,True,'#9de3e0')
+label(31,H-62,'Scrape, fill, brush and seal',30,True,'#ffffff')
+label(31,H-83,'14-vial carousel  •  Sequence and relative motion  •  Local views, not to scale',11.5,False,'#c3dbe3')
+label(W-212,H-30,'DECEMBER 12 BASELINE',10.5,True,'#ffffff')
+label(W-212,H-49,'CONCEPT  /  NOT FOR FABRICATION',9.2,True,'#c3dbe3')
+
+def lines(x,y,text,w,size=10,color=grey,line_height=14):
+    row=''
+    for word in text.split():
+        candidate=(row+' '+word).strip()
+        if row and stringWidth(candidate,'Helvetica',size)>w:
+            label(x,y,row,size,c=color)
+            row=word; y-=line_height
+        else:
+            row=candidate
+    if row: label(x,y,row,size,c=color)
+
+xL=31; xR=604; yu=419; yd=94; pw=554; ph=307
+for x,y in [(xL,yu),(xR,yu),(xL,yd),(xR,yd)]:
+    rect(x,y,pw,ph,'#ffffff',linec,10)
+
+def tile(x,y,n,name,subtitle,caption):
+    strap(x+16,y+279,n,name,subtitle)
+    ln(x+16,y+58,x+pw-17,y+58,linec,.6)
+    lines(x+17,y+42,caption,pw-32)
+
+def particle(cx,cy,s=2.6):
+    circ(cx,cy,s,orange)
+
+def vial(x,y,w=66,h=94,active=False,material=False):
+    rect(x,y,w,h,amber if active else pale,orange if active else linec,3)
+    rect(x+5,y+6,w-10,h-6,'#ffffff')
+    if material:
+        poly([(x+5,y+6),(x+w-5,y+6),(x+w-5,y+28),(x+w*.54,y+21),(x+5,y+26)],'#f3cf9d')
+        for i in range(8):
+            particle(x+9+(i*17)%(w-17),y+11+(i*5)%12,1.8)
+    ln(x-2,y+h,x+w+2,y+h,orange if active else muted,1.2)
+    rect(x+w*.32,y-6,w*.36,5,teal,None,1)
+
+def tag(x,y,s,c=teal):
+    label(x,y,s,9.6,True,c)
+
+# A: only auger and grains move; chute and sleeve are stationary.
+tile(xL,yu,'A','Scrape at the fixed outlet','Section through the auger centerline and fill station.',
+     'The rotating auger raises dry regolith. The fixed scraper strips it off, then the chute directs it into the one open vial parked beneath the outlet.')
+x=xL;y=yu
+rect(x+70,y+97,56,107,pale,linec,3)
+rect(x+84,y+101,28,102,'#ffffff')
+ln(x+98,y+97,x+98,y+215,teal,3)
+for k in range(6):
+    ln(x+86,y+107+k*15,x+110,y+116+k*15,teal,1.6)
+arc_arrow(x+98,y+210,20,20,275)
+arrow(x+57,y+114,x+57,y+188,orange)
+tag(x+19,y+235,'AUGER TURNS')
+poly([(x+111,y+193),(x+190,y+186),(x+215,y+162),(x+207,y+155),(x+186,y+176),(x+105,y+181)],'#b8733b')
+for a,b in [(111,189),(130,190),(151,187),(171,184),(192,175),(204,163),(212,146)]:particle(x+a,y+b)
+arrow(x+123,y+202,x+210,y+170,orange,1.3)
+vial(x+194,y+77,59,62,True,True)
+tag(x+270,y+198,'FIXED SCRAPER + CHUTE',orange)
+ln(x+264,y+195,x+186,y+182,muted,.8)
+tag(x+270,y+129,'OPEN VIAL AT THE FILL STATION')
+tag(x+270,y+110,'ROTOR PARKED')
+ln(x+263,y+124,x+253,y+124,muted,.8)
+
+# B: size-control flow stops before carousel advances, neighboring vials remain undosed.
+tile(xR,yu,'B','Fill and check mass','Section through one sample vial and its neighbors.',
+     'Dose only the selected sample vial. Use its bottom piezo for a resonance mass check. Stop at the calibrated cutoff, then index one station; the two no-Mars-regolith controls bypass dosing.')
+x=xR;y=yu
+for i in range(3):
+    vial(x+32+i*84,y+99,65,87,i==1,i==1)
+rect(x+110,y+217,78,6,orange,None,2)
+arrow(x+148,y+213,x+148,y+190,orange,2)
+for a,b in [(139,208),(145,198),(154,204),(153,190)]:
+    particle(x+a,y+b,1.9)
+tag(x+279,y+209,'DRY REGOLITH TO ONE VIAL',orange)
+tag(x+279,y+178,'ADJACENT VIALS NOT DOSED')
+tag(x+279,y+130,'BOTTOM PIEZO WEIGHS THIS DOSE')
+ln(x+271,y+126,x+154,y+95,muted,.9)
+tag(x+279,y+93,'CUTOFF BEFORE INDEX')
+
+# C: plan at the rims. The brush is fixed at the SCAD offset, not a moving actuator.
+tile(xL,yd,'C','Brush the sealing rims','Plan view: lid stays raised during cleaning.',
+     'After filling, rotate the carousel so all 14 rims pass under the fixed brush. The moving rim sweeps the bristles; the brush support and scraper stay fixed.')
+x=xL;y=yd
+px=x+137;py=y+156;ir=34;orr=75
+for i in range(count):
+    aa=i*step
+    seq=[aa-step/2+1.15+j*(step-2.3)/7 for j in range(8)]
+    pts=[(px+orr*cos(radians(u)),py+orr*sin(radians(u))) for u in seq]
+    pts += [(px+ir*cos(radians(u)),py+ir*sin(radians(u))) for u in seq[::-1]]
+    poly(pts,'#f3cf9d' if i==count-2 else '#d9e7eb','#ffffff')
+circ(px,py,24,linec);center(px,py-3,'FIXED',7.3,True)
+rect(px+72,py-4,17,8,orange,None,2)
+br=-2*step; bx=px+63*cos(radians(br));by=py+63*sin(radians(br))
+p.saveState();p.translate(bx,by);p.rotate(br)
+rect(-9,-7,19,13,green,None,2)
+for j in range(6):ln(-7+j*2.5,-6,-8+j*2.5,3,'#ffffff',.85)
+p.restoreState()
+arc_arrow(px,py,88,72,135)
+tag(x+270,y+205,'ROTOR MOTION (DIRECTION SCHEMATIC)')
+tag(x+270,y+160,'FIXED SCRAPER',orange)
+ln(x+264,y+157,px+89,py,muted,.85)
+tag(x+270,y+104,'FIXED BRUSH AT RIM')
+ln(x+264,y+101,bx+6,by-3,muted,.85)
+
+# D: a guided linear closure; dashed outline records the open position.
+tile(xR,yd,'D','Lower and seal','Section through two independent lid pods.',
+     'Once brushing is complete, park the rotor. Lower the common guided lid so each pod seats on its own clean rim. Seal before releasing medium or sonic mixing.')
+x=xR;y=yd
+for i in range(2):
+    vial(x+55+i*98,y+80,66,82,i==0,i==0)
+rect(x+41,y+175,184,7,green,None,2)
+for i in range(2):
+    xx=x+55+i*98
+    rect(xx+4,y+162,58,13,'#7ea49e',green,2)
+    rect(xx+11,y+161,44,4,ink,None,1)
+    rect(xx+21,y+182,24,9,teal,None,2)
+ln(x+38,y+220,x+226,y+220,muted,1.2,(3,3))
+for xx in (x+47,x+221):ln(xx,y+211,xx,y+244,muted,.95)
+arrow(x+239,y+220,x+239,y+180)
+tag(x+273,y+224,'RAISED POSITION (DASHED)')
+tag(x+273,y+192,'GUIDED LID MOVES DOWN')
+tag(x+273,y+164,'MEMS ON EACH LID POD')
+ln(x+266,y+166,x+185,y+185,muted,.75)
+tag(x+273,y+135,'INDIVIDUAL SEAL AT EACH RIM')
+ln(x+265,y+138,x+190,y+161,muted,.75)
+tag(x+273,y+101,'ROTOR PARKED')
+
+ln(31,70,W-31,70,linec,.65)
+label(31,54,'ARROWS SHOW COMMANDED MOTION OR MATERIAL FLOW; CONTACT, SEAL COMPRESSION AND REGOLITH TRANSFER REMAIN UNVERIFIED.',9,True)
+label(31,37,'Source A/B probe.scad SHA-256: '+sha256(source).hexdigest(),8.3,False,grey)
+label(W-122,47,'K-02  /  2 OF 2',8.5,True)
 p.showPage();p.save()
-subprocess.run(['pdftoppm','-f','1','-l','1','-singlefile','-r','105','-png',str(pdf),str(pdf.with_suffix(''))],check=True)
+for page, filename in [(1,pdf.with_suffix('')),(2,output/'probe-handling-motions')]:
+    subprocess.run(['pdftoppm','-f',str(page),'-l',str(page),'-singlefile','-r','105','-png',str(pdf),str(filename)],check=True)

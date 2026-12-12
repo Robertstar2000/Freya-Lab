@@ -32,9 +32,13 @@ test('component drawing schedule ships with the exact shared probe source and al
 });
 test('motion sheet and its visible Lab entry are present',()=>{
  assert.equal(pdf('probe-kinematics.pdf'),'%PDF');
+ const motion=readFileSync(new URL('probe-kinematics.pdf',dir)).toString('latin1');
+ assert.equal((motion.match(/\/Type \/Page\b/g)??[]).length,2);
+ assert.equal(readFileSync(new URL('probe-handling-motions.png',dir)).subarray(1,4).toString(),'PNG');
  assert.equal(readFileSync(new URL('probe-kinematics.png',dir)).subarray(1,4).toString(),'PNG');
  const ui=readFileSync(new URL('../src/components/ProbeDrawingLibrary.tsx',import.meta.url),'utf8');
  assert.match(ui,/40 mm descent/);
  assert.match(ui,/probe-kinematics\.pdf/);
+ assert.match(ui,/probe-kinematics\.pdf#page=2/);
  assert.match(ui,/Filter by component/);
 });
