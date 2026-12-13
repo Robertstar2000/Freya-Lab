@@ -80,3 +80,24 @@ test('carousel only advances clockwise and aligns empty slot at common closure',
  }
  assert.equal(describeGroundScience(.18).carouselRotationDeg,19);
 });
+
+test('the displayed auger advances down while the sign of the grain path is upward', async ()=>{
+ const {augerCutawayMotion}=await import('../src/physics/groundSciencePlayback');
+ assert.equal(augerCutawayMotion(0).depthMm,0);
+ assert.equal(augerCutawayMotion(.72).depthMm,40);
+ assert.equal(augerCutawayMotion(1).depthMm,40);
+ for(let i=1;i<=100;i++){
+  const before=augerCutawayMotion((i-1)/100),after=augerCutawayMotion(i/100);
+  assert.ok(after.depthMm>=before.depthMm&&after.grainTravel>=before.grainTravel);
+ }
+});
+
+test('dissolves are deterministic and do not change the assay cue or clock', async ()=>{
+ const {groundScienceDissolve}=await import('../src/physics/groundSciencePlayback');
+ const edge=FILL_START, atEdge=groundScienceDissolve(edge)!;
+ assert.equal(atEdge.outgoing,1);
+ assert.equal(describeGroundScience(atEdge.previous).cue,'auger');
+ assert.equal(describeGroundScience(edge).cue,'fill');
+ assert.ok(Math.abs(groundScienceDissolve(edge+.0025)!.outgoing-.5)<1e-7);
+ assert.equal(groundScienceDissolve(edge+.006),null);
+});

@@ -2,7 +2,7 @@ import { receivesMarsRegolith, SOL_HOURS, VIALS, VIAL_STEP_DEG, DOSE_UPSTREAM_DE
 
 export const GROUND_SCIENCE_CUES = {
   lift: ['Lift top & unseal', 'Raise the common top to open the independently sealed sterile vials.'],
-  auger: ['Raise regolith', 'The rotating auger carries regolith to the scraper inside a fixed, load-bearing sleeve.'],
+  auger: ['Lower the auger and lift regolith', 'The rotating auger advances up to 40 mm below the nose. Its flights lift grains toward the fixed scraper; the surrounding sleeve stays still.'],
   fill: ['Vibrate the scraper during dosing', 'A small eccentric-weight motor pulses under the fixed scraper while one open vial is parked. The two no-Mars-regolith controls bypass dosing.'],
   settle: ['Stop motor and settle', 'Switch off the scraper vibrator and hold the rotor still. Wait for vibration to settle before using the bottom piezo.'],
   weigh: ['Weigh by resonance', 'Read the bottom piezo against the dry tare. Stop dosing at the calibrated mass limit; preserve headspace.'],
@@ -86,4 +86,37 @@ export function groundScienceCaption({cue,vial}: ReturnType<typeof describeGroun
     if (cue==='weigh') return ['Check the control tare', 'Read the bottom piezo against the precharged or blank reference before advancing. No Mars regolith is added.'];
   }
   return GROUND_SCIENCE_CUES[cue];
+}
+
+/** Presentation kinematics only: the rotating auger translates down, not the probe sleeve. */
+export function augerCutawayMotion(motion:number, strokeMm=40) {
+  const u=clamp(motion);
+  const feed=clamp(u/.72);
+  const travel=feed*feed*(3-2*feed);
+  return {depthMm:strokeMm*travel, depthFraction:travel,
+    visibleTurn:(u*4.5)%1, grainTravel:clamp((u-.10)/.88)};
+}
+
+const vialPass=(FILL_END-FILL_START)/VIALS.length;
+const stageDissolves:Array<{at:number;length:number}>=[
+  {at:.09,length:.012},{at:FILL_START,length:.005},{at:FILL_END,length:.012},
+  {at:.60,length:.012},{at:MEDIUM_START,length:.010},{at:MONITOR_START,length:.010}
+];
+VIALS.forEach((_,i)=>{
+  const start=FILL_START+i*vialPass, sample=receivesMarsRegolith(i);
+  if(i>0) stageDissolves.push({at:start,length:vialPass*.13});
+  stageDissolves.push({at:start+vialPass*(sample ? .70 : .58),length:vialPass*.08});
+  if(i+1<VIALS.length) stageDissolves.push({at:start+vialPass*.86,length:vialPass*.06});
+});
+for(const [a,b] of DEMO_RELAY_WINDOWS) for(const u of [a,b])
+  stageDissolves.push({at:MONITOR_START+(1-MONITOR_START)*u,length:.005});
+stageDissolves.sort((a,b)=>b.at-a.at);
+export function groundScienceDissolve(progress:number) {
+  for(const {at,length} of stageDissolves) {
+    if(progress>=at&&progress<at+length){
+      const u=(progress-at)/length;
+      return {previous:at-1e-6,outgoing:1-u*u*(3-2*u)};
+    }
+  }
+  return null;
 }

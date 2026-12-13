@@ -56,10 +56,10 @@ export function initialMissionProgress(query: string) {
   return 0.02;
 }
 
-export const PROBE_ANIMATION_SPEEDS = [20, 50, 100] as const;
+export const PROBE_ANIMATION_SPEEDS = [5, 20, 50, 100] as const;
 export type ProbeAnimationSpeed = typeof PROBE_ANIMATION_SPEEDS[number];
 export function parseProbeAnimationSpeed(value: string | null): ProbeAnimationSpeed {
-  return PROBE_ANIMATION_SPEEDS.find(pct => String(pct) === value) ?? 50;
+  return PROBE_ANIMATION_SPEEDS.find(pct => String(pct) === value) ?? 5;
 }
 export function probeAnimationDurationMs(speedPct: ProbeAnimationSpeed) {
   return SCIENCE_CHAPTER_BASE_SECONDS * 100000 / speedPct;

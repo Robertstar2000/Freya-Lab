@@ -3,8 +3,8 @@ import { advanceInteractivePrep, createInteractivePrep, DEMO_PRESSURE_HOURS, des
 import React,{useEffect,useRef,useState} from 'react';
 import {VIALS,VIAL_COUNT,VIAL_STEP_DEG,VIAL_WORKING_CC,VIAL_WALL_GAP_MM,TARGET_HEADSPACE_CC,receivesMarsRegolith,pressurePa,illustrativeRates,illustrativeResonance} from '../physics/masterPressureAssay';
 import {describeGroundScience,groundScienceCaption,GROUND_SCIENCE_CUES,GROUND_SCIENCE_JUMPS} from '../physics/groundSciencePlayback';
-import {preloadProbeCutaways, probeCutawayUrl, selectProbeCutaway} from '../utils/probeCutawayAssets';
-import {drawGroundScienceScene} from '../utils/groundScienceScene';
+import {preloadProbeCutaways, probeCutawayStillUrl} from '../utils/probeCutawayAssets';
+import {drawGroundScienceScene, overlayProbeFrame} from '../utils/groundScienceScene';
 import {drawStandaloneProbeImpact} from '../utils/probePenetrationScene';
 import {STANDALONE_IMPACT_END,standaloneImpactFrame,standaloneAssayProgress,standaloneAssayJump} from '../physics/probeImpactPlayback';
 import {useFreya} from '../context/FreyaContext';
@@ -53,20 +53,26 @@ export function MasterProbeAnimation(){
      if(showingImpact){
        const impact=standaloneImpactFrame(progress,impactDepthMm);
        drawStandaloneProbeImpact(context,state.scad,impact.depthMm,impactDepthMm,impact.settled);
-     }else drawGroundScienceScene(context,assayProgress,1);
+     }else {
+       drawGroundScienceScene(context,assayProgress,1);
+       // Dissolve from the final seated impact frame without retiming the assay.
+       const u=Math.min(1,assayProgress/.018);
+       if(u<1)overlayProbeFrame(context,1-u*u*(3-2*u),out=>
+          drawStandaloneProbeImpact(out,state.scad,impactDepthMm,impactDepthMm,true));
+     }
    }
  },[progress,showingImpact,assayProgress,impactDepthMm,state.scad,cutawaysReady]);
  return <div className="space-y-4">
   <header className={panel}><div className="text-xs font-bold text-sky-700">PENETRATION & GROUND OPERATIONS · {VIAL_COUNT}-VIAL BASELINE</div>
    <h2 className="text-2xl font-bold">FREYA probe operations animation</h2>
-   <p>See the probe enter the regolith, then follow CAD-rendered cutaways of its lid, 45° chute, wiper and vial sensors. The live carousel map tracks which vial is at the fixed scraper.</p>
+   <p>See the probe enter the regolith, then watch the auger descend and lift grains to the 45° vibrating feed chute. The live carousel map tracks which vial is at the fixed scraper.</p>
   </header>
   <div className="overflow-hidden rounded-xl bg-slate-950"><canvas className="block h-auto w-full aspect-[960/520]" ref={canvasRef} width={1920} height={1040}
       role="img" aria-label={`Probe operations: ${title}`} /></div>
   <section className={panel} aria-label="Probe animation controls">
    <div className="mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
     <p className="text-sm"><strong>{title}:</strong> {detail}</p>
-    <a className="text-sm font-medium text-sky-800 underline" href={probeCutawayUrl(selectProbeCutaway(chapter,assayFrame.motion))}
+    <a className="text-sm font-medium text-sky-800 underline" href={probeCutawayStillUrl(chapter,assayFrame.motion)}
       target="_blank" rel="noreferrer">Open cutaway full size</a>
    </div>
    <div className="flex flex-wrap items-center gap-2">
@@ -152,7 +158,7 @@ export function MasterPressureSimulation(){
     <div className="text-slate-700">{slider('Requested demo sample mass',sampleMass,0,500,25,v=>{setSampleMass(v);resetSequence()},'mg')}{slider('Demo mass cutoff',cutoff,25,500,25,v=>{setCutoff(v);resetSequence()},'mg')}{slider('Assumed resonance sensitivity',massSensitivity,.01,.5,.01,v=>{setMassSensitivity(v);resetSequence()},'Hz/mg')}{slider('Frequency uncertainty',frequencyNoise,.05,2,.05,setFrequencyNoise,'Hz')}<p className="text-xs">The illustrative cutoff stops dosing; it does not validate headspace or replace a measured vial tare and a flight calibration. Sample mass does not tune the independent gas-production scenario.</p></div>
    </div>
    <figure className="mx-auto mt-4 max-w-3xl">
-    <img className="w-full rounded-lg bg-slate-950" width="1104" height="718" src={probeCutawayUrl(selectProbeCutaway(prep.stage))}
+    <img className="w-full rounded-lg bg-slate-950" width="1104" height="718" src={probeCutawayStillUrl(prep.stage)}
       alt={`CAD cutaway for ${stageTitle.toLowerCase()}`} />
     <figcaption className="mt-1 text-center text-xs text-slate-600">Current probe geometry; materials and operating effects are illustrative.</figcaption>
    </figure>

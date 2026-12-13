@@ -10,6 +10,7 @@ test('animation, manual sample preparation and MP4 use shared cutaway cues',()=>
  assert.equal(selectProbeCutaway('lift',1),'lid-4');
  assert.equal(selectProbeCutaway('close',1),'lid-0');
  assert.equal(selectProbeCutaway('seal'),'lid-0');
+ assert.equal(selectProbeCutaway('auger'),'auger-section');
  assert.equal(selectProbeCutaway('fill'),'feed');
  assert.equal(selectProbeCutaway('brush'),'park');
  assert.equal(selectProbeCutaway('weigh'),'piezo');
@@ -24,7 +25,7 @@ test('published renders match the current A/B OpenSCAD source and all camera lan
   const s=readFileSync('public/assets/current-cad/'+cfg+'/probe.scad');
   assert.equal(scadSha256,createHash('sha256').update(s).digest('hex'));
  }
- for(const key of PROBE_CUTAWAY_KEYS){
+ for(const key of [...PROBE_CUTAWAY_KEYS,'auger-preview']){
    const webp=readFileSync(asset+key+'.webp');
    assert.equal(webp.subarray(8,12).toString(),'WEBP');
    assert.ok(Object.keys(frames[key]).length>=2);

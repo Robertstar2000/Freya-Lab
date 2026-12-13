@@ -3,6 +3,7 @@
 
 Run with Python 3, OpenSCAD, Blender 4 and ImageMagick. Material appearance and
 lighting are illustrative. Motion/measurements are drawn by the playback engine.
+Run build-probe-auger-cutaway.py afterward to complete the scene manifest.
 """
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256

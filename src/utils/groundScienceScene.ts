@@ -1,10 +1,27 @@
-import { DEMO_RELAY_WINDOWS, describeGroundScience, groundScienceCaption } from '../physics/groundSciencePlayback';
+import { DEMO_RELAY_WINDOWS, describeGroundScience, groundScienceCaption, augerCutawayMotion, groundScienceDissolve } from '../physics/groundSciencePlayback';
 import { VIALS, VIAL_COUNT, CAROUSEL_SLOT_COUNT, WIPER_TRAIL_DEG, VIAL_STEP_DEG, VIAL_WORKING_CC, VIAL_WALL_GAP_MM, receivesMarsRegolith } from '../physics/masterPressureAssay';
-import {getProbeCutaway, selectProbeCutaway} from './probeCutawayAssets';
+import {AUGER_CUTAWAY_FRAMES, getProbeCutaway, selectProbeCutaway} from './probeCutawayAssets';
 import { MASTER_PROBE } from '../physics/masterProbeGeometry';
 
-/** Share CAD-rendered cutaways and data overlays between live playback and MP4 export. */
-export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: number, probeId: number) {
+// Prior frames are composited as a single opaque raster, so captions and dust
+// particles do not individually bleed through each other. Export uses the same path.
+let outgoingCanvas:HTMLCanvasElement|undefined;
+export function overlayProbeFrame(ctx:CanvasRenderingContext2D, alpha:number,
+    draw:(offscreen:CanvasRenderingContext2D)=>void) {
+  if(alpha<=0||typeof document==='undefined')return;
+  const frame=outgoingCanvas??=document.createElement('canvas');
+  if(frame.width!==960||frame.height!==520){frame.width=960;frame.height=520;}
+  const c=frame.getContext('2d');if(!c)return;
+  c.clearRect(0,0,960,520);draw(c);
+  ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(frame,0,0);ctx.restore();
+}
+/** Share CAD-rendered animation and deterministic dissolves between live playback and MP4. */
+export function drawGroundScienceScene(ctx:CanvasRenderingContext2D,progress:number,probeId:number){
+  paintScienceFrame(ctx,progress,probeId);
+  const blend=groundScienceDissolve(progress);
+  if(blend)overlayProbeFrame(ctx,blend.outgoing,off=>paintScienceFrame(off,blend.previous,probeId));
+}
+function paintScienceFrame(ctx: CanvasRenderingContext2D, progress: number, probeId: number) {
   const f=describeGroundScience(progress), {cue,motion,vial,monitor}=f;
   const [title,desc]=groundScienceCaption(f);
   const ink='#ebf7ff', muted='#a0bbcf', teal='#65e8d4', gold='#f5b769', lineColor='#294760';
@@ -25,6 +42,7 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
     line([[x,y],[a,b]],c,2.3);const t=Math.atan2(b-y,a-x);
     line([[a-12*Math.cos(t-.52),b-12*Math.sin(t-.52)],[a,b],[a-12*Math.cos(t+.52),b-12*Math.sin(t+.52)]],c,2.3);
   };
+  const clampUnit=(t:number)=>Math.max(0,Math.min(1,t));
   const wrap=(s:string,x:number,y:number,max:number)=>{
     let str='';ctx.font='500 15px system-ui,sans-serif';
     for(const word of s.split(' ')){const next=str?str+' '+word:word;if(ctx.measureText(next).width>max&&str){text(str,x,y,15,muted);y+=22;str=word;}else str=next;}
@@ -44,13 +62,27 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
       const ax=31,ay=99,aw=550,ah=357;
       ctx.save();ctx.beginPath();ctx.roundRect(ax,ay,aw,ah,11);ctx.clip();
       ctx.drawImage(render.image,ax,ay,aw,ah);
+      let anchors=render.points;
+      // Interpolate adjacent lid plates, retaining the measured 12 mm stroke.
+      if(cue==='lift'||cue==='close'){
+        const step=(cue==='lift'?motion:1-motion)*4, lo=Math.floor(step), hi=Math.ceil(step);
+        const plate0=getProbeCutaway(`lid-${lo}`),plate1=getProbeCutaway(`lid-${hi}`);
+        if(plate0&&plate1&&lo!==hi){
+          ctx.drawImage(plate0.image,ax,ay,aw,ah);ctx.globalAlpha=step-lo;
+          ctx.drawImage(plate1.image,ax,ay,aw,ah);ctx.globalAlpha=1;
+          anchors=Object.fromEntries(Object.entries(plate0.points).map(([name,[x,y]])=>{
+            const [x1,y1]=plate1.points[name]??[x,y];
+            return [name,[x+(x1-x)*(step-lo),y+(y1-y)*(step-lo)] as const];
+          }));
+        }
+      }
       const dim=ctx.createLinearGradient(0,ay,0,ay+ah);
       dim.addColorStop(0,'rgba(6,18,28,.69)');dim.addColorStop(.25,'rgba(6,18,28,0)');
       dim.addColorStop(.76,'rgba(6,18,28,0)');dim.addColorStop(1,'rgba(6,18,28,.91)');
       ctx.fillStyle=dim;ctx.fillRect(ax,ay,aw,ah);
-      const point=(key:string)=>{const [x,y]=render.points[key]??[.5,.5];return [ax+aw*x,ay+ah*y] as const};
+      const point=(key:string)=>{const [x,y]=anchors[key]??[.5,.5];return [ax+aw*x,ay+ah*y] as const};
       const mark=(key:string,name:string,lx:number,ly:number,c=teal)=>{
-        if(!render.points[key])return;
+        if(!anchors[key])return;
         const [x,y]=point(key);
         line([[x,y],[lx-9,ly-5]],c,1.1);ellipse(x,y,3,3,c);
         ctx.font='700 12px system-ui,sans-serif';
@@ -58,7 +90,7 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
         text(name,lx,ly,12,ink,true);
       };
       const filmTitle:Record<string,string>={
-        lift:'COMMON LID  /  12 MM LIFT',auger:'CENTER AUGER  /  FIXED REMOVAL CHUTE',
+        lift:'COMMON LID  /  12 MM LIFT',auger:'AUGER DESCENT  /  REGOLITH RISE',
         fill:'ACTIVE DOSE STATION  /  45° FEED',settle:'FIXED CHUTE  /  MOTOR OFF',
         weigh:'BOTTOM PIEZO  /  RESONANCE',index:'CAROUSEL  /  CLOCKWISE INDEX',
         brush:'EMPTY HOME BAY  /  FIXED RIM WIPER',close:'COMMON LID  /  CLOSE TO SEAL',
@@ -66,19 +98,62 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
       };
       text(filmTitle[cue]??'PROBE CUTAWAY',49,125,14,ink,true);
       text('CAD GEOMETRY  ·  ILLUSTRATIVE FINISH AND MOTION',48,438,11,'#cfe2ef',true);
-      if(cutKey==='feed'){
-        if(cue==='auger')mark('inlet','AUGER OUTLET',64,196);
-        else mark('outlet','45° DOWN TO VIAL',390,253,gold);
-        const [ix,iy]=point('inlet'),[ox,oy]=point('outlet'),[dx,dy]=point('drop');
-        if(cue==='fill'&&f.scraperVibrating&&render.points.inlet){
-          for(let j=0;j<10;j++){
-            const p=(motion*2+j*.1)%1, u=Math.min(1,p/.74), v=Math.max(0,(p-.74)/.26);
-            ellipse(v>0?ox+(dx-ox)*v:ix+(ox-ix)*u, (v>0?oy+(dy-oy)*v:iy+(oy-iy)*u)-3,2,2,gold);
+      if(cutKey==='auger-section'){
+        const t=augerCutawayMotion(motion,40), [cx,tip0]=point('nose'), [,tipMax]=point('maxTip'),
+          [ox,oy]=point('augerOutlet'), [lx,ly]=point('augerLow');
+        const tip=tip0+(tipMax-tip0)*t.depthFraction;
+        const rotation=t.visibleTurn*4, snap=Math.floor(rotation);
+        const layer=getProbeCutaway(AUGER_CUTAWAY_FRAMES[snap%4]);
+        const next=getProbeCutaway(AUGER_CUTAWAY_FRAMES[(snap+1)%4]);
+        // The front-facing portion of the fixed structure is cut away. Only the
+        // shaft rotates; its lower end emerges progressively, up to 40 mm.
+        const soil=ctx.createLinearGradient(0,tip0+1,0,ay+ah);
+        soil.addColorStop(0,'#9b573a74');soil.addColorStop(1,'#482d2980');
+        ctx.fillStyle=soil;ctx.fillRect(ax,tip0+1,aw,Math.max(0,ay+ah-tip0-1));
+        line([[ax+15,tip0+1],[ax+aw-15,tip0+1]],'#d39b76a8',1);
+        if(layer&&render.points.nose){
+          ctx.save();ctx.beginPath();ctx.rect(ax,ay,aw,Math.max(0,tip-ay));ctx.clip();
+          ctx.drawImage(layer.image,ax,ay,aw,ah);
+          if(next){ctx.globalAlpha=rotation-snap;ctx.drawImage(next.image,ax,ay,aw,ah);}
+          ctx.restore();
+          line([[cx-4,tip],[cx+4,tip]],'#eecea3',1.4);
+          arrow(cx-28,tip0-8,cx-28,tip+3,gold);
+          arrow(lx+25,ly,ox+25,oy,teal);
+          for(let j=0;j<23;j++){
+            const u=t.grainTravel*1.55-j*.037;
+            if(u<0||u>1)continue;
+            const px=ox+Math.sin(u*62+j*.6)*(4+j%3),py=tip+(oy-tip)*u;
+            ellipse(px,py,1.15+(j%3)*.38,1.15+(j%3)*.38,j%3===0?'#eeb578':'#c27c49');
           }
         }
-        if(cue==='auger'&&render.points.augerLow){
-          const [x,y]=point('augerLow');
-          for(let j=0;j<9;j++){const u=(motion+j/9)%1;ellipse(x+(ix-x)*u+Math.sin(u*25)*2,y+(iy-y)*u,2,2,gold);}
+        text(`↓ ${Math.round(t.depthMm)} / 40 mm AUGER FEED`,49,169,15,gold,true);
+        text('↑ REGOLITH ON THE FLIGHTS',350,198,12,teal,true);
+        text('TRAVEL AND GRAIN PATH ILLUSTRATED',49,406,10,'#d2e6ef',true);
+        mark('augerOutlet','FIXED SCRAPER ABOVE',386,166);
+      } else if(cutKey==='feed'){
+        mark('outlet','45° DOWN TO VIAL',390,253,gold);
+        const [ix,iy]=point('inlet'),[ox,oy]=point('outlet'),[dx,dy]=point('drop'),[ux,uy]=point('augerLow');
+        if(cue==='fill'&&f.scraperVibrating&&render.points.inlet){
+          mark('motor','VIBRATOR ON',65,192);
+          for(let j=0;j<30;j++){
+            // First grains rise on the flight, then shed at the fixed lip, rattle
+            // down the chute, and finally drop into the single parked vial.
+            const q=(motion*2+j*.061)%1;
+            const lift=clampUnit(q/.31), slide=clampUnit((q-.31)/.51), fall=clampUnit((q-.82)/.18);
+            const h=(j%4)*.48 + .42;
+            const x=q<.31 ? ux+(ix-ux)*lift+Math.sin(lift*15+j)*3
+                          : q<.82 ? ix+(ox-ix)*slide : ox+(dx-ox)*fall;
+            const y=q<.31 ? uy+(iy-uy)*lift
+                          : q<.82 ? iy+(oy-iy)*slide-3 : oy+(dy-oy)*fall-2;
+            const jitter=q>.31&&q<.82?Math.sin(motion*125+j*3)*(1.6+j%3):0;
+            ellipse(x+(j%5-2)*.82,y+jitter,h,h,j%4===0?'#f2c47d':'#c78950');
+          }
+          if(render.points.motor){
+            const [mx,my]=point('motor'),u=(motion*12)%1;
+            ctx.globalAlpha=.58-u*.40;
+            ellipse(mx,my,8+9*u,3+5*u,'rgba(0,0,0,0)',teal);
+            ctx.globalAlpha=1;
+          }
         }
       } else if(cutKey==='park'){
         mark(cue==='brush'?'wiper':'home',cue==='brush'?'TRAILING WIPER':'FIXED PARKING AZIMUTH',404,299);
@@ -119,7 +194,8 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
     ellipse(303,422,24,10,'#675b54','#9a7a60');
     box(276,233,54,143,'#21394b','#698c9f',3);
     line([[279,237],[279,373]],'#839fac',2);line([[327,237],[327,373]],'#839fac',2);
-    line([[303,419],[303,206]],'#a9c2d1',4);
+    const fallbackStroke=cue==='auger'?augerCutawayMotion(motion).depthMm:0;
+    line([[303,419+.60*fallbackStroke],[303,206]],'#a9c2d1',4);
     for(let i=0;i<14;i++){const y=218+i*13;line([[293,y],[312,y+6]],'#7896a9',1.4);}
     const stageVial=vial??0;
     for(const [j,x] of [233,333].entries()){
@@ -154,6 +230,8 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
     }
     if(cue==='auger'){
       arrow(281,393,281,221,gold);
+      arrow(327,397,327,417+.36*fallbackStroke,teal);
+      text(`AUGER DOWN ${Math.round(fallbackStroke)} / 40 mm`,418,399,11,teal,true);
       for(let n=0;n<15;n++){const y=223+((1-motion)*213+n*23)%180;ellipse(303+Math.sin(n*3+motion*11)*9,y,2.6,2.6,gold);}
       text('CENTERLINE AUGER',45,336,14,gold,true);line([[184,332],[268,332]],gold,1.2);
       text('FIXED LOAD SLEEVE',45,362,12,muted,true);line([[177,358],[275,358]],muted,1.1);
