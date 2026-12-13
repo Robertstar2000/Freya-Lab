@@ -1,6 +1,7 @@
 import React, {useEffect,useState} from 'react';
 import { Box, Download, FileCode2, FileText, Images } from 'lucide-react';
 import {useFreya} from '../context/FreyaContext';
+import {drawingUrl} from '../utils/drawingLinks';
 
 interface CadRecord {
  id:string;title:string;source:string;sourceSha256:string;
@@ -38,7 +39,7 @@ export function ScadGeometrySection(){
  const entries=manifest?.configurations[config]??[];
  const item=entries.find(x=>x.id===active)??entries[0];
  const prefix=base+config+'/';
- const link=(kind:'source'|'drawing'|'mesh'|'vector',name:string,label:string)=><a key={kind} className={style} href={prefix+name} download aria-label={`Download ${item.title}: ${label}`}>{extIcon(kind)}{label}</a>;
+ const link=(kind:'source'|'drawing'|'mesh'|'vector',name:string,label:string)=><a key={kind} className={style} href={kind==='drawing'||kind==='vector'?drawingUrl(prefix+name):prefix+name} download={kind==='source'||kind==='mesh'?true:undefined} aria-label={`${kind==='drawing'||kind==='vector'?'Open':'Download'} ${item.title}: ${label}`}>{extIcon(kind)}{label}</a>;
  return <section id="live-probe-drawings" className="space-y-4 scroll-mt-28 rounded-xl border border-slate-200 bg-white p-5">
   <header>
    <p className="text-xs font-bold tracking-wide text-sky-800">SOURCE-MATCHED CAD · CONFIG {config}</p>

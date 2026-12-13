@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>FREYA drawing viewer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eaf1f5;color:#10283b;font:16px system-ui,sans-serif}
+header{padding:.65rem clamp(.65rem,3vw,1.6rem);background:#10283b;color:#fff}h1{font-size:clamp(1.12rem,2.5vw,1.6rem);margin:.35rem 0 0}header a{color:#a2e7e3}
+main{max-width:1450px;margin:0 auto;padding:0 clamp(.45rem,2vw,1.3rem) 1rem}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.55rem 0}
+button,a.control,select{border:1px solid #849eae;border-radius:.3rem;background:#fff;color:#103b59;padding:.52rem .65rem;font:inherit;min-height:42px;text-decoration:none}
+button:not([disabled]),select{cursor:pointer}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #00818a;outline-offset:2px}
+[hidden]{display:none!important}
+.sheet{background:#fff;border:1px solid #aabfc9;border-radius:.35rem;overflow:auto;max-height:88vh;overscroll-behavior:contain}
+img{display:block;width:100%;height:auto;max-width:none;min-height:90px;object-fit:contain}
+.sheet.zoom img{width:180%;cursor:zoom-out}
+#pageStatus{font-size:.875rem;color:#345366;min-height:1.3rem}#error{background:#fff3d7;color:#522a00;padding:.7rem}
+small{display:block;color:#345366;margin-top:.75rem}
+</style>
+<script src="./drawing-viewer.js" defer></script>
+</head>
+<body>
+<header><a href="/?view=scad#cad-assemblies">← CAD and drawing library</a><h1 id="title">FREYA engineering drawing</h1></header>
+<main>
+<nav id="tools" aria-label="Drawing controls" hidden>
+<button id="prev" type="button">Previous</button>
+<label id="pick" for="page">Sheet <select id="page"></select></label>
+<button id="next" type="button">Next</button>
+<button id="zoom" type="button" aria-pressed="false">Zoom in</button>
+<a id="original" class="control" download>Download original</a>
+</nav>
+<p id="pageStatus" role="status">Loading drawing…</p>
+<div class="sheet" id="sheet" hidden><img id="drawing" alt=""></div>
+<p id="error" role="alert" hidden></p>
+<small>Concept drawing. Use the original file for printing, vector details, or full resolution.</small>
+</main>
+</body>
+</html>

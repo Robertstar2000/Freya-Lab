@@ -1,0 +1,1140 @@
+{
+  "A/carrier_release.pdf": {
+    "title": "FREYA A — Carrier and release detail / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/b4640ed7a743-01.webp"
+    ]
+  },
+  "A/carrier_release.png": {
+    "title": "Carrier release",
+    "kind": "image",
+    "pages": [
+      "A/carrier_release.png"
+    ]
+  },
+  "A/mortar_cutaway.pdf": {
+    "title": "FREYA A — Parachute mortar cutaway / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/f96b538efcd8-01.webp"
+    ]
+  },
+  "A/mortar_cutaway.png": {
+    "title": "Mortar cutaway",
+    "kind": "image",
+    "pages": [
+      "A/mortar_cutaway.png"
+    ]
+  },
+  "A/probe.pdf": {
+    "title": "FREYA A — 14-vial probe assembly cutaway / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/69ee6b2c343f-01.webp",
+      "viewer-previews/69ee6b2c343f-02.webp",
+      "viewer-previews/69ee6b2c343f-03.webp",
+      "viewer-previews/69ee6b2c343f-04.webp"
+    ]
+  },
+  "A/probe.png": {
+    "title": "Probe",
+    "kind": "image",
+    "pages": [
+      "A/probe.png"
+    ]
+  },
+  "A/probe_battery.pdf": {
+    "title": "FREYA A — Two-cell primary battery cassette / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/8a1bf13bc599-01.webp"
+    ]
+  },
+  "A/probe_battery.png": {
+    "title": "Probe battery",
+    "kind": "image",
+    "pages": [
+      "A/probe_battery.png"
+    ]
+  },
+  "A/probe_battery_cradle.pdf": {
+    "title": "FREYA A — Two-cell cassette cradle and mounting holes / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/45e9c39ea586-01.webp"
+    ]
+  },
+  "A/probe_battery_cradle.png": {
+    "title": "Probe battery cradle",
+    "kind": "image",
+    "pages": [
+      "A/probe_battery_cradle.png"
+    ]
+  },
+  "A/probe_mech.pdf": {
+    "title": "FREYA A — 14-vial probe internal mechanisms / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/896809a0f962-01.webp",
+      "viewer-previews/896809a0f962-02.webp",
+      "viewer-previews/896809a0f962-03.webp",
+      "viewer-previews/896809a0f962-04.webp"
+    ]
+  },
+  "A/probe_mech.png": {
+    "title": "Probe mech",
+    "kind": "image",
+    "pages": [
+      "A/probe_mech.png"
+    ]
+  },
+  "A/probe_plan.svg": {
+    "title": "Probe plan",
+    "kind": "vector",
+    "pages": [
+      "A/probe_plan.svg"
+    ]
+  },
+  "A/probe_power.pdf": {
+    "title": "FREYA A — Upper power bay and separate probe boards / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/c0375accabff-01.webp"
+    ]
+  },
+  "A/probe_power.png": {
+    "title": "Probe power",
+    "kind": "image",
+    "pages": [
+      "A/probe_power.png"
+    ]
+  },
+  "A/probe_shell_a.pdf": {
+    "title": "FREYA A — Clamshell half A with six integral ribs / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/dfe1112f683a-01.webp"
+    ]
+  },
+  "A/probe_shell_a.png": {
+    "title": "Probe shell a",
+    "kind": "image",
+    "pages": [
+      "A/probe_shell_a.png"
+    ]
+  },
+  "A/probe_shell_b.pdf": {
+    "title": "FREYA A — Clamshell half B with six integral ribs / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/16c4edc1e94b-01.webp"
+    ]
+  },
+  "A/probe_shell_b.png": {
+    "title": "Probe shell b",
+    "kind": "image",
+    "pages": [
+      "A/probe_shell_b.png"
+    ]
+  },
+  "A/probe_shoulder.pdf": {
+    "title": "FREYA A — Shoulder section, 12 integral ribs (inspection) / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/a09132d355cb-01.webp"
+    ]
+  },
+  "A/probe_shoulder.png": {
+    "title": "Probe shoulder",
+    "kind": "image",
+    "pages": [
+      "A/probe_shoulder.png"
+    ]
+  },
+  "A/reentry2d.svg": {
+    "title": "Reentry2d",
+    "kind": "vector",
+    "pages": [
+      "A/reentry2d.svg"
+    ]
+  },
+  "A/reentry_rcs.pdf": {
+    "title": "FREYA A — Reentry module ten-nozzle detail / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/8d2f37cd4bca-01.webp"
+    ]
+  },
+  "A/reentry_rcs.png": {
+    "title": "Reentry rcs",
+    "kind": "image",
+    "pages": [
+      "A/reentry_rcs.png"
+    ]
+  },
+  "B/carrier_release.pdf": {
+    "title": "FREYA B — Carrier and release detail / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/333074148dea-01.webp"
+    ]
+  },
+  "B/carrier_release.png": {
+    "title": "Carrier release",
+    "kind": "image",
+    "pages": [
+      "B/carrier_release.png"
+    ]
+  },
+  "B/mortar_cutaway.pdf": {
+    "title": "FREYA B — Parachute mortar cutaway / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/a16703f9591a-01.webp"
+    ]
+  },
+  "B/mortar_cutaway.png": {
+    "title": "Mortar cutaway",
+    "kind": "image",
+    "pages": [
+      "B/mortar_cutaway.png"
+    ]
+  },
+  "B/probe.pdf": {
+    "title": "FREYA B — 14-vial probe assembly cutaway / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/9b42e54c8f6c-01.webp",
+      "viewer-previews/9b42e54c8f6c-02.webp",
+      "viewer-previews/9b42e54c8f6c-03.webp",
+      "viewer-previews/9b42e54c8f6c-04.webp"
+    ]
+  },
+  "B/probe.png": {
+    "title": "Probe",
+    "kind": "image",
+    "pages": [
+      "B/probe.png"
+    ]
+  },
+  "B/probe_battery.pdf": {
+    "title": "FREYA B — Two-cell primary battery cassette / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/fcfbc3cf2a5f-01.webp"
+    ]
+  },
+  "B/probe_battery.png": {
+    "title": "Probe battery",
+    "kind": "image",
+    "pages": [
+      "B/probe_battery.png"
+    ]
+  },
+  "B/probe_battery_cradle.pdf": {
+    "title": "FREYA B — Two-cell cassette cradle and mounting holes / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/e013e4b03b19-01.webp"
+    ]
+  },
+  "B/probe_battery_cradle.png": {
+    "title": "Probe battery cradle",
+    "kind": "image",
+    "pages": [
+      "B/probe_battery_cradle.png"
+    ]
+  },
+  "B/probe_mech.pdf": {
+    "title": "FREYA B — 14-vial probe internal mechanisms / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/b296c7e2c506-01.webp",
+      "viewer-previews/b296c7e2c506-02.webp",
+      "viewer-previews/b296c7e2c506-03.webp",
+      "viewer-previews/b296c7e2c506-04.webp"
+    ]
+  },
+  "B/probe_mech.png": {
+    "title": "Probe mech",
+    "kind": "image",
+    "pages": [
+      "B/probe_mech.png"
+    ]
+  },
+  "B/probe_plan.svg": {
+    "title": "Probe plan",
+    "kind": "vector",
+    "pages": [
+      "B/probe_plan.svg"
+    ]
+  },
+  "B/probe_power.pdf": {
+    "title": "FREYA B — Upper power bay and separate probe boards / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/17c6460a8426-01.webp"
+    ]
+  },
+  "B/probe_power.png": {
+    "title": "Probe power",
+    "kind": "image",
+    "pages": [
+      "B/probe_power.png"
+    ]
+  },
+  "B/probe_shell_a.pdf": {
+    "title": "FREYA B — Clamshell half A with six integral ribs / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/c8acbdc36ae1-01.webp"
+    ]
+  },
+  "B/probe_shell_a.png": {
+    "title": "Probe shell a",
+    "kind": "image",
+    "pages": [
+      "B/probe_shell_a.png"
+    ]
+  },
+  "B/probe_shell_b.pdf": {
+    "title": "FREYA B — Clamshell half B with six integral ribs / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/acfa194691b2-01.webp"
+    ]
+  },
+  "B/probe_shell_b.png": {
+    "title": "Probe shell b",
+    "kind": "image",
+    "pages": [
+      "B/probe_shell_b.png"
+    ]
+  },
+  "B/probe_shoulder.pdf": {
+    "title": "FREYA B — Shoulder section, 12 integral ribs (inspection) / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/630a4c94f08f-01.webp"
+    ]
+  },
+  "B/probe_shoulder.png": {
+    "title": "Probe shoulder",
+    "kind": "image",
+    "pages": [
+      "B/probe_shoulder.png"
+    ]
+  },
+  "B/reentry2d.svg": {
+    "title": "Reentry2d",
+    "kind": "vector",
+    "pages": [
+      "B/reentry2d.svg"
+    ]
+  },
+  "B/reentry_rcs.pdf": {
+    "title": "FREYA B — Reentry module ten-nozzle detail / OpenSCAD-derived drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/34bca9179c8a-01.webp"
+    ]
+  },
+  "B/reentry_rcs.png": {
+    "title": "Reentry rcs",
+    "kind": "image",
+    "pages": [
+      "B/reentry_rcs.png"
+    ]
+  },
+  "assembly-drawings/A/capsule-deck-details.pdf": {
+    "title": "Capsule deck details",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/0e58fa730c42-01.webp",
+      "viewer-previews/0e58fa730c42-02.webp",
+      "viewer-previews/0e58fa730c42-03.webp",
+      "viewer-previews/0e58fa730c42-04.webp",
+      "viewer-previews/0e58fa730c42-05.webp",
+      "viewer-previews/0e58fa730c42-06.webp"
+    ]
+  },
+  "assembly-drawings/A/capsule-three-view.pdf": {
+    "title": "FREYA Capsule assembly, Configuration A",
+    "kind": "pdf",
+    "pages": [
+      "assembly-drawings/A/three-view-capsule.svg"
+    ]
+  },
+  "assembly-drawings/A/carousel-three-view.pdf": {
+    "title": "FREYA Carousel assembly, Configuration A",
+    "kind": "pdf",
+    "pages": [
+      "assembly-drawings/A/three-view-carousel.svg"
+    ]
+  },
+  "assembly-drawings/A/carrier-three-view.pdf": {
+    "title": "FREYA Carrier and release assembly, Configuration A",
+    "kind": "pdf",
+    "pages": [
+      "assembly-drawings/A/three-view-carrier.svg"
+    ]
+  },
+  "assembly-drawings/A/head-three-view.pdf": {
+    "title": "FREYA Probe head assembly, Configuration A",
+    "kind": "pdf",
+    "pages": [
+      "assembly-drawings/A/three-view-head.svg"
+    ]
+  },
+  "assembly-drawings/A/mortar-three-view.pdf": {
+    "title": "FREYA Parachute mortar assembly, Configuration A",
+    "kind": "pdf",
+    "pages": [
+      "assembly-drawings/A/three-view-mortar.svg"
+    ]
+  },
+  "assembly-drawings/A/probe-three-view.pdf": {
+    "title": "FREYA Probe assembly, Configuration A",
+    "kind": "pdf",
+    "pages": [
+      "assembly-drawings/A/three-view-probe.svg"
+    ]
+  },
+  "assembly-drawings/A/three-view-capsule.svg": {
+    "title": "Three view capsule",
+    "kind": "vector",
+    "pages": [
+      "assembly-drawings/A/three-view-capsule.svg"
+    ]
+  },
+  "assembly-drawings/A/three-view-carousel.svg": {
+    "title": "Three view carousel",
+    "kind": "vector",
+    "pages": [
+      "assembly-drawings/A/three-view-carousel.svg"
+    ]
+  },
+  "assembly-drawings/A/three-view-carrier.svg": {
+    "title": "Three view carrier",
+    "kind": "vector",
+    "pages": [
+      "assembly-drawings/A/three-view-carrier.svg"
+    ]
+  },
+  "assembly-drawings/A/three-view-head.svg": {
+    "title": "Three view head",
+    "kind": "vector",
+    "pages": [
+      "assembly-drawings/A/three-view-head.svg"
+    ]
+  },
+  "assembly-drawings/A/three-view-mortar.svg": {
+    "title": "Three view mortar",
+    "kind": "vector",
+    "pages": [
+      "assembly-drawings/A/three-view-mortar.svg"
+    ]
+  },
+  "assembly-drawings/A/three-view-probe.svg": {
+    "title": "Three view probe",
+    "kind": "vector",
+    "pages": [
+      "assembly-drawings/A/three-view-probe.svg"
+    ]
+  },
+  "assembly-drawings/B/capsule-deck-details.pdf": {
+    "title": "Capsule deck details",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/199087a07be5-01.webp",
+      "viewer-previews/199087a07be5-02.webp",
+      "viewer-previews/199087a07be5-03.webp",
+      "viewer-previews/199087a07be5-04.webp",
+      "viewer-previews/199087a07be5-05.webp",
+      "viewer-previews/199087a07be5-06.webp"
+    ]
+  },
+  "assembly-drawings/B/capsule-three-view.pdf": {
+    "title": "FREYA Capsule assembly, Configuration B",
+    "kind": "pdf",
+    "pages": [
+      "assembly-drawings/B/three-view-capsule.svg"
+    ]
+  },
+  "assembly-drawings/B/carousel-three-view.pdf": {
+    "title": "FREYA Carousel assembly, Configuration B",
+    "kind": "pdf",
+    "pages": [
+      "assembly-drawings/B/three-view-carousel.svg"
+    ]
+  },
+  "assembly-drawings/B/carrier-three-view.pdf": {
+    "title": "FREYA Carrier and release assembly, Configuration B",
+    "kind": "pdf",
+    "pages": [
+      "assembly-drawings/B/three-view-carrier.svg"
+    ]
+  },
+  "assembly-drawings/B/head-three-view.pdf": {
+    "title": "FREYA Probe head assembly, Configuration B",
+    "kind": "pdf",
+    "pages": [
+      "assembly-drawings/B/three-view-head.svg"
+    ]
+  },
+  "assembly-drawings/B/mortar-three-view.pdf": {
+    "title": "FREYA Parachute mortar assembly, Configuration B",
+    "kind": "pdf",
+    "pages": [
+      "assembly-drawings/B/three-view-mortar.svg"
+    ]
+  },
+  "assembly-drawings/B/probe-three-view.pdf": {
+    "title": "FREYA Probe assembly, Configuration B",
+    "kind": "pdf",
+    "pages": [
+      "assembly-drawings/B/three-view-probe.svg"
+    ]
+  },
+  "assembly-drawings/B/three-view-capsule.svg": {
+    "title": "Three view capsule",
+    "kind": "vector",
+    "pages": [
+      "assembly-drawings/B/three-view-capsule.svg"
+    ]
+  },
+  "assembly-drawings/B/three-view-carousel.svg": {
+    "title": "Three view carousel",
+    "kind": "vector",
+    "pages": [
+      "assembly-drawings/B/three-view-carousel.svg"
+    ]
+  },
+  "assembly-drawings/B/three-view-carrier.svg": {
+    "title": "Three view carrier",
+    "kind": "vector",
+    "pages": [
+      "assembly-drawings/B/three-view-carrier.svg"
+    ]
+  },
+  "assembly-drawings/B/three-view-head.svg": {
+    "title": "Three view head",
+    "kind": "vector",
+    "pages": [
+      "assembly-drawings/B/three-view-head.svg"
+    ]
+  },
+  "assembly-drawings/B/three-view-mortar.svg": {
+    "title": "Three view mortar",
+    "kind": "vector",
+    "pages": [
+      "assembly-drawings/B/three-view-mortar.svg"
+    ]
+  },
+  "assembly-drawings/B/three-view-probe.svg": {
+    "title": "Three view probe",
+    "kind": "vector",
+    "pages": [
+      "assembly-drawings/B/three-view-probe.svg"
+    ]
+  },
+  "assembly-drawings/mission-and-electronics.pdf": {
+    "title": "FREYA mission and electronics diagrams",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/672ffbec7fe6-01.webp",
+      "viewer-previews/672ffbec7fe6-02.webp"
+    ]
+  },
+  "mission-drawings/A/mission-component-views.pdf": {
+    "title": "Mission component views",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/73bf7f546b6f-01.webp",
+      "viewer-previews/73bf7f546b6f-02.webp",
+      "viewer-previews/73bf7f546b6f-03.webp",
+      "viewer-previews/73bf7f546b6f-04.webp",
+      "viewer-previews/73bf7f546b6f-05.webp",
+      "viewer-previews/73bf7f546b6f-06.webp",
+      "viewer-previews/73bf7f546b6f-07.webp",
+      "viewer-previews/73bf7f546b6f-08.webp",
+      "viewer-previews/73bf7f546b6f-09.webp",
+      "viewer-previews/73bf7f546b6f-10.webp",
+      "viewer-previews/73bf7f546b6f-11.webp",
+      "viewer-previews/73bf7f546b6f-12.webp",
+      "viewer-previews/73bf7f546b6f-13.webp",
+      "viewer-previews/73bf7f546b6f-14.webp"
+    ]
+  },
+  "mission-drawings/B/mission-component-views.pdf": {
+    "title": "Mission component views",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/39dfc30bcc50-01.webp",
+      "viewer-previews/39dfc30bcc50-02.webp",
+      "viewer-previews/39dfc30bcc50-03.webp",
+      "viewer-previews/39dfc30bcc50-04.webp",
+      "viewer-previews/39dfc30bcc50-05.webp",
+      "viewer-previews/39dfc30bcc50-06.webp",
+      "viewer-previews/39dfc30bcc50-07.webp",
+      "viewer-previews/39dfc30bcc50-08.webp",
+      "viewer-previews/39dfc30bcc50-09.webp",
+      "viewer-previews/39dfc30bcc50-10.webp",
+      "viewer-previews/39dfc30bcc50-11.webp",
+      "viewer-previews/39dfc30bcc50-12.webp",
+      "viewer-previews/39dfc30bcc50-13.webp"
+    ]
+  },
+  "probe-drawings/probe-battery-fit.pdf": {
+    "title": "FREYA Per-Probe Battery Installation and Coordinate Drawing",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/139ff83d00dd-01.webp"
+    ]
+  },
+  "probe-drawings/probe-electrical-preview.png": {
+    "title": "Probe electrical preview",
+    "kind": "image",
+    "pages": [
+      "probe-drawings/probe-electrical-preview.png"
+    ]
+  },
+  "probe-drawings/probe-electrical.pdf": {
+    "title": "FREYA probe wiring, harness routing and power control",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/cc6feb2f324f-01.webp",
+      "viewer-previews/cc6feb2f324f-02.webp",
+      "viewer-previews/cc6feb2f324f-03.webp"
+    ]
+  },
+  "probe-drawings/probe-first-results-timeline-preview.png": {
+    "title": "Probe first results timeline preview",
+    "kind": "image",
+    "pages": [
+      "probe-drawings/probe-first-results-timeline-preview.png"
+    ]
+  },
+  "probe-drawings/probe-first-results-timeline.pdf": {
+    "title": "FREYA timeline from penetration to first results transmission",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/1886b0eda446-01.webp"
+    ]
+  },
+  "probe-drawings/probe-handling-motions.png": {
+    "title": "Probe handling motions",
+    "kind": "image",
+    "pages": [
+      "probe-drawings/probe-handling-motions.png"
+    ]
+  },
+  "probe-drawings/probe-integrated-mounts.pdf": {
+    "title": "FREYA probe integration mounting schedule",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/04ae2631a3ba-01.webp"
+    ]
+  },
+  "probe-drawings/probe-kinematics.pdf": {
+    "title": "FREYA probe kinematics | Engineering concept",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/e01506259503-01.webp",
+      "viewer-previews/e01506259503-02.webp"
+    ]
+  },
+  "probe-drawings/probe-kinematics.png": {
+    "title": "Probe kinematics",
+    "kind": "image",
+    "pages": [
+      "probe-drawings/probe-kinematics.png"
+    ]
+  },
+  "probe-drawings/probe-shoulder-reinforcement.pdf": {
+    "title": "FREYA upper shoulder: twelve external gussets",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/5e291f7ac3ae-01.webp"
+    ]
+  },
+  "probe-drawings/probe-three-view-sheets.pdf": {
+    "title": "FREYA probe hardware: three-view drawing set",
+    "kind": "pdf",
+    "pages": [
+      "probe-drawings/three-view-shell-a.svg",
+      "probe-drawings/three-view-shell-b.svg",
+      "probe-drawings/three-view-nose.svg",
+      "probe-drawings/three-view-nose-retainers.svg",
+      "probe-drawings/three-view-auger.svg",
+      "probe-drawings/three-view-sleeve.svg",
+      "probe-drawings/three-view-nose-seat.svg",
+      "probe-drawings/three-view-feed-collar.svg",
+      "probe-drawings/three-view-sleeve-flange.svg",
+      "probe-drawings/three-view-load-bridge.svg",
+      "probe-drawings/three-view-drive-mounts.svg",
+      "probe-drawings/three-view-annular-stepper.svg",
+      "probe-drawings/three-view-bearings.svg",
+      "probe-drawings/three-view-drive-coupling.svg",
+      "probe-drawings/three-view-auger-mount.svg",
+      "probe-drawings/three-view-auger-supports.svg",
+      "probe-drawings/three-view-auger-stepper.svg",
+      "probe-drawings/three-view-auger-coupler.svg",
+      "probe-drawings/three-view-rotor-frame.svg",
+      "probe-drawings/three-view-rotor.svg",
+      "probe-drawings/three-view-wedge-vial.svg",
+      "probe-drawings/three-view-bottom-piezo.svg",
+      "probe-drawings/three-view-lid-ring.svg",
+      "probe-drawings/three-view-lid-pod.svg",
+      "probe-drawings/three-view-seal.svg",
+      "probe-drawings/three-view-mems.svg",
+      "probe-drawings/three-view-lift-guides.svg",
+      "probe-drawings/three-view-lid-mount.svg",
+      "probe-drawings/three-view-lid-stepper.svg",
+      "probe-drawings/three-view-lid-screw.svg",
+      "probe-drawings/three-view-scraper.svg",
+      "probe-drawings/three-view-scraper-erm.svg",
+      "probe-drawings/three-view-wiper.svg",
+      "probe-drawings/three-view-pcb.svg",
+      "probe-drawings/three-view-electronics-tray.svg",
+      "probe-drawings/three-view-harness.svg",
+      "probe-drawings/three-view-chute.svg",
+      "probe-drawings/three-view-antenna.svg",
+      "probe-drawings/three-view-antenna-mount.svg",
+      "probe-drawings/three-view-shell-fasteners.svg",
+      "probe-drawings/three-view-crown-tray.svg",
+      "probe-drawings/three-view-shroud-packs.svg",
+      "probe-drawings/three-view-riser-anchor.svg",
+      "probe-drawings/three-view-crown-stowed.svg",
+      "probe-drawings/three-view-power-bay.svg",
+      "probe-drawings/three-view-battery-cassette.svg",
+      "probe-drawings/three-view-battery-cradle.svg",
+      "probe-drawings/three-view-battery-cells.svg",
+      "probe-drawings/three-view-flight-computer.svg",
+      "probe-drawings/three-view-radio-board.svg",
+      "probe-drawings/three-view-external-gusset.svg",
+      "probe-drawings/three-view-reinforced-shoulder.svg",
+      "probe-drawings/three-view-scraper-rotor.svg",
+      "probe-drawings/three-view-scraper-shield.svg",
+      "probe-drawings/three-view-carousel-print.svg",
+      "probe-drawings/three-view-scraper-print.svg",
+      "probe-drawings/three-view-carousel-seat.svg",
+      "probe-drawings/three-view-loom-paths.svg"
+    ]
+  },
+  "probe-drawings/probe-top-hat-stowage.pdf": {
+    "title": "FREYA top-hat recessed deployment stowage",
+    "kind": "pdf",
+    "pages": [
+      "viewer-previews/c279def8bcf3-01.webp",
+      "viewer-previews/c279def8bcf3-02.webp"
+    ]
+  },
+  "probe-drawings/three-view-annular-stepper.svg": {
+    "title": "Three view annular stepper",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-annular-stepper.svg"
+    ]
+  },
+  "probe-drawings/three-view-antenna-mount.svg": {
+    "title": "Three view antenna mount",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-antenna-mount.svg"
+    ]
+  },
+  "probe-drawings/three-view-antenna.svg": {
+    "title": "Three view antenna",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-antenna.svg"
+    ]
+  },
+  "probe-drawings/three-view-auger-coupler.svg": {
+    "title": "Three view auger coupler",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-auger-coupler.svg"
+    ]
+  },
+  "probe-drawings/three-view-auger-mount.svg": {
+    "title": "Three view auger mount",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-auger-mount.svg"
+    ]
+  },
+  "probe-drawings/three-view-auger-stepper.svg": {
+    "title": "Three view auger stepper",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-auger-stepper.svg"
+    ]
+  },
+  "probe-drawings/three-view-auger-supports.svg": {
+    "title": "Three view auger supports",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-auger-supports.svg"
+    ]
+  },
+  "probe-drawings/three-view-auger.svg": {
+    "title": "Three view auger",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-auger.svg"
+    ]
+  },
+  "probe-drawings/three-view-battery-cassette.svg": {
+    "title": "Three view battery cassette",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-battery-cassette.svg"
+    ]
+  },
+  "probe-drawings/three-view-battery-cells.svg": {
+    "title": "Three view battery cells",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-battery-cells.svg"
+    ]
+  },
+  "probe-drawings/three-view-battery-cradle.svg": {
+    "title": "Three view battery cradle",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-battery-cradle.svg"
+    ]
+  },
+  "probe-drawings/three-view-bearings.svg": {
+    "title": "Three view bearings",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-bearings.svg"
+    ]
+  },
+  "probe-drawings/three-view-bottom-piezo.svg": {
+    "title": "Three view bottom piezo",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-bottom-piezo.svg"
+    ]
+  },
+  "probe-drawings/three-view-carousel-print.svg": {
+    "title": "Three view carousel print",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-carousel-print.svg"
+    ]
+  },
+  "probe-drawings/three-view-carousel-seat.svg": {
+    "title": "Three view carousel seat",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-carousel-seat.svg"
+    ]
+  },
+  "probe-drawings/three-view-chute.svg": {
+    "title": "Three view chute",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-chute.svg"
+    ]
+  },
+  "probe-drawings/three-view-crown-stowed.svg": {
+    "title": "Three view crown stowed",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-crown-stowed.svg"
+    ]
+  },
+  "probe-drawings/three-view-crown-tray.svg": {
+    "title": "Three view crown tray",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-crown-tray.svg"
+    ]
+  },
+  "probe-drawings/three-view-drive-coupling.svg": {
+    "title": "Three view drive coupling",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-drive-coupling.svg"
+    ]
+  },
+  "probe-drawings/three-view-drive-mounts.svg": {
+    "title": "Three view drive mounts",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-drive-mounts.svg"
+    ]
+  },
+  "probe-drawings/three-view-electronics-tray.svg": {
+    "title": "Three view electronics tray",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-electronics-tray.svg"
+    ]
+  },
+  "probe-drawings/three-view-external-gusset.svg": {
+    "title": "Three view external gusset",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-external-gusset.svg"
+    ]
+  },
+  "probe-drawings/three-view-feed-collar.svg": {
+    "title": "Three view feed collar",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-feed-collar.svg"
+    ]
+  },
+  "probe-drawings/three-view-flight-computer.svg": {
+    "title": "Three view flight computer",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-flight-computer.svg"
+    ]
+  },
+  "probe-drawings/three-view-harness.svg": {
+    "title": "Three view harness",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-harness.svg"
+    ]
+  },
+  "probe-drawings/three-view-lid-mount.svg": {
+    "title": "Three view lid mount",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-lid-mount.svg"
+    ]
+  },
+  "probe-drawings/three-view-lid-pod.svg": {
+    "title": "Three view lid pod",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-lid-pod.svg"
+    ]
+  },
+  "probe-drawings/three-view-lid-ring.svg": {
+    "title": "Three view lid ring",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-lid-ring.svg"
+    ]
+  },
+  "probe-drawings/three-view-lid-screw.svg": {
+    "title": "Three view lid screw",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-lid-screw.svg"
+    ]
+  },
+  "probe-drawings/three-view-lid-stepper.svg": {
+    "title": "Three view lid stepper",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-lid-stepper.svg"
+    ]
+  },
+  "probe-drawings/three-view-lift-guides.svg": {
+    "title": "Three view lift guides",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-lift-guides.svg"
+    ]
+  },
+  "probe-drawings/three-view-load-bridge.svg": {
+    "title": "Three view load bridge",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-load-bridge.svg"
+    ]
+  },
+  "probe-drawings/three-view-loom-paths.svg": {
+    "title": "Three view loom paths",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-loom-paths.svg"
+    ]
+  },
+  "probe-drawings/three-view-mems.svg": {
+    "title": "Three view mems",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-mems.svg"
+    ]
+  },
+  "probe-drawings/three-view-nose-retainers.svg": {
+    "title": "Three view nose retainers",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-nose-retainers.svg"
+    ]
+  },
+  "probe-drawings/three-view-nose-seat.svg": {
+    "title": "Three view nose seat",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-nose-seat.svg"
+    ]
+  },
+  "probe-drawings/three-view-nose.svg": {
+    "title": "Three view nose",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-nose.svg"
+    ]
+  },
+  "probe-drawings/three-view-pcb.svg": {
+    "title": "Three view pcb",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-pcb.svg"
+    ]
+  },
+  "probe-drawings/three-view-power-bay.svg": {
+    "title": "Three view power bay",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-power-bay.svg"
+    ]
+  },
+  "probe-drawings/three-view-radio-board.svg": {
+    "title": "Three view radio board",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-radio-board.svg"
+    ]
+  },
+  "probe-drawings/three-view-reinforced-shoulder.svg": {
+    "title": "Three view reinforced shoulder",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-reinforced-shoulder.svg"
+    ]
+  },
+  "probe-drawings/three-view-riser-anchor.svg": {
+    "title": "Three view riser anchor",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-riser-anchor.svg"
+    ]
+  },
+  "probe-drawings/three-view-rotor-frame.svg": {
+    "title": "Three view rotor frame",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-rotor-frame.svg"
+    ]
+  },
+  "probe-drawings/three-view-rotor.svg": {
+    "title": "Three view rotor",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-rotor.svg"
+    ]
+  },
+  "probe-drawings/three-view-scraper-erm.svg": {
+    "title": "Three view scraper erm",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-scraper-erm.svg"
+    ]
+  },
+  "probe-drawings/three-view-scraper-print.svg": {
+    "title": "Three view scraper print",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-scraper-print.svg"
+    ]
+  },
+  "probe-drawings/three-view-scraper-rotor.svg": {
+    "title": "Three view scraper rotor",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-scraper-rotor.svg"
+    ]
+  },
+  "probe-drawings/three-view-scraper-shield.svg": {
+    "title": "Three view scraper shield",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-scraper-shield.svg"
+    ]
+  },
+  "probe-drawings/three-view-scraper.svg": {
+    "title": "Three view scraper",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-scraper.svg"
+    ]
+  },
+  "probe-drawings/three-view-seal.svg": {
+    "title": "Three view seal",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-seal.svg"
+    ]
+  },
+  "probe-drawings/three-view-shell-a.svg": {
+    "title": "Three view shell a",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-shell-a.svg"
+    ]
+  },
+  "probe-drawings/three-view-shell-b.svg": {
+    "title": "Three view shell b",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-shell-b.svg"
+    ]
+  },
+  "probe-drawings/three-view-shell-fasteners.svg": {
+    "title": "Three view shell fasteners",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-shell-fasteners.svg"
+    ]
+  },
+  "probe-drawings/three-view-shroud-packs.svg": {
+    "title": "Three view shroud packs",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-shroud-packs.svg"
+    ]
+  },
+  "probe-drawings/three-view-sleeve-flange.svg": {
+    "title": "Three view sleeve flange",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-sleeve-flange.svg"
+    ]
+  },
+  "probe-drawings/three-view-sleeve.svg": {
+    "title": "Three view sleeve",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-sleeve.svg"
+    ]
+  },
+  "probe-drawings/three-view-wedge-vial.svg": {
+    "title": "Three view wedge vial",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-wedge-vial.svg"
+    ]
+  },
+  "probe-drawings/three-view-wiper.svg": {
+    "title": "Three view wiper",
+    "kind": "vector",
+    "pages": [
+      "probe-drawings/three-view-wiper.svg"
+    ]
+  }
+}

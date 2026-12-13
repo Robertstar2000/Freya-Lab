@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import {drawingUrl} from '../utils/drawingLinks';
 
 type Config = 'A'|'B';
 const configs = ['A','B'] as const;
@@ -56,7 +57,7 @@ export function CadAssemblyIndex(){
       {configs.map(c=>{
        const row=data[c].find(a=>a.id===id),base=asm+c+'/';
        if(!row)return <section key={c} className="bg-slate-50 p-3">Configuration {c}: not indexed.</section>;
-       const primary=row.drawing?href(base,row.drawing):href(base,row.source);
+       const primary=row.drawing?drawingUrl(href(base,row.drawing)):href(base,row.source);
        return <section key={c} className="flex flex-col gap-2 bg-slate-50 p-3" aria-label={title+' Configuration '+c}>
         <div><h4 className="font-semibold text-slate-950">Configuration {c}</h4><p className="text-xs text-slate-600">{label[c]}</p></div>
         {row.preview&&<a href={primary} aria-label={'Open '+title+' three views, Configuration '+c}>
@@ -68,8 +69,8 @@ export function CadAssemblyIndex(){
          {row.closedSource&&<a className={cls} href={href(base,row.closedSource)} download>Closed assembly SCAD</a>}
          {row.closedSource&&!row.closedMesh&&<span className="self-center text-xs text-amber-900">Closed version: SCAD only</span>}
          {row.closedMesh&&<a className={cls} href={href(base,row.closedMesh)} download>Full probe STL (multipart)</a>}
-         {row.drawing&&<a className={cls} href={href(base,row.drawing)} target="_blank" rel="noreferrer">2D / 3-view</a>}
-         {id==='probe'&&<a className={cls} href={root+c+'/probe.pdf'} target="_blank" rel="noreferrer">Annotated sections</a>}
+         {row.drawing&&<a className={cls} href={drawingUrl(href(base,row.drawing))}>2D / 3-view</a>}
+         {id==='probe'&&<a className={cls} href={drawingUrl(root+c+'/probe.pdf')}>Annotated sections</a>}
          {id==='carrier'&&<a className={cls} href={'#capsule-components'}>Installed carrier details</a>}
         </div>
         {row.meshNote&&<p className="text-xs text-slate-600">{row.meshNote}</p>}
@@ -85,12 +86,12 @@ export function CadAssemblyIndex(){
    <h3 className="text-lg font-bold text-slate-950">Electronic block diagrams and mission drawings</h3>
    <p className="text-sm text-slate-700">System handoffs, command and power boundaries, detailed probe wiring, and motion from penetration to the first relay.</p>
    <div className="flex flex-wrap gap-2">
-    <a className={cls} href={asm+'mission-and-electronics.pdf#page=1'}>Mission sequence</a>
-    <a className={cls} href={asm+'mission-and-electronics.pdf#page=2'}>System electronics block diagram</a>
-    <a className={cls} href={root+'probe-drawings/probe-electrical.pdf'}>Probe wiring and power diagrams</a>
-    <a className={cls} href={root+'probe-drawings/probe-kinematics.pdf'}>Probe kinematics</a>
-    <a className={cls} href={root+'probe-drawings/probe-first-results-timeline.pdf'}>First-results timeline</a>
-    {configs.map(c=><a className={cls} key={c} href={root+c+'/reentry2d.svg'}>Config {c} reentry diagram</a>)}
+    <a className={cls} href={drawingUrl(asm+'mission-and-electronics.pdf#page=1')}>Mission sequence</a>
+    <a className={cls} href={drawingUrl(asm+'mission-and-electronics.pdf#page=2')}>System electronics block diagram</a>
+    <a className={cls} href={drawingUrl(root+'probe-drawings/probe-electrical.pdf')}>Probe wiring and power diagrams</a>
+    <a className={cls} href={drawingUrl(root+'probe-drawings/probe-kinematics.pdf')}>Probe kinematics</a>
+    <a className={cls} href={drawingUrl(root+'probe-drawings/probe-first-results-timeline.pdf')}>First-results timeline</a>
+    {configs.map(c=><a className={cls} key={c} href={drawingUrl(root+c+'/reentry2d.svg')}>Config {c} reentry diagram</a>)}
     <a className={cls} href="/?view=mission-sim">Mission simulation</a>
     <a className={cls} href="/?view=science">Probe animation master</a>
    </div>
@@ -109,7 +110,7 @@ export function MissionComponentIndex(){
  return <section id="capsule-components" className="scroll-mt-24 space-y-4 rounded-xl border border-slate-200 bg-white p-5">
   <header><h3 className="text-xl font-bold text-slate-950">Capsule, carrier, mortar and reentry components</h3><p className="mt-1 text-sm text-slate-700">Find the native model or the individual three-view page for each modeled component or component group.</p></header>
   <div className="flex flex-wrap gap-2">
-   {configs.map(c=><a className={cls} key={c} href={base+c+'/mission-component-views.pdf'}>Config {c} full three-view PDF</a>)}
+   {configs.map(c=><a className={cls} key={c} href={drawingUrl(base+c+'/mission-component-views.pdf')}>Config {c} full three-view PDF</a>)}
   </div>
   {err&&<p role="alert">The component list did not load. The configuration PDFs are linked above.</p>}
   {active&&<>
@@ -123,7 +124,7 @@ export function MissionComponentIndex(){
     <div className="flex flex-wrap gap-1.5">
      <a className={cls} href={href(folder,row.partSource??row.source)} download>{row.partSource?'OpenSCAD':'Assembly SCAD'}</a>
      {row.mesh&&<a className={cls} href={href(folder,row.mesh)} download>CAD / STL</a>}
-     <a className={cls} href={href(folder,row.drawingPath??'mission-component-views.pdf')+'#page='+row.page}>2D / 3-view</a>
+     <a className={cls} href={drawingUrl(href(folder,row.drawingPath??'mission-component-views.pdf')+'#page='+row.page)}>2D / 3-view</a>
     </div>
     {row.drawingDetail==='profile-only'&&<p className="mt-1 text-xs text-amber-900">Native profile only; no verified detail mesh.</p>}
    </li>)}</ul>
