@@ -218,7 +218,8 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
       if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.8;ctx.stroke();}
     };
     VIALS.forEach((_,i)=>{
-      const a=(i-f.carouselIndex)*2*Math.PI/CAROUSEL_SLOT_COUNT, labelRadius=MASTER_PROBE.pitchRadius*scale;
+      // CAD azimuth increases counterclockwise; canvas positive azimuth is clockwise.
+      const a=(f.carouselRotationDeg-(i+1)*VIAL_STEP_DEG)*Math.PI/180, labelRadius=MASTER_PROBE.pitchRadius*scale;
       const x=cx+labelRadius*Math.cos(a),y=cy+labelRadius*Math.sin(a);
       const isActive=i===active, done=cue==='brush'||cue==='close'||cue==='medium'||cue==='mix'||(vial!==null&&i<=vial&&cue==='index')||(vial!==null&&i<vial&&(cue==='fill'||cue==='settle'||cue==='weigh'));
       const {vialInnerRadius:ri,vialOuterRadius:ro,vialWall}=MASTER_PROBE;
