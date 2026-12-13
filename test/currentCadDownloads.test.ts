@@ -71,6 +71,11 @@ test('every current CAD download is bound to the exact baseline OpenSCAD source 
   assert.ok(models.find(row=>row.id==='probe')?.closedEdgeTopology,'Primary probe STL must pass closed-edge topology checks');
   assert.ok(models.find(row=>row.id==='probe_mech')?.closedEdgeTopology,'Mechanisms STL must pass closed-edge topology checks');
   assert.ok(models.find(row=>row.id==='probe_plan')?.vector,'Vial count must have the native bore plan');
+  for(const id of ['probe_power','probe_battery','probe_battery_cradle','probe_shoulder','probe_shell_a','probe_shell_b']){
+   const part=models.find(row=>row.id===id);
+   assert.ok(part?.mesh&&part.pdf,`Missing updated 2D/STL pair: ${id}`);
+   assert.ok(part.closedEdgeTopology,`Expected a closed-edge mesh: ${id}`);
+  }
   assert.ok(models.find(row=>row.id==='carrier_release')?.mesh,'Carrier CAD must have the exact STL');
   assert.ok(models.find(row=>row.id==='reentry2d')?.vector,'Current reentry 2D source must have the exact native SVG');
   for(const id of ['reentry_rcs','reentry_module','capsule']) {

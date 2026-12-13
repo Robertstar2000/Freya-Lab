@@ -48,8 +48,8 @@ AM=lambda *rows:select('auger_motor_mount',*rows,pre=(0,))
 LS=lambda *rows:'inspect=false;\n'+select('load_sleeve',*rows)
 S=[]
 def add(id,title,desc,shape): S.append((id,title,desc,shape))
-add('shell-a','Composite service shell · negative Y','Shell half with seam lips and service counterbores. The composite layup is not modeled.','shell_half(-1);')
-add('shell-b','Composite service shell · positive Y','Opposite shell half, with model-native service edge and counterbores.','shell_half(1);')
+add('shell-a','Clamshell half A with six integral ribs','Shell half with seam lips and service counterbores. The composite layup is not modeled.','shell_half(-1);')
+add('shell-b','Clamshell half B with six integral ribs','Opposite shell half, with model-native service edge and counterbores.','shell_half(1);')
 add('nose','Steel nose, collar and fins','Central intake and four axial pilot bores; three radial fins are integral to the modeled body.',select('nose_and_auger',0))
 add('nose-retainers','Fin retainer heads','Three repeated screw-head envelopes; threads and shanks are not modeled.',select('nose_and_auger',1))
 add('auger','Center auger','Nominal inspection position. The commanded 40 mm stroke is on the motion sheet; threads and stroke engagement are not modeled.',select('nose_and_auger',2))
@@ -81,7 +81,7 @@ add('lid-screw','Lid lead screw and follower','Native lead-screw and follower en
 add('scraper','Integrated fixed scraper and wiper head','Fixed chute, ERM, mounting web and fixed trailing blade share the empty parking sector.','fixed_scraper(); integrated_tool_web(); integrated_wiper();')
 add('scraper-erm','Scraper eccentric-weight motor and mount','6 × 2.5 mm nominal coin motor envelope with eccentric marker and raised, captive underside mount; selection and travel clearance unverified.','scraper_erm();')
 add('wiper','Compliant rim wiper envelope','One fixed blade 7 degrees clockwise after the scraper. No retracting actuator; stiffness is unverified.','integrated_wiper();')
-add('pcb','Probe avionics PCB assembly','Board with four mounting bores and simplified electronic / header package envelopes.',AV(2,5,6,7,8))
+add('pcb','Probe controller board','Controller board on the aft side of the cassette, with four mount bores and header envelopes.',AV(2,5,6,7,8))
 add('electronics-tray','Electronics trays and standoffs','Repeated tray rails and standoffs at the active board interface.',AV(3,4))
 add('harness','Probe harness routing','Two modeled harness runs. Conductors, connectors and strain-relief are not detailed.',AV(9,10))
 add('chute','Folded parachute pack','Seven visualized fabric folds in the recessed crown. Packed volume, actual fold count and retention remain open.','canopy_pack();')
@@ -93,6 +93,16 @@ add('crown-tray','Recessed top-hat tray','Ø88 mm clear bay, 17 mm below top dat
 add('shroud-packs','Packed parachute shrouds','Two lateral shroud bundles inside the piano-wire perimeter groove. Fabric and actual line count are not specified here.','shroud_packs();')
 add('riser-anchor','Crown riser tie-down eyes','Two illustrated tie-down eyes with seat blocks. Anchor strength and actual riser attachment are not qualified.','crown_riser_anchors();')
 add('crown-stowed','Top-hat stowage assembly','Recessed canopy, lateral shroud bundles, perimeter antenna groove and integrated crown tray.','crown_stowage();')
+
+add('power-bay','Upper probe power and avionics','Battery cassette in the middle; controller on the aft side, flight computer and radio on the opposite side.','upper_power_hardware();')
+add('battery-cassette','Two-cell primary battery cassette','Installation envelope 60 × 57 × 33 mm (X/Y/Z); cells lie on their sides, above the auger motor and below the crown.','battery_cassette();')
+add('battery-cradle','Battery cradle, straps and feet','Four Ø2.35 mm mounting pilots and nominal retention hoops. Strength and shock retention are not qualified.','battery_cradle();')
+add('battery-cells','Two reference primary cells','Two Ø26 × 50.4 mm catalog packaging envelopes; chemistry and delivered capacity are selected by test, not geometry.','battery_cells();')
+add('flight-computer','Flight computer board and mounts','25 × 25 mm concept board envelope with four mounting points. No board selection or pinout is implied.','flight_computer_bay();')
+add('radio-board','Probe radio board and mounts','23 × 23 mm concept board envelope with four mounting points. No selected radio or RF qualification is implied.','radio_bay();')
+
+add('external-gusset','Integral triangular shoulder rib detail','Reference feature, not a discrete part. Six ribs print with each shell half; 4 mm typical web and 32 mm drop.','shoulder_gusset();')
+add('reinforced-shoulder','Top-hat shoulder with all twelve gussets','Source-native shoulder band. Gussets stay within Ø100 mm and sit 15 degrees off the two shell seams; no impact qualification.','reinforced_shouldering();')
 
 # Fixed axes expressed as OpenSCAD rotations before native projection.
 VIEWS=('FRONT / FROM +Y','RIGHT / FROM +X','TOP / FROM +Z')

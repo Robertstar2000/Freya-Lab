@@ -89,12 +89,15 @@ def shell(cx):
     poly([(cx-hr,zz(length)),(cx+hr,zz(length)),(cx+hr,zz(shoulder+3)),(cx+lr,zz(shoulder-3)),(cx+lr,zz(nose)),(cx+9*sc,zz(0)),(cx-9*sc,zz(0)),(cx-lr,zz(nose)),(cx-lr,zz(shoulder-3)),(cx-hr,zz(shoulder+3))],pale,linec)
     for s in (-1,1):
         poly([(cx+s*(lr-4),zz(nose)),(cx+s*(lr+10),zz(nose+2)),(cx+s*(lr+10),zz(nose-6)),(cx+s*(lr-3),zz(nose-12))],grey)
+    for s in (-1,1):
+        poly([(cx+s*lr,zz(shoulder-32)),(cx+s*(hr-.6),zz(shoulder+4.5)),(cx+s*(hr-3.0),zz(shoulder+4.5)),(cx+s*lr,zz(shoulder-1))],'#7796a6')
     rect(cx-10,zz(48),20,zz(scraper)-zz(48),linec)
     ln(cx,zz(-44),cx,zz(length+10),muted,.7,(3,3))
     ln(cx-48,zz(0),cx+48,zz(0),muted,.75,(3,2))
     rect(cx-20,zz(datum('drive_bottom')),40,(datum('drive_top')-datum('drive_bottom'))*sc,'#658995',None,2)
     rect(cx-9,zz(229),18,18,teal,None,3)
-    rect(cx-29,zz(270),58,13,linec,None,4)
+    rect(cx-29,zz(282),58,10,linec,None,4)
+    for sx in (-15,15):circ(cx+sx*sc,zz(260.5),13*sc,'#d6a562')
     for s in (-1,1):
         rect(cx+s*15-4.7,zz(base),9.4,zz(rim)-zz(base),amber,orange,2)
         rect(cx+s*15-3.6,zz(base)-2,7.2,2,teal,None,1)

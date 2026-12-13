@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 841.8898 595.2756" width="297mm" height="210mm" role="img"><title>Probe avionics PCB assembly</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 841.8898 595.2756" width="297mm" height="210mm" role="img"><title>Probe controller board</title>
 <style>text{font-family:Arial,sans-serif} path{vector-effect:non-scaling-stroke}</style>
 <rect x="0.000" y="0.000" width="841.890" height="595.276" fill="#ffffff"/>
 <rect x="0.000" y="0.000" width="841.890" height="96.000" fill="#10283b"/>
-<text x="31.000" y="31.000" fill="#8fd7dc" font-size="10" font-weight="bold">FREYA / PROBE HARDWARE / A + B COMMON GEOMETRY / SHEET 34 OF 44</text>
-<text x="31.000" y="67.000" fill="#ffffff" font-size="27" font-weight="bold">Probe avionics PCB assembly</text>
+<text x="31.000" y="31.000" fill="#8fd7dc" font-size="10" font-weight="bold">FREYA / PROBE HARDWARE / A + B COMMON GEOMETRY / SHEET 34 OF 52</text>
+<text x="31.000" y="67.000" fill="#ffffff" font-size="27" font-weight="bold">Probe controller board</text>
 <text x="31.000" y="110.000" fill="#157980" font-size="9" font-weight="bold">ORTHOGRAPHIC VISIBLE PROFILES · NO HIDDEN LINES · MILLIMETERS</text>
-<text x="31.000" y="130.000" fill="#24485b" font-size="11">Board with four mounting bores and simplified electronic / header package envelopes.</text>
+<text x="31.000" y="130.000" fill="#24485b" font-size="11">Controller board on the aft side of the cassette, with four mount bores and header envelopes.</text>
 <rect x="31.000" y="151.000" width="256.630" height="334.000" fill="#f2f7fa" stroke="#c2d4db" stroke-width=".65"/>
 <text x="41.000" y="170.000" fill="#157980" font-size="9" font-weight="bold">FRONT / FROM +Y</text>
 <path d="M263.130 253.248 L55.500 253.248 L55.500 364.752 L263.130 364.752 Z M246.655 268.870 L245.635 268.447 L244.759 267.774 L244.087 266.897 L243.665 265.878 L243.520 264.783 L243.665 263.687 L244.087 262.668 L244.759 261.791 L245.635 261.118 L246.655 260.695 L247.750 260.553 L248.845 260.695 L249.865 261.118 L250.741 261.791 L251.413 262.668 L251.835 263.687 L251.979 264.783 L251.835 265.878 L251.413 266.897 L250.741 267.774 L249.865 268.447 L248.845 268.870 L247.750 269.012 Z M69.785 268.870 L68.765 268.447 L67.889 267.774 L67.217 266.897 L66.795 265.878 L66.650 264.783 L66.795 263.687 L67.217 262.668 L67.889 261.791 L68.765 261.118 L69.785 260.695 L70.880 260.553 L71.975 260.695 L72.995 261.118 L73.871 261.791 L74.543 262.668 L74.965 263.687 L75.109 264.783 L74.965 265.878 L74.543 266.897 L73.871 267.774 L72.995 268.447 L71.975 268.870 L70.880 269.012 Z M246.655 357.305 L245.635 356.882 L244.759 356.209 L244.087 355.332 L243.665 354.313 L243.520 353.217 L243.665 352.122 L244.087 351.103 L244.759 350.226 L245.635 349.553 L246.655 349.130 L247.750 348.988 L248.845 349.130 L249.865 349.553 L250.741 350.226 L251.413 351.103 L251.835 352.122 L251.979 353.217 L251.835 354.313 L251.413 355.332 L250.741 356.209 L249.865 356.882 L248.845 357.305 L247.750 357.447 Z M69.785 357.305 L68.765 356.882 L67.889 356.209 L67.217 355.332 L66.795 354.313 L66.650 353.217 L66.795 352.122 L67.217 351.103 L67.889 350.226 L68.765 349.553 L69.785 349.130 L70.880 348.988 L71.975 349.130 L72.995 349.553 L73.871 350.226 L74.543 351.103 L74.965 352.122 L75.109 353.217 L74.965 354.313 L74.543 355.332 L73.871 356.209 L72.995 356.882 L71.975 357.305 L70.880 357.447 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
@@ -33,6 +33,6 @@
 <line x1="31.000" y1="508.000" x2="810.890" y2="508.000" stroke="#c2d4db" stroke-width=".6"/>
 <text x="31.000" y="525.000" fill="#24485b" font-size="9">Exact native projected outline from the selected source solids. Panels scale independently; use the bars and dimension labels.</text>
 <text x="31.000" y="542.000" fill="#24485b" font-size="9" font-weight="bold">Concept review only. Selection of envelopes does not establish fit, motion, shock survival or fabrication tolerances.</text>
-<text x="31.000" y="560.000" fill="#157980" font-size="8">BASELINE SCAD SHA-256  6d9eecd5d8956707c73c033af8b70e307ab29e8ceb3fc6bae1825e7a40854c69</text>
+<text x="31.000" y="560.000" fill="#157980" font-size="8">BASELINE SCAD SHA-256  6fab89cc12f382eb960d468493206bf1bbf993ed169371bb4d010377c78e9294</text>
 <text x="31.000" y="576.000" fill="#24485b" font-size="8">Repeated features and holes can overlap or be obscured in a visible silhouette; see the mounting schedule and SCAD for full geometry.</text>
 </svg>

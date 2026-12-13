@@ -5,7 +5,7 @@ export function probeExteriorProfile(scad: ScadGeometryParams) {
   const g=getMasterProbeGeometry(scad);
   const bodyRadius=g.lowerOD/2,hatRadius=g.upperOD/2;
   return { length:g.length,bodyRadius,hatRadius,shoulderZ:g.shoulderZ,noseZ:g.noseZ,
-    noseTipRadius:9, noseSpigotHeight:5, finAngles:[0,120,240] as const, finThickness:5.2,
+    noseTipRadius:9, noseSpigotHeight:5, shoulderRibCount:12, shoulderRibDrop:32, finAngles:[0,120,240] as const, finThickness:5.2,
     // The swept roots and outer shoulders are taken from the probe SCAD nose, not the old anchor-pin glyph.
     finOutline:[[bodyRadius-8,g.noseZ-14],[bodyRadius+9,g.noseZ-5],[bodyRadius+9,g.noseZ+1.7],[bodyRadius-1,g.noseZ+5]] as readonly [number,number][],
   };
@@ -45,6 +45,14 @@ export function drawProbeExterior(ctx:CanvasRenderingContext2D,scad:ScadGeometry
   };
   fins.filter(f=>f.depth<0).forEach(paintFin);
   shape([[-r,n-1],[-r,s-3],[-h,s+3],[-h,length-3],[-h+3,length],[h-3,length],[h,length-3],[h,s+3],[r,s-3],[r,n-1]],body,edge,detail?1.5:3);
+  // Show the visible projections of the integral shoulder webs. The drawing library
+  // has the installed twelve-station plan; this is an exterior animation silhouette.
+  for (const side of [-1,1]) {
+    for (const f of [0.67,0.91]) {
+      const z0=s-g.shoulderRibDrop;
+      shape([[side*r*f,z0],[side*(h-.7)*f,s+4.5],[side*(h-3.5)*f,s+4.5],[side*(r-.8)*f,s-1]],'#708897','#a4b7c1',detail?1.15:1.65);
+    }
+  }
   shape([[-r,n+1],[r,n+1],[r,n-2],[g.noseTipRadius,g.noseSpigotHeight],[g.noseTipRadius,0],[-g.noseTipRadius,0],[-g.noseTipRadius,g.noseSpigotHeight],[-r,n-2]],steel,'#c6c2a8',detail?1.5:3);
   shape([[-r-.45,n-2],[-r-.45,n+2],[r+.45,n+2],[r+.45,n-2]],steel,'#d9c8a5',detail?1:2);
   fins.filter(f=>f.depth>=0).forEach(paintFin);
@@ -109,7 +117,7 @@ export function drawPenetrationPanel(ctx:CanvasRenderingContext2D,scad:ScadGeome
     ctx.quadraticCurveTo(cx+23*mm,tip-10,cx+38*mm,floor);ctx.closePath();ctx.fillStyle='#462a2e';ctx.fill();
     for(let i=0;i<16;i++){
       const side=i%2?1:-1, spread=0.6+(i%7)*.09;
-      const px=cx+side*(29+(i%8)*7)*drift,y=floor-29*Math.sin(spread)*drift+(i%4)*7;
+      const px=cx+side*(29+(i%8)*7)*drift,y=floor-32*Math.sin(spread)*drift+(i%4)*7;
       rect(px,y,2+(i%3),2,'#eba56bbe');
     }
   }
@@ -122,10 +130,8 @@ export function drawPenetrationPanel(ctx:CanvasRenderingContext2D,scad:ScadGeome
   }
   words('cm',rulerX-2,floor-8,10,'#ffe2c4',650,'right');
   if(settled){
-    for(const side of [-1,1]){
-      const root=cx+side*9*mm;
-      line([[root,topY],[root+side*27,topY-37],[root+side*36,topY-52]],'#cab7fb',2);
-    }
+    const root=cx-14*mm;
+    line([[root,topY],[root,topY-52]],'#cab7fb',2);
   }
   drawProbeExterior(ctx,scad,{centerX:cx,tipY:tip,scale:mm,selected:true});
   const hatY=tip-(g.length-25)*mm;

@@ -438,6 +438,12 @@ export type ScadExportTarget =
   | 'carrier_release'
   | 'mortar_cutaway'
   | 'probe_mech'
+  | 'probe_shoulder'
+  | 'probe_shell_a'
+  | 'probe_shell_b'
+  | 'probe_power'
+  | 'probe_battery'
+  | 'probe_battery_cradle'
   | 'reentry2d';
 
 export function generateLiveScadSource(
@@ -945,6 +951,16 @@ simplified_cf_release_with_trigger_actuator();
 `;
   }
 
+  if (target === 'probe_shell_a' || target === 'probe_shell_b') {
+    const half=target === 'probe_shell_a' ? -1 : 1;
+    return masterProbeScad(scad,false,true)
+      .replace('view="section";',`view="printed_shell";`)
+      .replace('if(view=="plan")',`if(view=="printed_shell") shell_half(${half});\nelse if(view=="plan")`);
+  }
+  if (target === 'probe_shoulder' || target === 'probe_power' || target === 'probe_battery' || target === 'probe_battery_cradle') {
+    const view = target === 'probe_shoulder' ? 'shoulder' : target === 'probe_power' ? 'power' : target === 'probe_battery' ? 'battery' : 'battery_cradle';
+    return masterProbeScad(scad, false, true).replace('view="section";', `view="${view}";`);
+  }
   if (target === 'probe_mech') return masterProbeScad(scad, true);
 
   if (target === 'reentry2d') {

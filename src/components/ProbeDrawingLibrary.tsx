@@ -76,6 +76,25 @@ export function ProbeDrawingLibrary() {
         <a className={style} href={assetHref(index?.pdf ?? 'probe-three-view-sheets.pdf')} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open full drawing set (PDF)</a>
       </article>
     </div>
+    <article id="probe-battery-packaging" className="scroll-mt-28 rounded-lg border border-slate-200 bg-slate-50 p-4">
+      <h3 className="font-bold text-slate-950">Per-probe battery packaging</h3>
+      <p className="my-2 text-sm text-slate-700">Two transverse primary-cell envelopes and a cradle sit inside the 60 × 57 × 33 mm planning box below the crown. Computer, controller, and radio mounts are shown separately. The cassette is a mechanical concept, not a selected battery pack.</p>
+      <div className="flex flex-wrap gap-2">
+        <a className={style} href={base + 'probe-battery-fit.pdf'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open installation drawing</a>
+        <a className={style} href="/assets/current-cad/A/probe_battery.stl" download><Images size={16} aria-hidden="true"/>Download cassette STL</a>
+        <a className={style} href="/assets/current-cad/A/probe_battery_cradle.stl" download><Images size={16} aria-hidden="true"/>Download cradle STL</a>
+        <a className={style} href="/assets/current-cad/A/probe_power.stl" download><Images size={16} aria-hidden="true"/>Download battery and boards STL</a>
+      </div>
+    </article>
+    <article id="probe-shoulder-reinforcement" className="scroll-mt-28 rounded-lg border border-slate-200 bg-slate-50 p-4">
+      <h3 className="font-bold text-slate-950">Integral top-hat reinforcement</h3>
+      <p className="my-2 text-sm text-slate-700">Each clamshell half includes six curved triangular gussets. Each rib has a blended lower toe and broad upper foot. The twelve webs are spaced 30° apart, clocked 15° off the service split. The full-ring section is for inspection only; there is no separate gusset part.</p>
+      <div className="flex flex-wrap gap-2">
+        <a className={style} href={base + 'probe-shoulder-reinforcement.pdf'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open shoulder section and rib detail</a>
+        <a className={style} href="/assets/current-cad/A/probe_shell_a.stl" download><Images size={16} aria-hidden="true"/>Clamshell half A STL</a>
+        <a className={style} href="/assets/current-cad/A/probe_shell_b.stl" download><Images size={16} aria-hidden="true"/>Clamshell half B STL</a>
+      </div>
+    </article>
     <article id="top-hat-stowage" className="scroll-mt-28 rounded-lg border border-slate-200 bg-slate-50 p-4">
       <h3 className="font-bold text-slate-950">Recessed top-hat stowage</h3>
       <p className="my-2 text-sm text-slate-700">The Ø88 × 17 mm recess stows the folded parachute and shrouds inside a perimeter groove for one piano-wire antenna. Separate breakaway lines anchored inside the carrier top pull out the antenna and the parachute after the probe drops. Packed fit, payout and snag-free deployment are not yet verified.</p>

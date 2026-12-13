@@ -3,7 +3,7 @@
 // Prototype fixed blade wiper; no validation of cleaning, seal leakage or control protection.
 // Closed assay lid notch is separate from the unchanged top-hat parachute and antenna recess.
 $fn=52;
-view="plan"; // [section,assembled,mechanisms,carousel,open_lid,vial_detail,plan,crown,crown_empty,breakaway,cavity,legacy_fail,park_clearance,dose_clearance,dose_cavity,dose_cavity_low,dose_cavity_high]
+view="plan"; // [section,assembled,mechanisms,carousel,open_lid,vial_detail,plan,crown,crown_empty,breakaway,power,battery,battery_cradle,power_envelope,shoulder,cavity,legacy_fail,park_clearance,dose_clearance,dose_cavity,dose_cavity_low,dose_cavity_high]
 vial_count=14;
 station_count=15;
 index_position=0; // [0:14]
@@ -128,14 +128,50 @@ module lifted_seal(lift=seal_lift){
     }
   }
 }
+// External shoulder load-transfer ribs. 15-degree clock offset keeps rib roots
+// away from both longitudinal service seams. Native geometry is not impact proof.
+shoulder_gusset_count=12;
+shoulder_gusset_pitch=30;
+shoulder_gusset_clock=15;
+shoulder_gusset_t=4.0;
+shoulder_gusset_drop=32;
+assert(shoulder_gusset_count*shoulder_gusset_pitch==360);
+// Blended lower toe with an axial tangent and a broad top-hat foot.
+// The conservative outward blend is not a strength-equivalent mass reduction.
+function shoulder_blend(a,b,c,d,t)=a*pow(1-t,3)+3*b*pow(1-t,2)*t+3*c*(1-t)*t*t+d*t*t*t;
+module shoulder_gusset(){
+  r=lower_od/2; R=upper_od/2; z=shoulder_z;
+  slope=(R-.7-(r+.25))/33.5;
+  join=r+.25+5*slope;
+  toe=[for(i=[0:12]) let(t=i/12)
+    [shoulder_blend(r-.2,r-.2,join-slope*8/3,join,t),z-shoulder_gusset_drop+8*t]];
+  web=[for(i=[1:24]) let(t=i/24)
+    [join+slope*28.5*t+.72*pow(sin(180*t),2),z-24+28.5*t]];
+  rotate([90,0,0]) linear_extrude(height=shoulder_gusset_t,center=true)
+    polygon(concat([[r-1.15,z-shoulder_gusset_drop]],toe,web,[[R-.7,z+5.2],[R-3.9,z+5.2],[r-1.15,z-1]]));
+}
+module shoulder_gussets(){
+  for(i=[0:shoulder_gusset_count-1])
+    rotate([0,0,shoulder_gusset_clock+i*shoulder_gusset_pitch]) shoulder_gusset();
+}
+module reinforced_shouldering(){
+  intersection(){
+    shell_blank();
+    translate([0,0,shoulder_z-shoulder_gusset_drop-1])
+      cylinder(d=upper_od+2,h=shoulder_gusset_drop+11);
+  }
+}
 module shell_blank(){
   difference(){
+    union(){
     rotate_extrude() polygon([
       [lower_od/2-shell_wall,nose_z],[lower_od/2,nose_z],
       [lower_od/2,shoulder_z-3],[upper_od/2,shoulder_z+3],[upper_od/2,length-2],
       [upper_od/2-2,length],[upper_od/2-2.5,length-.8],[upper_od/2-2.5,shoulder_z+4],
       [lower_od/2-shell_wall,shoulder_z-2]
     ]);
+      shoulder_gussets();
+    }
     // Screw counterbores along both service edges.
     for(s=[-1,1], z=[shoulder_z+9,length-9])
       translate([s*(upper_od/2-3.3),0,z]) rotate([90,0,0]) cylinder(d=2.4,h=12,center=true);
@@ -320,14 +356,14 @@ module cable_run(points,d=1) {
   }
 }
 module avionics_and_chute(){
-  board_z=236; board_y=-22;
+  board_z=236; board_y=-33;
   // Removable tray and PCB have corresponding four bores on a 46 × 23 pattern.
   color("#357b63") difference(){
     translate([-27,board_y-1.7,board_z]) cube([54,1.7,29]);
     for(s=[-1,1], zz=[3,26])
       translate([s*23,board_y+1,board_z+zz]) rotate([90,0,0]) cylinder(d=2.2,h=6,$fn=24);
   }
-  for(s=[-1,1]) color("#737f8a") translate([s*23-2.45,board_y-8.5,board_z-.6]) difference(){
+  for(s=[-1,1]) color("#737f8a") translate([s*23-2.45,board_y-6.1,board_z-.6]) difference(){
     cube([4.9,1.85,30.2]);
     for(zz=[3.6,26.6]) translate([2.45,2.1,zz]) rotate([90,0,0]) cylinder(d=2.2,h=2.5,$fn=24);
   }
@@ -342,9 +378,85 @@ module avionics_and_chute(){
   color("#b7a992") for(i=[0:6])
     translate([-16+5.3*i,board_y,board_z+23.7]) cube([2.2,.72,1.1]);
   color("#ded0a7") for(xp=[-14,14]) translate([xp-4,board_y-.03,board_z+.7]) cube([8,2.3,2.4]);
-  color("#9a6145") cable_run([[-18,board_y-2,board_z+1],[-29,-25,board_z-2],[-29,-19,rim_z+16]],.98);
-  color("#c69f59") cable_run([[18,board_y-2,board_z+1],[29,-25,board_z-2],[29,-19,rim_z+17]],.98);
+  color("#9a6145") cable_run([[-18,board_y-2,board_z+1],[-17,-24,board_z-2],[-14,-16,shoulder_z+5],[-13,-15,rim_z+16]],.98);
+  color("#c69f59") cable_run([[18,board_y-2,board_z+1],[17,-24,board_z-2],[14,-16,shoulder_z+5],[13,-15,rim_z+17]],.98);
 }
+
+// Upper-head power packaging. Two Ø26 x 50.4 cells lie across Y.
+// The 60 x 57 x 33 X/Y/Z box is a planning envelope, not an occupied solid.
+battery_x=60;
+battery_y=57;
+battery_z=33;
+battery_base=244;
+battery_pitch=30;
+battery_cell_d=26;
+battery_cell_l=50.4;
+battery_center_z=battery_base+battery_z/2;
+module battery_envelope(){
+  color("#4f8e92",.23) translate([-battery_x/2,-battery_y/2,battery_base])
+    cube([battery_x,battery_y,battery_z]);
+}
+module battery_cells(){
+  for(x=[-battery_pitch/2,battery_pitch/2]) {
+    color("#c08845") translate([x,0,battery_center_z]) rotate([90,0,0])
+      cylinder(d=battery_cell_d,h=battery_cell_l,center=true,$fn=44);
+    color("#b0b7b9") for(y=[-24.7,24.7])
+      translate([x,y,battery_center_z]) rotate([90,0,0])
+        cylinder(d=23.9,h=.72,center=true,$fn=40);
+    color("#d3d8d3") translate([x,25.1,battery_center_z]) rotate([90,0,0])
+      cylinder(d=7.3,h=1.6,center=true,$fn=26);
+  }
+}
+module battery_cradle(){
+  // Keeper hoops, end braces and four carrier mounting pilots; no shock credit.
+  color("#476777") difference(){
+    union(){
+      for(x=[-15,15],y=[-22,22])
+        translate([x,y,battery_center_z]) rotate([90,0,0]) ring(29.8,26.5,3);
+      for(y=[-23,23]) {
+        translate([-29,y-2.1,battery_base]) cube([58,4.2,2.5]);
+        for(x=[-24,24])
+          translate([x-3,y-2,battery_base+1.8]) cube([6,4,1.6]);
+        translate([-23,y-1.35,battery_base+30.45]) cube([46,2.7,2.55]);
+      }
+      // Slender side rails tie the end shoulders without filling the central lane.
+      for(x=[-29.9,28.3])
+        translate([x,-23.8,battery_base+15.0]) cube([1.6,47.6,2.4]);
+    }
+    for(x=[-24,24],y=[-23,23])
+      translate([x,y,battery_base-.13]) cylinder(d=2.35,h=4.9,$fn=26);
+  }
+}
+module battery_cassette(){
+  battery_cradle(); battery_cells();
+}
+module positive_bay_board(x,kind){
+  // Flight computer and radio are separate concept envelopes, not selected PCBs.
+  y=33; z=247;
+  bw=kind=="computer"?25:23;
+  bh=kind=="computer"?25:23;
+  color(kind=="computer"?"#286f65":"#447274") difference(){
+    translate([x-bw/2,y,z]) cube([bw,1.5,bh]);
+    for(dx=[-8.6,8.6], dz=[3,bh-3])
+      translate([x+dx,y+1.7,z+dz]) rotate([90,0,0]) cylinder(d=1.8,h=2.1,$fn=22);
+  }
+  color("#243f48") translate([x-5.2,y-1.5,z+8]) cube([10.4,1.58,8.1]);
+  color("#c2a363") for(i=[0:6])
+    translate([x-6.1+i*1.68,y-.65,z+3.5]) cube([.82,.7,1.3]);
+  color("#81929b") for(dx=[-8.6,8.6],dz=[3,bh-3])
+    translate([x+dx,y+1.46,z+dz]) rotate([-90,0,0]) ring(3.8,1.75,3.65);
+  for(dx=[-8.6,8.6]) color("#8296a3") difference(){
+    translate([x+dx-1.8,y+4.9,z+1]) cube([3.6,1.65,bh-2]);
+    for(dz=[3,bh-3]) translate([x+dx,y+6.8,z+dz]) rotate([90,0,0])
+      cylinder(d=1.8,h=2.45,$fn=22);
+  }
+}
+module flight_computer_bay(){ positive_bay_board(-14,"computer"); }
+module radio_bay(){ positive_bay_board(14,"radio"); }
+module upper_power_hardware(){
+  battery_cassette(); avionics_and_chute(); flight_computer_bay(); radio_bay();
+}
+
 // Recessed crown, perimeter groove and two independent pull-away lines.
 // Stowed solids and separate schematic deployment state are not qualification evidence.
 // Fixed feed-through; one continuous spring-wire antenna, no reel.
@@ -431,7 +543,7 @@ module carrier_breakaway(){
   color("#34928f") cable_run([[7,2,crown_floor+12],[11,13,length+4],chute_anchor],.48);
 }
 module probe_stack(inspect=false){
-  nose_and_auger(); drive_and_bearings(inspect); auger_motor_mount(); rotor(); lifted_seal(); sample_tools(); avionics_and_chute(); crown_stowage();
+  nose_and_auger(); drive_and_bearings(inspect); auger_motor_mount(); rotor(); lifted_seal(); sample_tools(); upper_power_hardware(); crown_stowage();
 }
 
 
@@ -511,6 +623,11 @@ module drive_obstacle(){
   translate([0,0,drive_top-2.85]) ring(41.6,19.2,2.5);
 }
 if(view=="plan") projection(cut=true) translate([0,0,-(rim_z-2)]) occupied_stations(index_position,rotor_offset) translate([0,0,vial_z]) vial();
+else if(view=="power") upper_power_hardware();
+else if(view=="battery") battery_cassette();
+else if(view=="battery_cradle") battery_cradle();
+else if(view=="power_envelope") { upper_power_hardware(); battery_envelope(); }
+else if(view=="shoulder") reinforced_shouldering();
 else if(view=="cavity") cavity();
 else if(view=="legacy_fail") intersection(){full_lid_sweep(); tools_for_closing(legacy=true);}
 else if(view=="park_clearance") intersection(){full_lid_sweep(.5); tools_for_closing();}

@@ -24,6 +24,12 @@ from reportlab.lib.pagesizes import landscape, A4
 TARGETS={
     'probe': '14-vial probe assembly cutaway',
     'probe_mech': '14-vial probe internal mechanisms',
+    'probe_shoulder': 'Shoulder section, 12 integral ribs (inspection)',
+    'probe_shell_a': 'Clamshell half A with six integral ribs',
+    'probe_shell_b': 'Clamshell half B with six integral ribs',
+    'probe_power': 'Upper power bay and separate probe boards',
+    'probe_battery': 'Two-cell primary battery cassette',
+    'probe_battery_cradle': 'Two-cell cassette cradle and mounting holes',
     'probe_plan': '15-slot carousel bore plan (14 vials, 1 empty bay)',
     'carrier_release': 'Carrier and release detail',
     'mortar_cutaway': 'Parachute mortar cutaway',
@@ -159,8 +165,8 @@ def probe_sheet(pdf,destination,key,title,source_sha,mesh_sha,mesh,tri,engine,in
     pdf.saveState();pdf.translate(44,z0+104);pdf.rotate(90);txt(0,0,'298 NOMINAL OVERALL',8.5,True);pdf.restoreState()
     leaders([
         (290,28,'Recessed top-hat stowage','Folded canopy, shroud packs and piano wire in a perimeter groove.'),
-        (249,-18,'Avionics and seam attachments','Component packages, headers, mounts and harness routing.'),
-        (224,32,'Open-web load bridge','Ribbed shoulder saddle and three counterbored mounting pads.'),
+        (260,-17,'Two-cell power bay and avionics','Horizontal cells below crown; separate controller, computer and radio packages.'),
+        (220,42,'External shoulders and internal load bridge','12 curved triangular gussets, printed into the two clamshell halves; 30° pitch.'),
         (215,15,'14 independent liftable lids','Separate seal lands, pressure ports, PCBs and lid MEMS.'),
         (206,-17,'Integrated fixed scraper and rim wiper','One fixed chute, ERM and trailing wiper share the lid relief.'),
         (158,-15,'14-vial rotor and cut-open sleeve','Two wall faces with 1.00 clear gap; center auger shown.'),
@@ -305,6 +311,21 @@ def make_pdf(destination,key,title,source_sha,mesh_sha,tri,engine,inspection=Non
         # The same common projection scale is retained in each frame.
         pdf.drawImage(ImageReader(buff),x,y-178,width=256,height=178)
     pdf.setFillColor(HexColor('#123549'));pdf.setFont('Helvetica-Bold',9)
+    if title in (TARGETS['probe_power'],TARGETS['probe_battery'],TARGETS['probe_battery_cradle']):
+        pdf.drawString(28,94,'PER-PROBE CASSETTE DESIGN BOX: 60 X × 57 Y × 33 Z mm, z=244–277. Cell axes parallel to Y.')
+        pdf.setFont('Helvetica',8.2)
+        pdf.drawString(28,80,'Two Ø26 × 50.4 mm reference envelopes. 152–176 g with margin versus 264 g storage allocation. No heater or supercap fitted.')
+        pdf.setFont('Helvetica-Bold',9)
+    if title==TARGETS['probe_shoulder']:
+        pdf.drawString(28,94,'12 exterior webs at 30° centres; 15° clocking keeps ribs away from the two clamshell seams.')
+        pdf.setFont('Helvetica',8.2)
+        pdf.drawString(28,80,'Inspection slice only: print the two clamshell halves, each with six integral 4 mm webs. Strength and release fit remain unverified.')
+        pdf.setFont('Helvetica-Bold',9)
+    if title in (TARGETS['probe_shell_a'],TARGETS['probe_shell_b']):
+        pdf.drawString(28,94,'One native solid shell half with six integrated ribs. No separate gussets or fasteners.')
+        pdf.setFont('Helvetica',8.2)
+        pdf.drawString(28,80,'Opposite half mirrors the radial layout. Concept only; print layup, joint strength and impact survival are unverified.')
+        pdf.setFont('Helvetica-Bold',9)
     pdf.drawString(28,65,'Source-identical visible projection; occluded features remain in the linked SCAD and STL. Concept only; not release for fabrication.')
     pdf.setFont('Helvetica',8)
     pdf.drawString(28,50,f'{engine}   |   X × Y × Z extent: '+' × '.join(f'{d:.2f}' for d in dims)+f' mm   |   {len(tri):,} triangles   |   '+('Closed 2-manifold edge count' if mesh[-1] else 'Non-manifold edges: inspect before manufacturing'))
@@ -368,7 +389,11 @@ def main():
     args=p.parse_args()
     out=args.output.resolve();src=args.sources.resolve()
     process=subprocess.run(['openscad','--version'],capture_output=True,text=True,check=True);engine=(process.stdout+process.stderr).strip()
-    records={'engine':engine,'baseline':'15-slot clockwise carousel with fixed wiper and recessed crown','designNotes':[
+    records={'engine':engine,'baseline':'15-slot carousel, two-cell power bay and reinforced top hat','designNotes':[
+        {'title':'Twelve external shoulder gussets',
+         'reason':'Six curved triangular webs are integral to each clamshell print, at 30° pitch and 15° off the seams; they connect the lower shell to the top hat within the nominal Ø100 mm exterior. This is a conceptual load path, not verified penetration survival.'},
+        {'title':'Dedicated two-cell primary battery envelope',
+         'reason':'60 × 33 × 57 mm estimated pack oriented 60 X × 57 Y × 33 Z. Two horizontal Ø26 × 50.4 mm reference cells and their cradle sit below the crown. Computer, controller and radio envelopes are separate. Heat or buffer is not fitted; pack, thermal and shock qualification remain open.'},
         {'title':'Recessed top-hat stowage',
          'reason':'Nominal Ø88 x 17 mm crown bay houses the folded chute, lateral shroud coils and one piano-wire antenna in an integral perimeter groove below the top datum. Physical pack, payout and RF testing are outstanding.'},
         {'title':'14-vial packaging, not a flight release',

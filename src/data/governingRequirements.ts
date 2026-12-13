@@ -79,10 +79,10 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     verification:'Test lid-home interlock, C-ring stiffness and simultaneous seal compression. Measure leakage-induced pressure drift over the observation interval and require it to stay within an allocated share of the smallest reportable pressure signal. Repeat with coarse and fine simulant, cold and post-impact; check indexing torque and blade wear.',
   },{
     id:'P-05',group:'Probe & sampling',scope:'2029 precursor',
-    requirement:'Support the 14-vial assembly within the nominal Ø65 mm body and 10 mm radial shell. Use the printed carbon-composite outer wall and fixed sleeve around the auger as parallel concept load paths to the top-hat bulkhead. The rotating screw, drive, vessels and sensors are not primary struts. Retain and protect the rotor, lids and sensors during impact.',
+    requirement:'Support the 14-vial assembly within the nominal Ø65 mm body and 10 mm radial shell. Use the printed carbon-composite outer wall and fixed sleeve around the auger as parallel concept load paths to the top-hat bulkhead. The rotating screw, drive, vessels and sensors are not primary struts. Retain and protect the rotor, lids and sensors during impact. Print six integral triangular external gussets with each clamshell half, totaling twelve at 30° pitch. Use a blended lower toe and broad upper foot without thinning the root. Clock the gussets 15° off the service splits and retain the nominal 100 mm top-hat envelope.',
     source:'December 12 14-vial carousel and impact-survival trade study',
     evidence:'Geometry and first-order loads only. The 10,000 g axial screen is not a qualification result; assembled mass and component shock remain open.',
-    verification:'Qualify the actual printed layup, end rings and joints. Instrument the nose, rotor and lid during representative axial and off-axis impact. Verify sealed-vial isolation and full post-impact operation.',
+    verification:'Qualify the actual printed layup, rib roots, clamshell seams, end rings and joints. Do not accept mass removal as strength-equivalent without comparative evidence. Instrument the nose, rotor and lid during representative axial and off-axis impact. Verify sealed-vial isolation and full post-impact operation.',
   },{
     id:'P-06',group:'Probe & sampling',scope:'2029 precursor',
     requirement:'Stow the folded probe parachute and shrouds below the top-hat rim. Stow one piano-wire antenna in a circular groove near the outside edge, with its fixed lead transitioning from the nominal vertical installed direction into the horizontal coil. Attach separate weak pull-away lines from inside the carrier top to the free antenna end and to the packed parachute. After the probe drops, each line shall extract its own item and then break away. The antenna root and parachute bridle remain attached to the probe.',
@@ -95,6 +95,12 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     source:'Owner-selected seal priority; December 12 clockwise carousel and seal-cleaning trade',
     evidence:'The thin compliant blade is the first prototype and a brush is the comparator. No new actuator is required. The independent control protection is not yet designed.',
     verification:'Measure leakage, control contamination, reagent carryover, residual grit, blade debris and peak torque on the same rig. Validate control shielding or another independent exclusion method; do not infer protection from skipping dosing.',
+  },{
+    id:'P-08',group:'Probe & sampling',scope:'2029 precursor',
+    requirement:'Reserve a dedicated 60 × 57 × 33 mm upper-head power envelope per probe at z=244–277 mm. The nominal two-cell cassette sits below the unchanged parachute/antenna crown. Package the flight computer, controller and radio separately, with removable mounts and serviceable wiring outside the battery envelope.',
+    source:'Owner-directed per-probe power-storage trade and mechanical fit review',
+    evidence:'Native OpenSCAD locates two reference Ø26 × 50.4 mm primary cells and their mounting cradle. Estimated storage mass is 152–176 g with margin against a 264 g per-probe allocation. This is not flight cell selection or an updated total mass closure.',
+    verification:'Check actual connector and removal clearances, shock restraint, thermal behavior, cold pulse current, installed center of gravity and mass. Heat and optional capacitor buffering are trade options, not installed hardware.',
   },{
     id:'S-01',group:'Science & assay',scope:'2029 precursor',
     requirement:'Provide 14 individually identified assay positions and maintain sterile preloads. The demonstration allocates five matched D/L pairs (glucose, ribose, glyceraldehyde, lactate and alanine), formate, a null control, an Abiotic comparison and a Procedural blank. Composition and acceptance criteria are provisional. The precursor readout is pressure.',
@@ -129,7 +135,7 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     id:'S-06',group:'Science & assay',scope:'2029 precursor',
     requirement:'Use the flight computer as the master for all probe operations. A separate controller board shall execute commands and report readings and faults; interface to 14 lid MEMS sensors by flex, 14 rotor piezos via a rotating-to-fixed electrical interface, the scraper ERM motor, the single auger stepper that both rotates and advances the auger, and the radio. The controller shall manage and protect battery and/or supercapacitor power, provide protected computer startup power, and enable loads as commanded. Both boards and all probe loads shall use the probe’s own power allotment, independently of the carrier and reentry module after release. Before release, support an isolated carrier-fed keep-alive rail. Prevent backfeed or charging of primary cells, and transfer to probe power at separation without resetting or losing mission state.',
     source:'December 12 owner-specified computer, controller, harness and energy-storage architecture; electrical drawings E-01 to E-03.',
-    evidence:'Schematic harness, logical channel and power diagrams; no adapter, bus, pinout, power rating or rotating feedthrough has been selected.',
+    evidence:'Schematic harness, logical channel, power and separate mechanical board envelopes; no adapter, bus, pinout, power rating or rotating feedthrough has been selected.',
     verification:'Verify lid flex travel, post-impact harness continuity, rotating interface and vial channel identity, piezo drive/read isolation, computer command authority, storage protection, and carrier-to-probe handoff under open and intermittent connection.',
   },{
     id:'C-01',group:'Relay & assurance',scope:'2029 precursor',

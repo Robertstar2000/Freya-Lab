@@ -18,7 +18,7 @@ test('component drawing schedule ships with the exact shared probe source and al
  assert.ok(index.drawings.length>=24);
  assert.equal(new Set(index.drawings.map(r=>r.id)).size,index.drawings.length);
  assert.equal(new Set(index.drawings.map(r=>r.page)).size,index.drawings.length);
- for(const id of ['nose','auger','sleeve','auger-mount','rotor','scraper-erm','wedge-vial','lid-pod','scraper','wiper','pcb','chute','antenna'])
+ for(const id of ['nose','auger','sleeve','auger-mount','rotor','scraper-erm','wedge-vial','lid-pod','scraper','wiper','pcb','chute','antenna','battery-cassette','battery-cradle','flight-computer','radio-board','external-gusset','reinforced-shoulder'])
    assert.ok(index.drawings.some(r=>r.id===id),`no drawing for ${id}`);
  for(const r of index.drawings){
    assert.ok(Number.isInteger(r.page)&&r.page>0);
@@ -56,4 +56,12 @@ test('the penetration and first-results timeline is available from the probe dra
  const ui=readFileSync(new URL('../src/components/ProbeDrawingLibrary.tsx',import.meta.url),'utf8');
  assert.match(ui,/probe-first-results-timeline\.pdf/);
  assert.match(ui,/not a flight schedule/);
+});
+
+test('probe installation and integral shoulder section drawings ship with STL links',()=>{
+ for(const filename of ['probe-battery-fit.pdf','probe-shoulder-reinforcement.pdf']) assert.equal(pdf(filename),'%PDF');
+ const ui=readFileSync(new URL('../src/components/ProbeDrawingLibrary.tsx',import.meta.url),'utf8');
+ assert.match(ui,/six curved triangular gussets/);
+ assert.match(ui,/probe_shell_a\.stl/);
+ assert.match(ui,/probe_shell_b\.stl/);
 });

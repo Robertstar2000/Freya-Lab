@@ -1,17 +1,17 @@
 {
-  "sourceSha256": "6d9eecd5d8956707c73c033af8b70e307ab29e8ceb3fc6bae1825e7a40854c69",
+  "sourceSha256": "6fab89cc12f382eb960d468493206bf1bbf993ed169371bb4d010377c78e9294",
   "pdf": "probe-three-view-sheets.pdf",
   "drawings": [
     {
       "id": "shell-a",
-      "title": "Composite service shell · negative Y",
+      "title": "Clamshell half A with six integral ribs",
       "page": 1,
       "description": "Shell half with seam lips and service counterbores. The composite layup is not modeled.",
       "svg": "three-view-shell-a.svg"
     },
     {
       "id": "shell-b",
-      "title": "Composite service shell · positive Y",
+      "title": "Clamshell half B with six integral ribs",
       "page": 2,
       "description": "Opposite shell half, with model-native service edge and counterbores.",
       "svg": "three-view-shell-b.svg"
@@ -235,9 +235,9 @@
     },
     {
       "id": "pcb",
-      "title": "Probe avionics PCB assembly",
+      "title": "Probe controller board",
       "page": 34,
-      "description": "Board with four mounting bores and simplified electronic / header package envelopes.",
+      "description": "Controller board on the aft side of the cassette, with four mount bores and header envelopes.",
       "svg": "three-view-pcb.svg"
     },
     {
@@ -309,6 +309,62 @@
       "page": 44,
       "description": "Recessed canopy, lateral shroud bundles, perimeter antenna groove and integrated crown tray.",
       "svg": "three-view-crown-stowed.svg"
+    },
+    {
+      "id": "power-bay",
+      "title": "Upper probe power and avionics",
+      "page": 45,
+      "description": "Battery cassette in the middle; controller on the aft side, flight computer and radio on the opposite side.",
+      "svg": "three-view-power-bay.svg"
+    },
+    {
+      "id": "battery-cassette",
+      "title": "Two-cell primary battery cassette",
+      "page": 46,
+      "description": "Installation envelope 60 × 57 × 33 mm (X/Y/Z); cells lie on their sides, above the auger motor and below the crown.",
+      "svg": "three-view-battery-cassette.svg"
+    },
+    {
+      "id": "battery-cradle",
+      "title": "Battery cradle, straps and feet",
+      "page": 47,
+      "description": "Four Ø2.35 mm mounting pilots and nominal retention hoops. Strength and shock retention are not qualified.",
+      "svg": "three-view-battery-cradle.svg"
+    },
+    {
+      "id": "battery-cells",
+      "title": "Two reference primary cells",
+      "page": 48,
+      "description": "Two Ø26 × 50.4 mm catalog packaging envelopes; chemistry and delivered capacity are selected by test, not geometry.",
+      "svg": "three-view-battery-cells.svg"
+    },
+    {
+      "id": "flight-computer",
+      "title": "Flight computer board and mounts",
+      "page": 49,
+      "description": "25 × 25 mm concept board envelope with four mounting points. No board selection or pinout is implied.",
+      "svg": "three-view-flight-computer.svg"
+    },
+    {
+      "id": "radio-board",
+      "title": "Probe radio board and mounts",
+      "page": 50,
+      "description": "23 × 23 mm concept board envelope with four mounting points. No selected radio or RF qualification is implied.",
+      "svg": "three-view-radio-board.svg"
+    },
+    {
+      "id": "external-gusset",
+      "title": "Integral triangular shoulder rib detail",
+      "page": 51,
+      "description": "Reference feature, not a discrete part. Six ribs print with each shell half; 4 mm typical web and 32 mm drop.",
+      "svg": "three-view-external-gusset.svg"
+    },
+    {
+      "id": "reinforced-shoulder",
+      "title": "Top-hat shoulder with all twelve gussets",
+      "page": 52,
+      "description": "Source-native shoulder band. Gussets stay within Ø100 mm and sit 15 degrees off the two shell seams; no impact qualification.",
+      "svg": "three-view-reinforced-shoulder.svg"
     }
   ]
 }

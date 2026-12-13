@@ -1,7 +1,15 @@
 {
   "engine": "OpenSCAD version 2021.01",
-  "baseline": "15-slot clockwise carousel with fixed wiper and recessed crown",
+  "baseline": "15-slot carousel, two-cell power bay and reinforced top hat",
   "designNotes": [
+    {
+      "title": "Twelve external shoulder gussets",
+      "reason": "Six curved triangular webs are integral to each clamshell print, at 30\u00b0 pitch and 15\u00b0 off the seams; they connect the lower shell to the top hat within the nominal \u00d8100 mm exterior. This is a conceptual load path, not verified penetration survival."
+    },
+    {
+      "title": "Dedicated two-cell primary battery envelope",
+      "reason": "60 \u00d7 33 \u00d7 57 mm estimated pack oriented 60 X \u00d7 57 Y \u00d7 33 Z. Two horizontal \u00d826 \u00d7 50.4 mm reference cells and their cradle sit below the crown. Computer, controller and radio envelopes are separate. Heat or buffer is not fitted; pack, thermal and shock qualification remain open."
+    },
     {
       "title": "Recessed top-hat stowage",
       "reason": "Nominal \u00d888 x 17 mm crown bay houses the folded chute, lateral shroud coils and one piano-wire antenna in an integral perimeter groove below the top datum. Physical pack, payout and RF testing are outstanding."
@@ -25,13 +33,13 @@
         "id": "probe",
         "title": "14-vial probe assembly cutaway",
         "source": "probe.scad",
-        "sourceSha256": "6d9eecd5d8956707c73c033af8b70e307ab29e8ceb3fc6bae1825e7a40854c69",
+        "sourceSha256": "6fab89cc12f382eb960d468493206bf1bbf993ed169371bb4d010377c78e9294",
         "mesh": "probe.stl",
-        "meshSha256": "d8aaa4e2cb08cba2bccdf0798fde0ed0c5ec1cc27b53d8d5917846cad007a1a1",
+        "meshSha256": "586c10556d89ae4dc1fd6d060afec3f7fa430923f7eb4196dadcb66eaee06517",
         "pdf": "probe.pdf",
-        "pdfSha256": "a0ea82739d7d9d9175c979168e9203205a2205db8580c6fc6228c866a9b50d95",
+        "pdfSha256": "c95848ba76e7c99212db4072752bcf758ab2cea9a034437a031268bb1929b2e2",
         "preview": "probe.png",
-        "triangles": 41474,
+        "triangles": 53174,
         "boundsMm": [
           99.966,
           98.4,
@@ -43,13 +51,13 @@
         "id": "probe_mech",
         "title": "14-vial probe internal mechanisms",
         "source": "probe_mech.scad",
-        "sourceSha256": "7cde20079fdd8739ec72f063dbda1d113957e63560b7f00efae9dcdf3fe038f2",
+        "sourceSha256": "5ac778ee622f63d6b7375b215fd33cf37e82cdbb1eb3088ab5c396ba1163c514",
         "mesh": "probe_mech.stl",
-        "meshSha256": "0c13e719d85faeeeb19f98fa9248a653bde6367ad2e0a20ce2390f8cdc6b77ec",
+        "meshSha256": "3cd6a9f2af11ae56b5ae83bdbeebe6fc54492fc72e5100a6ee61b44ae11c45de",
         "pdf": "probe_mech.pdf",
-        "pdfSha256": "bc90f6ad2453d9f2679687ef64dc5a6479a90b9fca78054c9d7a81a9bacf1b98",
+        "pdfSha256": "2fd8557be5b4db9f97848f19abb5778dbdfd3d10a9aab0f3083fed814e934bab",
         "preview": "probe_mech.png",
-        "triangles": 41328,
+        "triangles": 51394,
         "boundsMm": [
           96.8,
           96.8,
@@ -58,10 +66,118 @@
         "closedEdgeTopology": true
       },
       {
+        "id": "probe_shoulder",
+        "title": "Shoulder section, 12 integral ribs (inspection)",
+        "source": "probe_shoulder.scad",
+        "sourceSha256": "68e22596dff0233732885bf8cf26e14cc711b07a069f367799a6a34e79644c85",
+        "mesh": "probe_shoulder.stl",
+        "meshSha256": "90761effa3d7b8f513463109c4c82bf9886ddcc5a3c5f34b1f476ff0dd41062e",
+        "pdf": "probe_shoulder.pdf",
+        "pdfSha256": "de61a9c98c00a475d3bb6dccb0a044f115ce68332df430d524741431d26de0a4",
+        "preview": "probe_shoulder.png",
+        "triangles": 4360,
+        "boundsMm": [
+          100.0,
+          100.0,
+          43.0
+        ],
+        "closedEdgeTopology": true
+      },
+      {
+        "id": "probe_shell_a",
+        "title": "Clamshell half A with six integral ribs",
+        "source": "probe_shell_a.scad",
+        "sourceSha256": "3ce6db8fb7a6f8941a32b5b7d373a6ba3c1db5e3ce80d68934d14759b23772f4",
+        "mesh": "probe_shell_a.stl",
+        "meshSha256": "f8d473bb894de5af311d66618239efbdbaddde232d0ec32450abc3d87d9079bd",
+        "pdf": "probe_shell_a.pdf",
+        "pdfSha256": "fe090881f8270e4b82b321f900d29c7a1791bc5e85bf6f1cb58adb10d8eb84cb",
+        "preview": "probe_shell_a.png",
+        "triangles": 2554,
+        "boundsMm": [
+          99.966,
+          49.72,
+          256.0
+        ],
+        "closedEdgeTopology": true
+      },
+      {
+        "id": "probe_shell_b",
+        "title": "Clamshell half B with six integral ribs",
+        "source": "probe_shell_b.scad",
+        "sourceSha256": "93516cc6033eab432547c494bfc398fc326df084edde59d65eba93e9d3d0752a",
+        "mesh": "probe_shell_b.stl",
+        "meshSha256": "9fd135e242be70875fd6111c3ec6207bd56f194cb1f50534c10876e57b0734a4",
+        "pdf": "probe_shell_b.pdf",
+        "pdfSha256": "23a49e4d6035d11efed2df953172986a91d3bc60d368b69b16e15e168548d5ad",
+        "preview": "probe_shell_b.png",
+        "triangles": 2554,
+        "boundsMm": [
+          99.966,
+          49.72,
+          256.0
+        ],
+        "closedEdgeTopology": true
+      },
+      {
+        "id": "probe_power",
+        "title": "Upper power bay and separate probe boards",
+        "source": "probe_power.scad",
+        "sourceSha256": "b49659f7c566acf206793c743b32fe3bf2d36ed177ab5b32e44019413d3b29fa",
+        "mesh": "probe_power.stl",
+        "meshSha256": "4716ef12a93744b70688630de09cd3cf687bc5de51ded6c002044ef2ed58f61e",
+        "pdf": "probe_power.pdf",
+        "pdfSha256": "b4d089b78105b2805f0f1de14bc4179a51d919cf90f91d33b7e14f4e44ca12c8",
+        "preview": "probe_power.png",
+        "triangles": 13732,
+        "boundsMm": [
+          59.8,
+          79.41,
+          59.466
+        ],
+        "closedEdgeTopology": true
+      },
+      {
+        "id": "probe_battery",
+        "title": "Two-cell primary battery cassette",
+        "source": "probe_battery.scad",
+        "sourceSha256": "dd357a529303f7f9be586326763ee6c26a98c4d6fef5db38b1c2d28be0e50f74",
+        "mesh": "probe_battery.stl",
+        "meshSha256": "27e7e39309f3a18944dbcbff8918894eabc8591cb658c7dce99bcfccf58de339",
+        "pdf": "probe_battery.pdf",
+        "pdfSha256": "501fb522a89f305ed490a8fe62078b886494c342d8c89b1b6c2dbe2f04a5ecee",
+        "preview": "probe_battery.png",
+        "triangles": 3088,
+        "boundsMm": [
+          59.8,
+          51.1,
+          33.0
+        ],
+        "closedEdgeTopology": true
+      },
+      {
+        "id": "probe_battery_cradle",
+        "title": "Two-cell cassette cradle and mounting holes",
+        "source": "probe_battery_cradle.scad",
+        "sourceSha256": "8e1a4ecf9f68e02433f42ea6ec93205cc170053c8ddf0fdb0e4ce7ceae481675",
+        "mesh": "probe_battery_cradle.stl",
+        "meshSha256": "8c81e3e63511c4416d84eb62c139a985eba14594617523dda5b4bffc1382539e",
+        "pdf": "probe_battery_cradle.pdf",
+        "pdfSha256": "1f86ecbbbe27fe252769c705c9d159445f0051e53a7dfcf54bd25b4c7460b427",
+        "preview": "probe_battery_cradle.png",
+        "triangles": 2536,
+        "boundsMm": [
+          59.8,
+          50.2,
+          33.0
+        ],
+        "closedEdgeTopology": true
+      },
+      {
         "id": "probe_plan",
         "title": "15-slot carousel bore plan (14 vials, 1 empty bay)",
         "source": "probe_plan.scad",
-        "sourceSha256": "35c36f7eb739bcd677234e4cccceaf1c6f07e3b562f86cb22ee306516a780e3e",
+        "sourceSha256": "c5c2a6c62d64341f66fab3ada92c4d37e2da4e2d728859581cc25fe1d2eaff99",
         "vector": "probe_plan.svg",
         "vectorSha256": "42c6470d32863e396438b0b7943f0ce70aec0dee380add7e200a1372c77059b9"
       },
@@ -147,13 +263,13 @@
         "id": "probe",
         "title": "14-vial probe assembly cutaway",
         "source": "probe.scad",
-        "sourceSha256": "6d9eecd5d8956707c73c033af8b70e307ab29e8ceb3fc6bae1825e7a40854c69",
+        "sourceSha256": "6fab89cc12f382eb960d468493206bf1bbf993ed169371bb4d010377c78e9294",
         "mesh": "probe.stl",
-        "meshSha256": "1978dad48c3e9465a4e7f34683617ccab996e22ef0e85e9790b1031f514f3aab",
+        "meshSha256": "586c10556d89ae4dc1fd6d060afec3f7fa430923f7eb4196dadcb66eaee06517",
         "pdf": "probe.pdf",
-        "pdfSha256": "d3161fbd80993d34fc09ead9d00fd501a2a23cf51776e395bb1fd7d25e7f9a37",
+        "pdfSha256": "adde71ecd01ef139c1791ba0ad09feb11d61b9878bf5bf247e3c53e2a2b3b5c5",
         "preview": "probe.png",
-        "triangles": 41474,
+        "triangles": 53174,
         "boundsMm": [
           99.966,
           98.4,
@@ -165,13 +281,13 @@
         "id": "probe_mech",
         "title": "14-vial probe internal mechanisms",
         "source": "probe_mech.scad",
-        "sourceSha256": "7cde20079fdd8739ec72f063dbda1d113957e63560b7f00efae9dcdf3fe038f2",
+        "sourceSha256": "5ac778ee622f63d6b7375b215fd33cf37e82cdbb1eb3088ab5c396ba1163c514",
         "mesh": "probe_mech.stl",
-        "meshSha256": "1171931a5187baaec9cde8d6c4f1ccd8c5bcebef43e6b59a70c15e4c11d63a01",
+        "meshSha256": "3cd6a9f2af11ae56b5ae83bdbeebe6fc54492fc72e5100a6ee61b44ae11c45de",
         "pdf": "probe_mech.pdf",
-        "pdfSha256": "4ebf13095217ff7f5fa1eb675a3a8b57c3a70ee32730dec7e88f08373bdc0dab",
+        "pdfSha256": "7f1ce42e8f087f4fced5c675bc6d142d43c848ea1f16442aa24d93c82cfa7d5d",
         "preview": "probe_mech.png",
-        "triangles": 41328,
+        "triangles": 51394,
         "boundsMm": [
           96.8,
           96.8,
@@ -180,10 +296,118 @@
         "closedEdgeTopology": true
       },
       {
+        "id": "probe_shoulder",
+        "title": "Shoulder section, 12 integral ribs (inspection)",
+        "source": "probe_shoulder.scad",
+        "sourceSha256": "68e22596dff0233732885bf8cf26e14cc711b07a069f367799a6a34e79644c85",
+        "mesh": "probe_shoulder.stl",
+        "meshSha256": "90761effa3d7b8f513463109c4c82bf9886ddcc5a3c5f34b1f476ff0dd41062e",
+        "pdf": "probe_shoulder.pdf",
+        "pdfSha256": "d6326a7fa9e6d7502e0da5ef3100b235909ea487531564f54658a0ca352b1313",
+        "preview": "probe_shoulder.png",
+        "triangles": 4360,
+        "boundsMm": [
+          100.0,
+          100.0,
+          43.0
+        ],
+        "closedEdgeTopology": true
+      },
+      {
+        "id": "probe_shell_a",
+        "title": "Clamshell half A with six integral ribs",
+        "source": "probe_shell_a.scad",
+        "sourceSha256": "3ce6db8fb7a6f8941a32b5b7d373a6ba3c1db5e3ce80d68934d14759b23772f4",
+        "mesh": "probe_shell_a.stl",
+        "meshSha256": "f8d473bb894de5af311d66618239efbdbaddde232d0ec32450abc3d87d9079bd",
+        "pdf": "probe_shell_a.pdf",
+        "pdfSha256": "4c0e18806f74db033b9b90ac5beacd6f984a1d9516341467492fabff90a073c8",
+        "preview": "probe_shell_a.png",
+        "triangles": 2554,
+        "boundsMm": [
+          99.966,
+          49.72,
+          256.0
+        ],
+        "closedEdgeTopology": true
+      },
+      {
+        "id": "probe_shell_b",
+        "title": "Clamshell half B with six integral ribs",
+        "source": "probe_shell_b.scad",
+        "sourceSha256": "93516cc6033eab432547c494bfc398fc326df084edde59d65eba93e9d3d0752a",
+        "mesh": "probe_shell_b.stl",
+        "meshSha256": "9fd135e242be70875fd6111c3ec6207bd56f194cb1f50534c10876e57b0734a4",
+        "pdf": "probe_shell_b.pdf",
+        "pdfSha256": "53ab934e9aec7b2ece739972c489fa8b62f71d87740f7ddbf9ee3c52909d03c8",
+        "preview": "probe_shell_b.png",
+        "triangles": 2554,
+        "boundsMm": [
+          99.966,
+          49.72,
+          256.0
+        ],
+        "closedEdgeTopology": true
+      },
+      {
+        "id": "probe_power",
+        "title": "Upper power bay and separate probe boards",
+        "source": "probe_power.scad",
+        "sourceSha256": "b49659f7c566acf206793c743b32fe3bf2d36ed177ab5b32e44019413d3b29fa",
+        "mesh": "probe_power.stl",
+        "meshSha256": "4716ef12a93744b70688630de09cd3cf687bc5de51ded6c002044ef2ed58f61e",
+        "pdf": "probe_power.pdf",
+        "pdfSha256": "192d724f2b1b1f5aa172b797330c51a8260a7ec5f57887f4114abb65c775ddcf",
+        "preview": "probe_power.png",
+        "triangles": 13732,
+        "boundsMm": [
+          59.8,
+          79.41,
+          59.466
+        ],
+        "closedEdgeTopology": true
+      },
+      {
+        "id": "probe_battery",
+        "title": "Two-cell primary battery cassette",
+        "source": "probe_battery.scad",
+        "sourceSha256": "dd357a529303f7f9be586326763ee6c26a98c4d6fef5db38b1c2d28be0e50f74",
+        "mesh": "probe_battery.stl",
+        "meshSha256": "27e7e39309f3a18944dbcbff8918894eabc8591cb658c7dce99bcfccf58de339",
+        "pdf": "probe_battery.pdf",
+        "pdfSha256": "c6a91349fca7e9a9429ef03fbada1e707000d2838ff9101c807c226cd0e3801c",
+        "preview": "probe_battery.png",
+        "triangles": 3088,
+        "boundsMm": [
+          59.8,
+          51.1,
+          33.0
+        ],
+        "closedEdgeTopology": true
+      },
+      {
+        "id": "probe_battery_cradle",
+        "title": "Two-cell cassette cradle and mounting holes",
+        "source": "probe_battery_cradle.scad",
+        "sourceSha256": "8e1a4ecf9f68e02433f42ea6ec93205cc170053c8ddf0fdb0e4ce7ceae481675",
+        "mesh": "probe_battery_cradle.stl",
+        "meshSha256": "8c81e3e63511c4416d84eb62c139a985eba14594617523dda5b4bffc1382539e",
+        "pdf": "probe_battery_cradle.pdf",
+        "pdfSha256": "162c422f8329091f0a1a4c7b7d6c7a5b4dc2186523f1f4d92f61e32e442a947d",
+        "preview": "probe_battery_cradle.png",
+        "triangles": 2536,
+        "boundsMm": [
+          59.8,
+          50.2,
+          33.0
+        ],
+        "closedEdgeTopology": true
+      },
+      {
         "id": "probe_plan",
         "title": "15-slot carousel bore plan (14 vials, 1 empty bay)",
         "source": "probe_plan.scad",
-        "sourceSha256": "35c36f7eb739bcd677234e4cccceaf1c6f07e3b562f86cb22ee306516a780e3e",
+        "sourceSha256": "c5c2a6c62d64341f66fab3ada92c4d37e2da4e2d728859581cc25fe1d2eaff99",
         "vector": "probe_plan.svg",
         "vectorSha256": "42c6470d32863e396438b0b7943f0ce70aec0dee380add7e200a1372c77059b9"
       },
