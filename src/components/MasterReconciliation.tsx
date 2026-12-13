@@ -68,7 +68,7 @@ export function MasterRequirements(){
 export function MasterCad() {
  return <section className={card+' space-y-4'}>
    <p className="text-xs font-bold text-sky-700">DECEMBER 12 BASELINE · SINGLE-RING WEDGE CAROUSEL</p>
-   <h2 className="text-2xl font-bold">14-vial probe assembly and drawing cross-check</h2>
+   <h2 className="text-2xl font-bold">15-slot probe assembly and drawing cross-check</h2>
    <p>Use the <a href="#live-probe-drawings" className="text-sky-800 underline">live probe drawings</a> for the same concept in CAD and OpenSCAD. The drawings include a labeled full-length section and enlarged close-ups of the lid and drive. In OpenSCAD use “assembled” for the complete outer shell and fixed sleeve, “open_lid” to inspect the pressure-sensor pods, “vial_detail” for an individual vessel and bottom piezo, or “plan” for all 14 wedges.</p>
    <div className="grid gap-4 md:grid-cols-2">
     {[
@@ -78,8 +78,8 @@ export function MasterCad() {
     ].map(([src,caption])=><figure className="rounded border border-slate-200 p-2" key={src}><img src={CAD_BASE+src} alt={caption} loading="lazy" className="mx-auto max-h-[33rem] w-full object-contain" /><figcaption className="mt-2 text-sm text-slate-600">{caption}</figcaption></figure>)}
    </div>
    <dl className="grid gap-3 md:grid-cols-2">{MASTER_PROBE_VISUAL_MAP.map(({label,detail})=><div className="rounded border border-slate-200 p-3" key={label}><dt className="font-semibold">{label}</dt><dd className="text-sm">{detail}</dd></div>)}</dl>
-   <p className="text-sm text-slate-700">Fourteen independent wedges index at 25.714° around the central sleeve. The Ø44 mm rotor sits inside a Ø45 mm bore; double walls leave a 1.00 mm nominal clear gap. The 90 mm cavity provides 4.0 cc working volume plus at least 0.4 cc target headspace. Inspect the mounting sheet for the nose and shoulder fastener bores, direct-drive mini stepper mounts, and the drilled avionics tray. These are concept envelopes, not fabrication or flight verification.</p>
+   <p className="text-sm text-slate-700">Fourteen independent wedges index clockwise at 24° around the center sleeve, in a ring of 15 slots with one empty home bay. The Ø44 mm rotor sits inside a Ø45 mm bore; double walls leave a 1.00 mm nominal clear gap. The 98 mm cavity provides 4.0 cc working volume plus at least 0.4 cc target headspace. Inspect the mounting sheet for the nose and shoulder fastener bores, direct-drive mini stepper mounts, and the drilled avionics tray. These are concept envelopes, not fabrication or flight verification.</p>
    <div className="flex flex-wrap gap-3"><a href="#probe-drawing-library" className="rounded bg-sky-700 px-4 py-2 text-white">Motion and subcomponent drawings</a><a href="#live-probe-drawings" className="rounded border border-slate-300 px-4 py-2 text-sky-900">Assembly CAD downloads</a></div>
-   <p><a href="/?view=flight&flight=science-experiment#science-experiment-trade-study" className="text-sky-800 underline">Read the 14-vial packaging and impact trade</a></p>
+   <p><a href="/?view=flight&flight=science-experiment#science-experiment-trade-study" className="text-sky-800 underline">Read the clockwise carousel, wiper and impact trade</a></p>
  </section>;
 }

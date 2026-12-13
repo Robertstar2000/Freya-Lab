@@ -12,6 +12,7 @@ test('active A and B CAD, science channels, and impact assumptions share the 14-
     const state = createDefaultState(config);
     const g = getMasterProbeGeometry(state.scad);
     assert.equal(g.count, VIAL_COUNT);
+    assert.equal(g.slotCount,15);
     assert.equal(g.pitchDeg, VIAL_STEP_DEG);
     assert.equal(g.adjacentGap, VIAL_WALL_GAP_MM);
     assert.equal(g.allocationCc, VIAL_WORKING_CC);
@@ -22,7 +23,7 @@ test('active A and B CAD, science channels, and impact assumptions share the 14-
     assert.deepEqual(g.vialCenters.map(x => x.label), [...VIALS]);
     const probeSource = readFileSync(new URL(`../public/assets/current-cad/${config}/probe.scad`, import.meta.url), 'utf8');
     assert.match(probeSource, /\bvial_count\s*=\s*14\s*;/);
-    assert.match(probeSource, /\bvial_depth\s*=\s*90\s*;/);
+    assert.match(probeSource, /\bvial_depth\s*=\s*98\s*;/);
     const sim = runFreyaSimulation(state);
     assert.ok(sim.valid, sim.error);
     assert.ok(sim.penetration[2].peakDecelG > 3500 && sim.penetration[2].peakDecelG < 3650);

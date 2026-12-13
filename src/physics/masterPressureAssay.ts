@@ -1,6 +1,9 @@
 export const VIALS = ['D-glucose','L-glucose','D-ribose','L-ribose','D-glyceraldehyde','L-glyceraldehyde','D-lactate','L-lactate','D-alanine','L-alanine','Formate','Null control','Abiotic comparison','Procedural blank'] as const;
 export const VIAL_COUNT = VIALS.length;
-export const VIAL_STEP_DEG = 360 / VIAL_COUNT;
+export const CAROUSEL_SLOT_COUNT = 15;
+export const VIAL_STEP_DEG = 360 / CAROUSEL_SLOT_COUNT;
+export const DOSE_UPSTREAM_DEG = 5;
+export const WIPER_TRAIL_DEG = 7;
 export const VIAL_WORKING_CC = 4.0;
 export const TARGET_HEADSPACE_CC = 0.4;
 export const VIAL_WALL_GAP_MM = 1;
@@ -14,9 +17,9 @@ export const ASSAY_STEPS = [
  ['Vibrate the scraper during dosing','The underside eccentric-weight motor pulses while an open sample vial is parked. The two added controls bypass Mars regolith dosing.'],
  ['Stop motor and settle','Switch the scraper motor off and hold the carousel still before reading the piezo.'],
  ['Weigh by resonance','The bottom piezo measures dry regolith against the locked dry tare. Stop dosing at the calibrated mass limit; check the two undosed controls against their own tared state.'],
- ['Index the next vial',`Only then turn the carousel ${VIAL_STEP_DEG.toFixed(2)}° to the next vial beneath the fixed scraper. Check all fourteen stations.`],
- ['Index & brush clean','Only after all dose and tare checks, with the lid still raised and the scraper motor off, rotate all 14 rims past the fixed brush.'],
- ['Close & reseal','Park the rotor and lower the common cover once, closing all 14 vials together with independent seals and pressure sensors.'],
+ ['Index the next vial',`Only then turn the carousel ${VIAL_STEP_DEG.toFixed(0)}° clockwise to the next vial beneath the fixed scraper. Check all fourteen stations.`],
+ ['Wipe the seal rims','The fixed blade follows the scraper during clockwise indexing. After the last dose or tare check, with the lid up and vibrator off, make a final clockwise wiping pass. Protect the two no-regolith controls; protection hardware is not yet validated.'],
+ ['Close & reseal','Park empty slot 00 in the lid relief and lower the common cover once, closing all 14 vials together with independent seals and pressure sensors.'],
  ['Release isolated medium','Meter the assigned medium into sealed vials after impact. The fluid routing and volume control are not yet validated.'],
  ['Sonically mix one vial','After sealing, switch the same piezo to sonic drive and mix the regolith and medium in each vial in turn.'],
  ['Monitor vial pressure','Use separate MEMS sensors to record vial pressure and temperature and buffer the summaries.'],

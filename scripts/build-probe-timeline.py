@@ -70,7 +70,7 @@ for i,(name,desc) in enumerate([
  ('Impact and health check','T+0: probe penetrates. Start or resume the flight computer, capture impact status, and check that sample handling is available.'),
  ('Open cover and sample','Lift the cover. One mini stepper rotates and advances the auger at 8 turns/mm, up to 40 mm below the head. Feed the fixed scraper.'),
  ('Fill, settle and weigh','Pulse the underside vibrator only during a parked vial’s fill. Stop and settle, weigh by piezo, then index. Repeat with the cover open; control vials get tare checks.'),
- ('Brush and seal once','After the last check, brush all 14 rims with the cover raised and motor off. Park; lower the common cover once to close all vials on separate seals.'),
+ ('Wipe and seal once','After the last check, make a final clockwise wipe with the cover up and motor off. Park slot 00; lower the common cover once to close all vials on separate seals.'),
  ('Mix and set baseline','Release each assigned medium after sealing. Mix one vial at a time with its bottom piezo. Set the pressure baseline and log pressure and temperature.')
  ]):
  x=x0+i*(w+gap);stage(x,581,w,i+1,name,desc)

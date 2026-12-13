@@ -18,6 +18,7 @@ def datum(name):
     return float(re.search(rf'^\s*{name}=([.\d-]+);',scad,re.M)[1])
 length, upper, lower, shoulder, nose=(datum(k) for k in ['length','upper_od','lower_od','shoulder_z','nose_z'])
 count=int(datum('vial_count'))
+slots=int(datum('station_count'))
 base=datum('vial_z')
 rim=base+datum('vial_depth')+datum('vial_floor')
 stroke=datum('auger_travel_below_head')
@@ -26,7 +27,7 @@ lead=datum('auger_axial_lead_mm_per_rev')
 assert abs(turns*lead-1)<1e-9
 lift=datum('seal_lift')
 scraper=datum('scraper_z')
-step=360/count
+step=360/slots
 output=cad/'probe-drawings'
 output.mkdir(exist_ok=True)
 pdf=output/'probe-kinematics.pdf'
@@ -61,7 +62,7 @@ def arc_arrow(cx,cy,r,a,b,c=teal):
     p.setStrokeColor(HexColor(c));p.setLineWidth(1.9)
     p.arc(cx-r,cy-r,cx+r,cy+r,a,b-a)
     def tip(t):return (cx+r*cos(radians(t)),cy+r*sin(radians(t)))
-    arrow(*tip(b-9),*tip(b),c)
+    arrow(*tip(b-9 if b>=a else b+9),*tip(b),c)
 def strap(x,y,num,title,summary):
     circ(x+12,y+4,12,teal)
     center(x+12,y,num,10,True,'#ffffff')
@@ -133,7 +134,7 @@ for j,x in enumerate(panels):
     else:
         arrow(cx+40,zz(rim+lift),cx+40,zz(rim),teal,1.7,(2,2))
         label(x+151,zz(rim+lift)+1,'Close once',9.4,True,teal)
-        label(x+151,zz(rim+lift)-12,'after brushing',9.4,True,teal)
+        label(x+151,zz(rim+lift)-12,'after wiping',9.4,True,teal)
         label(x+151,zz(130),'Individual',9.4,True)
         label(x+151,zz(130)-14,'vial / MEMS',9.4,True)
         ln(cx+20,zz(137),x+147,zz(134),muted)
@@ -141,7 +142,7 @@ for j,x in enumerate(panels):
     lines=[
       ['Stowed state depicted; concept retention', 'and launch/impact locks still need verification.'],
       [f'{turns:g} output rev/mm × {stroke:g} mm = {turns*stroke:g} revolutions.', f'Nominal axial feed lead: {lead:g} mm/rev.'],
-      ['Keep all vials open through the last fill and brush.', 'Lower the common cover once to seal all vials.'],
+      ['Keep all vials open through the last fill and final wipe.', 'Lower the common cover once to seal all vials.'],
     ][j]
     ln(tx,244,x+w-14,244,linec,.6)
     for k,l in enumerate(lines):label(tx,224-15*k,l,10,k==0)
@@ -151,25 +152,25 @@ rect(rx,panel_y,rw,panel_h,pale,None,10)
 label(rx+17,695,'Rotor indexing • plan view',15,True)
 label(rx+17,673,'View from above; rotor turns, sleeve stays still.',10.3,False,grey)
 cx=rx+rw/2; cy=540; r1=37; r2=80
-for i in range(count):
+for i in range(slots):
     a=90-i*step
     seq=[a-step/2+1.1+j*(step-2.2)/8 for j in range(9)]
     pts=[(cx+r2*cos(radians(u)),cy+r2*sin(radians(u))) for u in seq] + [(cx+r1*cos(radians(u)),cy+r1*sin(radians(u))) for u in seq[::-1]]
     poly(pts,teal if i==0 else '#c4d9df','#ffffff')
-    center(cx+61*cos(radians(a)),cy+61*sin(radians(a))-3,str(i+1),8.4,True,'#ffffff' if i==0 else ink)
+    center(cx+61*cos(radians(a)),cy+61*sin(radians(a))-3,('00' if i==0 else str(i)),8.4,True,'#ffffff' if i==0 else ink)
 circ(cx,cy,30,'#a8c0c9')
 circ(cx,cy,17,teal)
 center(cx,cy-4,'FIXED',7.3,True,'#ffffff')
 rect(cx-7,cy+83,14,12,orange,None,2)
 label(cx+14,cy+87,'Fixed scraper',9.3,True,orange)
-arc_arrow(cx,cy,98,-23,36)
-label(rx+16,cy-127,f'One station = 360° / {count} = {step:.3f}°',13.3,True,teal)
-label(rx+16,cy-147,'Rotation shown schematically, not a command direction.',9.4,False,grey)
+arc_arrow(cx,cy,98,36,-23)
+label(rx+16,cy-127,f'{slots} stations × {step:.0f}° · {count} vials',13.3,True,teal)
+label(rx+16,cy-147,'Clockwise only; 00 is the empty home bay.',9.4,False,grey)
 
 for i,(h,s) in enumerate([
- ('FIXED REFERENCES', 'Nose datum; load sleeve, scraper and brush.'),
+ ('FIXED REFERENCES', 'Nose datum; load sleeve, scraper and wiper.'),
  ('COMMANDED MOTIONS','Auger turn + descent, lid lift, rotor indexing.'),
- ('SEQUENCE GATES','Park to dose; stop motor and settle before weighing.')]):
+ ('SEQUENCE GATES','Dose at +5°; blade clear while weighing.')]):
     yy=340-i*49
     label(rx+16,yy,h,9.9,True)
     label(rx+16,yy-16,s,9.7,False,grey)
@@ -189,11 +190,11 @@ p.showPage()
 from reportlab.pdfbase.pdfmetrics import stringWidth
 
 p.bookmarkPage('sample-handling')
-p.addOutlineEntry('K-02: Scrape, fill, brush and seal','sample-handling',0)
+p.addOutlineEntry('K-02: Scrape, fill, wipe and seal','sample-handling',0)
 rect(0,H-101,W,101,navy)
 label(31,H-29,'FREYA  /  PROBE ENGINEERING  /  MOTION DETAIL  K-02',10.8,True,'#9de3e0')
-label(31,H-62,'Scrape, fill, brush and seal',30,True,'#ffffff')
-label(31,H-83,'14-vial carousel  •  Sequence and relative motion  •  Local views, not to scale',11.5,False,'#c3dbe3')
+label(31,H-62,'Scrape, fill, wipe and seal',30,True,'#ffffff')
+label(31,H-83,'15 slots / 14 vials  •  Sequence and relative motion  •  Local views, not to scale',11.5,False,'#c3dbe3')
 label(W-212,H-30,'DECEMBER 12 BASELINE',10.5,True,'#ffffff')
 label(W-212,H-49,'CONCEPT  /  NOT FOR FABRICATION',9.2,True,'#c3dbe3')
 
@@ -267,7 +268,7 @@ ln(x+263,y+124,x+253,y+124,muted,.8)
 
 # B: size-control flow stops before carousel advances, neighboring vials remain undosed.
 tile(xR,yu,'B','Fill and check mass','Section through one sample vial and its neighbors.',
-     'Park, pulse the motor only during filling, switch it off, let it settle, weigh by piezo, then index. Keep every vial open; the two no-regolith controls receive a tare check only.')
+     'Park, pulse the motor only during filling, switch it off, let it settle, weigh by piezo, then index. Keep every vial open; the two no-regolith controls bypass dosing and need separate protection.')
 x=xR;y=yu
 for i in range(3):
     vial(x+32+i*84,y+99,65,87,i==1,i==1)
@@ -281,34 +282,33 @@ tag(x+279,y+130,'BOTTOM PIEZO WEIGHS THIS DOSE')
 ln(x+271,y+126,x+154,y+95,muted,.9)
 tag(x+279,y+93,'CUTOFF BEFORE INDEX')
 
-# C: plan at the rims. The brush is fixed at the SCAD offset, not a moving actuator.
-tile(xL,yd,'C','Brush the sealing rims','Plan view: lid stays raised during cleaning.',
-     'After the last fill and mass or tare check, keep the lid raised and the motor off. Rotate all 14 rims past the fixed brush before closing.')
+# C: plan at the rims. The wiper is fixed at the SCAD offset, not a moving actuator.
+tile(xL,yd,'C','Wipe the sealing rims','Plan view: lid stays raised during cleaning.',
+     'After the last check, keep the lid up and motor off. Make a final clockwise pass past the fixed wiper; independently protect no-regolith controls.')
 x=xL;y=yd
 px=x+137;py=y+156;ir=34;orr=75
-for i in range(count):
+for i in range(slots):
     aa=i*step
     seq=[aa-step/2+1.15+j*(step-2.3)/7 for j in range(8)]
     pts=[(px+orr*cos(radians(u)),py+orr*sin(radians(u))) for u in seq]
     pts += [(px+ir*cos(radians(u)),py+ir*sin(radians(u))) for u in seq[::-1]]
-    poly(pts,'#f3cf9d' if i==count-2 else '#d9e7eb','#ffffff')
+    poly(pts,'#f3cf9d' if i==0 else '#d9e7eb','#ffffff')
 circ(px,py,24,linec);center(px,py-3,'FIXED',7.3,True)
 rect(px+72,py-4,17,8,orange,None,2)
-br=-2*step; bx=px+63*cos(radians(br));by=py+63*sin(radians(br))
+br=-7; bx=px+63*cos(radians(br));by=py+63*sin(radians(br))
 p.saveState();p.translate(bx,by);p.rotate(br)
-rect(-9,-7,19,13,green,None,2)
-for j in range(6):ln(-7+j*2.5,-6,-8+j*2.5,3,'#ffffff',.85)
+rect(-19,-1.5,38,3,green,None,1)
 p.restoreState()
-arc_arrow(px,py,88,72,135)
-tag(x+270,y+205,'ROTOR MOTION (DIRECTION SCHEMATIC)')
+arc_arrow(px,py,88,135,72)
+tag(x+270,y+205,'CLOCKWISE ROTATION ONLY')
 tag(x+270,y+160,'FIXED SCRAPER',orange)
 ln(x+264,y+157,px+89,py,muted,.85)
-tag(x+270,y+104,'FIXED BRUSH AT RIM')
+tag(x+270,y+104,'FIXED WIPER · 7° TRAILING')
 ln(x+264,y+101,bx+6,by-3,muted,.85)
 
 # D: a guided linear closure; dashed outline records the open position.
 tile(xR,yd,'D','Lower and seal','Section through two independent lid pods.',
-     'Park the rotor after brushing all rims. Lower the common cover once to close all 14 vials together, each on its own seal. Only then release medium and mix.')
+     'Park empty slot 00 at the lid relief, then close all 14 independent seals together. Only then release medium and mix.')
 x=xR;y=yd
 for i in range(2):
     vial(x+55+i*98,y+80,66,82,i==0,i==0)

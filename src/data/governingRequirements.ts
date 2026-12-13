@@ -67,16 +67,16 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     verification:'Measure travel over 320 turns. Verify coupling and stops, then test assisted flow, bridging and carryover with coarse and fines-rich Mars simulants at Mars gravity.',
   },{
     id:'P-03',group:'Probe & sampling',scope:'2029 precursor',
-    requirement:'Lift the common cover before dosing and keep all 14 individually identified sterile wedge vials open through filling, individual resonance checks, indexing, and brushing. Retain a 1.00 mm nominal clear gap between adjacent vial walls. For each sampled station: park one vial, vibrate the scraper only while filling, stop vibration and allow settling, measure that vial by resonance, then index 25.714° to the next vial only after the mass check passes. Provide 4.00 cc working volume per vial and at least 0.40 cc target headspace.',
-    source:'December 12 carousel and impact trade study; current per-vial fill sequence',
-    evidence:'Nominal fourteen-position wedge geometry and 90 mm clear cavity; Science Sim exercises sequential dosing and indexing.',
-    verification:'Inspect all 14 stations; measure actual volume, headspace and clearance, and verify indexing repeatability and dose/rotation interlocks under thermal and post-impact conditions.',
+    requirement:'Provide 15 physical slots on one ring at 24° pitch: 14 independently sealed wedge vials and empty home slot 00. Maintain a 1.00 mm nominal clear inter-vial gap. Provide 4.00 cc working volume and at least 0.40 cc target gas headspace per vial. Use only clockwise motion viewed from the lid. For each dose/weigh dwell, park the vial nominally 5° upstream so the fixed wiper lies in the gap, pulse the ERM only during dosing, stop and settle, measure the added mass using the bottom piezo, then index only after the mass check passes.',
+    source:'December 12 clockwise carousel and seal-cleaning trade',
+    evidence:'Native 98 mm cavities give approximately 4.55 cc gross. The modeled unretracted wiper and 2.50 mm chute outlet clear the checked fill stops. The 0.4 cc headspace remains a minimum design target, not an as-built result.',
+    verification:'Measure installed volume and headspace, terminal-chute flow, angular repeatability and contact-free resonance over thermal and post-impact tolerances. Verify no reverse index and a positive dose/advance interlock.',
   },{
     id:'P-04',group:'Probe & sampling',scope:'2029 precursor',
-    requirement:'Only after all sample doses and control tare checks are complete, keep the cover raised and the scraper motor off while rotating all 14 rims past the fixed cleaning brush. Park the rotor, then lower the common cover once to close all 14 vials together with separate seals. Release each assigned stored medium only after closure, before sonic mixing.',
-    source:'December 10 pitch, slide 8; current brush and seal sequence',
-    evidence:'Animated sequence only. The audited rigid-body geometry shows brush and scraper interference during cover descent and does not show brush contact with the rims.',
-    verification:'Verify that brushing cannot start before the final mass or tare check and that the common cover cannot close before all rims are brushed and the rotor is parked. Validate seal leakage and cross-talk after representative impact.',
+    requirement:'Keep the common lid raised through dosing and the final clockwise cleaning pass. A fixed flexible blade wiper, nominally 7° clockwise downstream of the scraper, may wipe during indexing. After the last dose or tare, turn off the vibrator and complete the final wipe pass. Confirm empty slot 00 and the scraper/wiper are aligned with the common science lid relief before lowering it once to seal the 14 occupied positions. Release the assigned isolated media after all lids close and before mixing.',
+    source:'December 12 clockwise carousel and seal-cleaning trade',
+    evidence:'Native conservative swept-envelope checks clear the full 12 mm stroke with the blade parked. This is not evidence of sealing, blade performance, or no-regolith control protection.',
+    verification:'Test lid-home interlock, C-ring stiffness and simultaneous seal compression. Measure leakage-induced pressure drift over the observation interval and require it to stay within an allocated share of the smallest reportable pressure signal. Repeat with coarse and fine simulant, cold and post-impact; check indexing torque and blade wear.',
   },{
     id:'P-05',group:'Probe & sampling',scope:'2029 precursor',
     requirement:'Support the 14-vial assembly within the nominal Ø65 mm body and 10 mm radial shell. Use the printed carbon-composite outer wall and fixed sleeve around the auger as parallel concept load paths to the top-hat bulkhead. The rotating screw, drive, vessels and sensors are not primary struts. Retain and protect the rotor, lids and sensors during impact.',
@@ -89,6 +89,12 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     source:'Owner-directed probe deployment and stowage revision',
     evidence:'Native nominal crown groove and wire transition; independent pull-away paths shown in the carrier interface view and deployment drawing. No reels.',
     verification:'Demonstrate probe clearance before line tension, independently verify full wire/chute extraction before breakaway, and test lead angle, snagging, retention, inflation and RF. Weak-link loads, lengths and relative timing are not frozen.',
+  },{
+    id:'P-07',group:'Probe & sampling',scope:'2029 precursor',
+    requirement:'Use seal integrity to select the rim cleaner. Small transfers of the same dry regolith between sampled vials are a secondary risk if reagents remain isolated and net dose stays within tolerance. Independently protect the no-regolith controls and prevent transfer of exposed reagents. No claim of acceptable blank contamination is made from the shared tool alone.',
+    source:'Owner-selected seal priority; December 12 clockwise carousel and seal-cleaning trade',
+    evidence:'The thin compliant blade is the first prototype and a brush is the comparator. No new actuator is required. The independent control protection is not yet designed.',
+    verification:'Measure leakage, control contamination, reagent carryover, residual grit, blade debris and peak torque on the same rig. Validate control shielding or another independent exclusion method; do not infer protection from skipping dosing.',
   },{
     id:'S-01',group:'Science & assay',scope:'2029 precursor',
     requirement:'Provide 14 individually identified assay positions and maintain sterile preloads. The demonstration allocates five matched D/L pairs (glucose, ribose, glyceraldehyde, lactate and alanine), formate, a null control, an Abiotic comparison and a Procedural blank. Composition and acceptance criteria are provisional. The precursor readout is pressure.',
@@ -121,10 +127,10 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     verification:'Set analysis, validity and non-detection thresholds before evaluating blinded controls.',
   },{
     id:'S-06',group:'Science & assay',scope:'2029 precursor',
-    requirement:'Use the flight computer as the master for all probe operations. A separate controller board shall execute commands and report readings and faults; interface to 14 lid MEMS sensors by flex, 14 rotor piezos via a rotating-to-fixed electrical interface, the scraper ERM motor, the single auger stepper that both rotates and advances the auger, and the radio. The controller shall manage and protect battery and/or supercapacitor power, provide protected computer startup power, and enable loads as commanded.',
+    requirement:'Use the flight computer as the master for all probe operations. A separate controller board shall execute commands and report readings and faults; interface to 14 lid MEMS sensors by flex, 14 rotor piezos via a rotating-to-fixed electrical interface, the scraper ERM motor, the single auger stepper that both rotates and advances the auger, and the radio. The controller shall manage and protect battery and/or supercapacitor power, provide protected computer startup power, and enable loads as commanded. Both boards and all probe loads shall use the probe’s own power allotment, independently of the carrier and reentry module after release. Before release, support an isolated carrier-fed keep-alive rail. Prevent backfeed or charging of primary cells, and transfer to probe power at separation without resetting or losing mission state.',
     source:'December 12 owner-specified computer, controller, harness and energy-storage architecture; electrical drawings E-01 to E-03.',
     evidence:'Schematic harness, logical channel and power diagrams; no adapter, bus, pinout, power rating or rotating feedthrough has been selected.',
-    verification:'Verify lid flex travel, post-impact harness continuity, rotating interface and vial channel identity, piezo drive/read isolation, computer command authority, and storage protection and rail behavior.',
+    verification:'Verify lid flex travel, post-impact harness continuity, rotating interface and vial channel identity, piezo drive/read isolation, computer command authority, storage protection, and carrier-to-probe handoff under open and intermittent connection.',
   },{
     id:'C-01',group:'Relay & assurance',scope:'2029 precursor',
     requirement:'Use the single deployable piano-wire antenna defined by P-06; establish a measured link budget for that configuration. Continue logging, buffer pressure summaries when unavailable, and relay current summaries when a Mars-orbiter-to-Earth opportunity opens.',

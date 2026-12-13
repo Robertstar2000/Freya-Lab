@@ -1,5 +1,5 @@
 {
-  "sourceSha256": "f93fd93e117e8b5cfa54c6c9f4ef0262f024b62303401378bfeb7798139761a6",
+  "sourceSha256": "6d9eecd5d8956707c73c033af8b70e307ab29e8ceb3fc6bae1825e7a40854c69",
   "pdf": "probe-three-view-sheets.pdf",
   "drawings": [
     {
@@ -137,16 +137,16 @@
     },
     {
       "id": "rotor",
-      "title": "Loaded 14-station carousel",
+      "title": "15-slot carousel with 14 vials",
       "page": 20,
-      "description": "Complete indexed rotor with fourteen identical wedge vessel envelopes and bottom piezos.",
+      "description": "Fourteen wedge vessels and piezos; the unoccupied 15th slot aligns to the lid relief.",
       "svg": "three-view-rotor.svg"
     },
     {
       "id": "wedge-vial",
       "title": "Wedge vial, one of fourteen",
       "page": 21,
-      "description": "One representative vessel. Model cavity is 90 mm deep with 4.0 cc nominal working capacity.",
+      "description": "One representative vessel. Model cavity is 98 mm deep with 4.0 cc nominal working capacity.",
       "svg": "three-view-wedge-vial.svg"
     },
     {
@@ -160,7 +160,7 @@
       "id": "lid-ring",
       "title": "Individual seal pods on lifting ring",
       "page": 23,
-      "description": "All fourteen stations at nominal lifted position. The modeled lift value is 12 mm.",
+      "description": "Fourteen sensing pods and one relieved parking sector. Nominal lift is 12 mm.",
       "svg": "three-view-lid-ring.svg"
     },
     {
@@ -214,9 +214,9 @@
     },
     {
       "id": "scraper",
-      "title": "Fixed scraper chute and underside vibrator",
+      "title": "Integrated fixed scraper and wiper head",
       "page": 31,
-      "description": "Flat chute floor, side rails and captive ERM envelope feeding one parked station.",
+      "description": "Fixed chute, ERM, mounting web and fixed trailing blade share the empty parking sector.",
       "svg": "three-view-scraper.svg"
     },
     {
@@ -227,11 +227,11 @@
       "svg": "three-view-scraper-erm.svg"
     },
     {
-      "id": "brush",
-      "title": "Vial seal brush",
+      "id": "wiper",
+      "title": "Compliant rim wiper envelope",
       "page": 33,
-      "description": "Mount and bristle envelopes in the modeled fixed orientation.",
-      "svg": "three-view-brush.svg"
+      "description": "One fixed blade 7 degrees clockwise after the scraper. No retracting actuator; stiffness is unverified.",
+      "svg": "three-view-wiper.svg"
     },
     {
       "id": "pcb",

@@ -24,7 +24,7 @@
 <text x="334.615" y="472.000" fill="#157980" font-size="8">2 mm</text>
 <rect x="554.260" y="151.000" width="256.630" height="334.000" fill="#f2f7fa" stroke="#c2d4db" stroke-width=".65"/>
 <text x="564.260" y="170.000" fill="#157980" font-size="9" font-weight="bold">TOP / FROM +Z</text>
-<path d="M619.737 317.681 L620.617 317.055 L620.934 316.041 L620.617 315.027 L619.737 314.400 L618.681 314.400 L582.210 317.715 L582.210 298.439 L581.893 297.425 L581.013 296.798 L579.957 296.798 L579.077 297.425 L578.760 298.439 L578.760 319.561 L579.077 320.575 L579.957 321.202 L581.013 321.202 Z M786.073 320.575 L786.390 319.561 L786.390 298.439 L786.073 297.425 L785.193 296.798 L784.137 296.798 L783.257 297.425 L782.940 298.439 L782.940 317.715 L746.469 314.400 L745.413 314.400 L744.533 315.027 L744.216 316.041 L744.533 317.055 L745.413 317.681 L784.137 321.202 L785.193 321.202 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
+<path d="M786.073 320.575 L786.390 319.561 L786.390 298.439 L786.073 297.425 L785.193 296.798 L784.137 296.798 L783.257 297.425 L782.940 298.439 L782.940 317.715 L746.469 314.400 L745.413 314.400 L744.533 315.027 L744.216 316.041 L744.533 317.055 L745.413 317.681 L784.137 321.202 L785.193 321.202 Z M619.737 317.681 L620.617 317.055 L620.934 316.041 L620.617 315.027 L619.737 314.400 L618.681 314.400 L582.210 317.715 L582.210 298.439 L581.893 297.425 L581.013 296.798 L579.957 296.798 L579.077 297.425 L578.760 298.439 L578.760 319.561 L579.077 320.575 L579.957 321.202 L581.013 321.202 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
 <text x="564.260" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  58.98 × 6.93 mm</text>
 <line x1="565.260" y1="469.000" x2="600.463" y2="469.000" stroke="#157980" stroke-width=".6"/>
 <line x1="565.260" y1="467.000" x2="565.260" y2="471.000" stroke="#157980" stroke-width=".6"/>
@@ -33,6 +33,6 @@
 <line x1="31.000" y1="508.000" x2="810.890" y2="508.000" stroke="#c2d4db" stroke-width=".6"/>
 <text x="31.000" y="525.000" fill="#24485b" font-size="9">Exact native projected outline from the selected source solids. Panels scale independently; use the bars and dimension labels.</text>
 <text x="31.000" y="542.000" fill="#24485b" font-size="9" font-weight="bold">Concept review only. Selection of envelopes does not establish fit, motion, shock survival or fabrication tolerances.</text>
-<text x="31.000" y="560.000" fill="#157980" font-size="8">BASELINE SCAD SHA-256  f93fd93e117e8b5cfa54c6c9f4ef0262f024b62303401378bfeb7798139761a6</text>
+<text x="31.000" y="560.000" fill="#157980" font-size="8">BASELINE SCAD SHA-256  6d9eecd5d8956707c73c033af8b70e307ab29e8ceb3fc6bae1825e7a40854c69</text>
 <text x="31.000" y="576.000" fill="#24485b" font-size="8">Repeated features and holes can overlap or be obscured in a visible silhouette; see the mounting schedule and SCAD for full geometry.</text>
 </svg>

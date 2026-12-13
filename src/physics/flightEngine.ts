@@ -117,7 +117,7 @@ export const TIMELINE_PHASES: TimelinePhaseWindow[] = [
     title: '08 · Fourteen-vial MEMS pressure assay',
     shortTitle: '08 Science',
     heritageRef: 'December 12 probe and pressure-assay trade study',
-    summary: 'After penetration, unseal and index 14 stations. Pulse the fixed scraper vibrator during dosing, stop and settle, then check mass with the bottom piezo before advancing. Brush, reseal, release isolated medium where called for, mix one vial at a time, and relay lid-MEMS pressure summaries at open windows.',
+    summary: 'After penetration, unseal and index 14 stations. Pulse the fixed scraper vibrator during dosing, stop and settle, then check mass with the bottom piezo before advancing. Wipe clockwise, park the empty bay, reseal, release isolated medium where called for, mix one vial at a time, and relay lid-MEMS pressure summaries at open windows.',
     startNorm: 0.84,
     endNorm: 0.93,
   },

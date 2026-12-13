@@ -1,5 +1,5 @@
 import { DEMO_RELAY_WINDOWS, describeGroundScience, groundScienceCaption } from '../physics/groundSciencePlayback';
-import { VIALS, VIAL_COUNT, VIAL_STEP_DEG, VIAL_WORKING_CC, VIAL_WALL_GAP_MM, receivesMarsRegolith } from '../physics/masterPressureAssay';
+import { VIALS, VIAL_COUNT, CAROUSEL_SLOT_COUNT, WIPER_TRAIL_DEG, VIAL_STEP_DEG, VIAL_WORKING_CC, VIAL_WALL_GAP_MM, receivesMarsRegolith } from '../physics/masterPressureAssay';
 import { MASTER_PROBE } from '../physics/masterProbeGeometry';
 
 /** Draw the same original vector artwork in the live mission and the video export. */
@@ -123,14 +123,13 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
     }
     if(cue==='index'){
       arrow(242,390,376,390,teal);
-      text(`${VIAL_STEP_DEG.toFixed(2)}° STEP · DOSING OFF`,228,417,13,teal,true);
+      text(`${VIAL_STEP_DEG.toFixed(0)}° CW STEP · DOSING OFF`,228,417,13,teal,true);
       text('FIXED SCRAPER',411,249,13,gold,true);line([[405,244],[350,244]],gold,1);
     }
     if(cue==='brush'){
-      line([[402,237],[363,237]],gold,6);
-      for(let n=0;n<9;n++)line([[365+n*4,241],[363+n*4,252+Math.sin(n+motion*19)*2]],gold,1.2);
+      line([[402,237],[363,237],[365,249],[404,249]],gold,3);
       arrow(251,386,382,386);text('CAROUSEL INDEX',218,410,13,teal,true);
-      text('BRUSH',431,242,14,gold,true);line([[421,238],[402,238]],gold,1);
+      text('FIXED WIPER',420,242,14,gold,true);line([[421,238],[402,238]],gold,1);
     }
     if(cue==='mix'){text('ONE PIEZO ACTIVE',405,346,13,teal,true);line([[402,348],[365,369],[347,369]],teal,1.4);}
     // Vial map indicates every station, and highlights exactly the current one.
@@ -144,7 +143,7 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
     ellipse(cx,cy,5*scale,5*scale,'#245962','#85cac7');
     text('AUGER',cx-17,cy+4,10,ink,true);
     const wedge=(angle:number,ri:number,ro:number,offset:number,fill:string,stroke?:string)=>{
-      const halfAt=(r:number)=>Math.PI/VIAL_COUNT-Math.asin(offset/r);
+      const halfAt=(r:number)=>Math.PI/CAROUSEL_SLOT_COUNT-Math.asin(offset/r);
       const outer=halfAt(ro),inner=halfAt(ri);
       ctx.beginPath();
       ctx.arc(cx,cy,ro*scale,angle-outer,angle+outer);
@@ -153,7 +152,7 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
       if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.8;ctx.stroke();}
     };
     VIALS.forEach((_,i)=>{
-      const a=(i-f.carouselIndex)*2*Math.PI/VIAL_COUNT, labelRadius=MASTER_PROBE.pitchRadius*scale;
+      const a=(i-f.carouselIndex)*2*Math.PI/CAROUSEL_SLOT_COUNT, labelRadius=MASTER_PROBE.pitchRadius*scale;
       const x=cx+labelRadius*Math.cos(a),y=cy+labelRadius*Math.sin(a);
       const isActive=i===active, done=cue==='brush'||cue==='close'||cue==='medium'||cue==='mix'||(vial!==null&&i<=vial&&cue==='index')||(vial!==null&&i<vial&&(cue==='fill'||cue==='settle'||cue==='weigh'));
       const {vialInnerRadius:ri,vialOuterRadius:ro,vialWall}=MASTER_PROBE;
@@ -162,6 +161,11 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
       wedge(a,ri+vialWall,ro-vialWall,gap+vialWall,isActive?gold:done?'#745139':'#234456');
       text(String(i+1).padStart(2,'0'),x-6,y+3.5,9.5,isActive?'#161d26':ink,true);
     });
+    const park=f.carouselRotationDeg*Math.PI/180, socket=MASTER_PROBE.pitchRadius*scale;
+    wedge(park,MASTER_PROBE.vialInnerRadius,MASTER_PROBE.vialOuterRadius,0,'rgba(99,226,201,.17)',teal);
+    text('00',cx+socket*Math.cos(park)-6,cy+socket*Math.sin(park)+3,9.5,teal,true);
+    const w=WIPER_TRAIL_DEG*Math.PI/180;
+    line([[cx+42*Math.cos(w),cy+42*Math.sin(w)],[cx+80*Math.cos(w),cy+80*Math.sin(w)]],teal,1.8);
     if(cue==='auger'||cue==='fill'||cue==='settle'||cue==='weigh'||cue==='index'){
       // Station does not turn. The selected vial stops at the entry marker.
       line([[845,299],[866,299],[866,268]],gold,1.5);
@@ -173,7 +177,7 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
       box(619,435,284,5,'#214051',undefined,2);
       box(619,435,284*f.fillGuard.netMassFraction,5,f.fillGuard.doseInhibited?teal:gold,undefined,2);
     }
-    text(cue==='index'&&vial!==null?`INDEX: VIAL ${vial+1} → ${vial+2}`:vial===null?`${VIAL_COUNT} independently sealed ${VIAL_WORKING_CC.toFixed(1)} cc vials`:`VIAL ${vial+1} OF ${VIAL_COUNT}  /  ${VIALS[vial]}`,618,424,14,ink,true);
+    text(cue==='index'&&vial!==null?`INDEX: VIAL ${vial+1} → ${vial+2}`:vial===null?`${VIAL_COUNT} vials + 1 empty parking bay`:`VIAL ${vial+1} OF ${VIAL_COUNT}  /  ${VIALS[vial]}`,618,424,14,ink,true);
   } else {
     const opened=f.relayWindow>=0;
     if (opened) {

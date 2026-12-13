@@ -20,9 +20,9 @@ function paint(progress: number) {
 
 test('shared mission/standalone canvas depicts fourteen double-wall wedge cells and the fixed center',()=>{
   const {labels,arcs}=paint(GROUND_SCIENCE_JUMPS.find(c=>c.id==='index')!.fraction);
-  assert.deepEqual(labels.filter(l=>/^\d\d$/.test(l)),Array.from({length:VIAL_COUNT},(_,i)=>String(i+1).padStart(2,'0')));
-  assert.equal(arcs.length,VIAL_COUNT*4);  // vessel and cavity each have inner and outer arcs
-  assert.ok(labels.some(l=>l==='25.71° STEP · DOSING OFF'));
+  assert.deepEqual(labels.filter(l=>/^\d\d$/.test(l)),[...Array.from({length:VIAL_COUNT},(_,i)=>String(i+1).padStart(2,'0')),'00']);
+  assert.equal(arcs.length,VIAL_COUNT*4+2);  // vessel and cavity each have inner and outer arcs
+  assert.ok(labels.some(l=>l==='24° CW STEP · DOSING OFF'));
   assert.ok(labels.includes('AUGER'));
 });
 

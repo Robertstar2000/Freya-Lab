@@ -207,7 +207,7 @@ const FreyaWorkspaceShell: React.FC = () => {
           navigate(anchor.pathname + anchor.search + anchor.hash);
         }
       }} className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
-        <div className="mb-5 bg-sky-50 border border-sky-200 rounded-lg px-4 py-3 text-sm text-sky-950"><b>Lab baseline: December 10 mission architecture and December 12 14-vial probe revision.</b> 2029: one 0.8 m, 20 kg capsule / 3 identical 2 kg probes. 2031: two 1.1 m, 40 kg capsules / 7 probes each. Probe: 14 isolated 4 cc working-volume vials, bottom piezo and lid MEMS pressure. Concept only; shock survival, sample access and flight mass are not verified.</div>
+        <div className="mb-5 bg-sky-50 border border-sky-200 rounded-lg px-4 py-3 text-sm text-sky-950"><b>Lab baseline: December 10 mission architecture and December 12 clockwise carousel with a fixed wiper.</b> 2029: one 0.8 m, 20 kg capsule / 3 identical 2 kg probes. 2031: two 1.1 m, 40 kg capsules / 7 probes each. Probe: 14 isolated 4 cc working-volume vials, bottom piezo and lid MEMS pressure. Concept only; shock survival, sample access and flight mass are not verified.</div>
         {activeView === 'abstract' && <MasterAbstract />}
         {activeView === 'mission' && <CurrentMissionBrief />}
         {activeView === 'pitch' && <CurrentPitch />}
@@ -269,7 +269,7 @@ const FreyaWorkspaceShell: React.FC = () => {
 
       <footer className="border-t border-slate-200 bg-white px-6 py-4 text-xs text-slate-500 no-print">
         <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-2">
-          <span>FREYA Mars Mission Engineering Lab · December 10 mission architecture · December 12 14-vial probe baseline</span>
+          <span>FREYA Mars Mission Engineering Lab · December 10 mission architecture · December 12 15-slot probe baseline</span>
           <span>All modeled assumptions require engineering change control and environmental qualification.</span>
         </div>
       </footer>

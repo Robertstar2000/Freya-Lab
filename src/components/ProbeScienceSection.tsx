@@ -10,7 +10,7 @@ export function ProbeScienceSection(){
    <p className="text-xs font-semibold text-sky-800">PROBE DESIGN · CONFIG {state.configKey}</p>
    <h1 className="text-2xl font-bold">Penetration & probe hardware</h1>
    <div className="grid items-start gap-4 md:grid-cols-2">
-    <img className="mx-auto max-h-72 rounded" src="/assets/current-cad/A/probe.png" alt="FREYA probe CAD cutaway with the top hat, narrow barrel, central auger and 14-vial carousel"/>
+    <img className="mx-auto max-h-72 rounded" src="/assets/current-cad/A/probe.png" alt="FREYA probe CAD cutaway with the top hat, narrow barrel, central auger and 15-slot carousel with 14 vials and one empty bay"/>
     <ul className="list-disc space-y-2 pl-5 text-sm">
      <li>{g.length} mm model length, Ø{g.upperOD} mm top hat, Ø{g.lowerOD} mm barrel. The tapered nose and three fixed fins enter the ground first.</li>
      <li>The same stepper rotates and advances the auger inside its fixed structural sleeve: 8 turns/mm and 40 mm maximum descent below the head. Transfer to the fixed scraper across that travel still needs verification. An eccentric-weight motor pulses under the fixed scraper to assist transfer into the parked vial. The motor switches off and the scraper settles before the bottom piezo checks the dose and permits indexing.</li>
@@ -18,7 +18,7 @@ export function ProbeScienceSection(){
      <li>One MEMS pressure sensor per lid tracks pressure; record temperature alongside it. Summary packets queue for available relay windows.</li>
     </ul>
    </div>
-   <nav className="flex flex-wrap gap-4 font-medium text-sky-800 underline" aria-label="Probe engineering links"><a href="/?view=scad">Open source-derived CAD and drawings</a><a href="/?view=flight&flight=science-experiment#science-experiment-trade-study">14-vial trade study and impact limits</a></nav>
+   <nav className="flex flex-wrap gap-4 font-medium text-sky-800 underline" aria-label="Probe engineering links"><a href="/?view=scad">Open source-derived CAD and drawings</a><a href="/?view=flight&flight=science-experiment#science-experiment-trade-study">Carousel and seal-cleaning trade plus impact limits</a></nav>
   </section>
   <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
    <h2 className="text-xl font-semibold">Modeled impact in three materials</h2>

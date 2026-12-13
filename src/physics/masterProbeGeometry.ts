@@ -4,20 +4,20 @@ import { VIALS } from './masterPressureAssay';
 
 // December 12 engineering trade: concept dimensions, not flight allowables.
 export const MASTER_PROBE = {
-  length: 298, pitchRadius: 16, vialCount: 14, vialDepth: 90, vialFloor: 1.6,
-  vialBottom: 110.4, allocationCc: 4, headspaceCc: 0.4, vialInnerRadius: 10.5,
+  length: 298, pitchRadius: 16, vialCount: 14, slotCount: 15, doseOffsetDeg: 5, wiperClockDeg: -7, vialDepth: 98, vialFloor: 1.6,
+  vialBottom: 102.4, allocationCc: 4, headspaceCc: 0.4, vialInnerRadius: 10.5,
   vialOuterRadius: 21, vialWall: 0.4, airGap: 1, rotorOD: 44, rotorBore: 20,
-  shellWall: 10, sleeveOD: 18, sleeveID: 12, driveBottom: 76, driveTop: 98,
+  shellWall: 10, sleeveOD: 18, sleeveID: 12, driveBottom: 68, driveTop: 90,
   crownBayDiameterMm: 88, crownRecessDepthMm: 17,
   scraperDatum: 206, scraperErmDiameterMm: 6, scraperErmThicknessMm: 2.5,
 } as const;
 export const MASTER_PROBE_VISUAL_MAP = [
   { label: 'Composite shell and penetration head', detail: 'The steel nose retains its intake, piloted load seat, four axial bolt bores and three radial fins. The joint shoulder transfers load in bearing before the retainers. The 10 mm composite shell needs a verified reinforcement path and metal load spreaders; service interfaces are concept geometry only.' },
   { label: 'Centerline auger and fixed structural sleeve', detail: 'A fixed 18 mm OD / 12 mm ID sleeve surrounds the freely rotating 10 mm auger and transfers load between the piloted nose seat and a ribbed upper load bridge with its own axial bolt bores. The service cutaway sections the sleeve to show the screw; the seated assembly keeps it intact. No impact load credit is assigned to the rotating screw.' },
-  { label: 'Direct-drive carousel mini stepper', detail: 'A concentric annular mini stepper turns the supported rotor directly, with no reduction gear. Its Ø40 mm motor envelope, 3-point mount and bearing stack fit the 76–98 mm allocation on paper. Motor availability, indexing torque and cold clearances are open.' },
-  { label: 'Fourteen wedge-shaped 4 cc working vials', detail: 'One ring, spaced 25.714° apart, with separate 0.4 mm walls and a full 1 mm clear gap. Each 90 mm cavity is nominally 4.599 cc gross, with a target of at least 0.4 cc gas headspace at a full 4 cc charge.' },
+  { label: 'Direct-drive carousel mini stepper', detail: 'A concentric annular mini stepper turns the supported rotor directly, with no reduction gear. Its Ø40 mm motor envelope, 3-point mount and bearing stack fit the 68–90 mm allocation on paper. Motor availability, indexing torque and cold clearances are open.' },
+  { label: 'Fourteen wedge-shaped 4 cc working vials', detail: 'Fifteen 24° stations, including one tool parking bay. Fourteen 98 mm wedge cavities retain 0.4 mm independent walls and a 1 mm clear gap. Native model gross is about 4.55 cc, or about 0.55 cc headspace at a 4 cc working charge.' },
   { label: 'Individual lids, MEMS and sonic transducers', detail: 'Fourteen lid pods each depict a seal land, PCB and MEMS package. The carriage uses a rim and bosses rather than a solid plate. The piezo beneath every floor estimates mass by resonance during filling and mixes after resealing.' },
-  { label: 'Scraper, brush and lift drive', detail: 'A fixed scraper chute with raised cheeks, separate brush with bristle rows, and a guided lift with an offset mini stepper, direct lead screw and follower. Working clearances remain open.' },
+  { label: 'Fixed scraper/wiper and notched lift ring', detail: 'The flexible blade candidate trails the fixed scraper by 7° clockwise. A +5° dosing offset puts the blade in the gap while weighing. After the final clockwise pass, park the empty station under the 24° cover relief; fourteen lids close together. Seal force and cleaning are unverified.' },
   { label: 'Avionics and separate auger motor', detail: 'The removable avionics tray has drilled standoffs and keyed header envelopes. The separate auger mini stepper still rotates and advances the auger: 8 turns/mm, 40 mm below the head. Full coupling travel is not yet validated.' },
   { label: 'Recessed top-hat deployment bay', detail: 'The Ø100 mm crown has a nominal Ø88 mm bay recessed 17 mm. A central folded parachute, two lateral shroud bundles and one piano-wire antenna stowed in a perimeter groove remain below the rim. A carrier-roof breakaway line pulls the coil upright after probe release; a separate line extracts the parachute. Packed volume, deployment and RF remain unverified.' },
 ] as const;
@@ -25,7 +25,8 @@ export const MASTER_PROBE_VISUAL_MAP = [
 export function getMasterProbeGeometry(scad: ScadGeometryParams) {
   const p = MASTER_PROBE;
   const count = p.vialCount;
-  const pitchDeg = 360 / count;
+  const pitchDeg = 360 / p.slotCount;
+  const forDose = !['stowed','sealed'].includes(scad.probeKinematicState);
   const activeIndex = ((Math.trunc(scad.carouselIndex) % count) + count) % count;
   const vialHeight = p.vialDepth + p.vialFloor;
   const vialTop = p.vialBottom + vialHeight;
@@ -35,17 +36,17 @@ export function getMasterProbeGeometry(scad: ScadGeometryParams) {
   const R = p.vialOuterRadius - p.vialWall;
   const s = p.airGap / 2 + p.vialWall;
   const segment = (x: number) => x*x*Math.asin(s/x) + s*Math.sqrt(x*x - s*s);
-  const areaMm2 = Math.PI/count*(R*R-r*r) - segment(R) + segment(r);
+  const areaMm2 = Math.PI/p.slotCount*(R*R-r*r) - segment(R) + segment(r);
   return {
-    ...p, length, count, pitchDeg, activeIndex, vialHeight, vialTop,
+    ...p, length, count, pitchDeg, activeIndex, rotorStation: forDose ? activeIndex + 1 : 0, rotorOffset: forDose ? p.doseOffsetDeg : 0, vialHeight, vialTop,
     lowerOD: scad.probeLowerDiameterMm, upperOD: scad.probeUpperDiameterMm,
     shoulderZ, noseZ: scad.probeNoseLengthMm,
     sealLift: scad.probeKinematicState === 'sealed' || scad.probeKinematicState === 'stowed' ? 0 : 12,
     driveZ: (p.driveBottom + p.driveTop) / 2, avionicsZ: length - 62, chuteZ: length - p.crownRecessDepthMm,
-    brushZ: vialTop + 2, scraperZ: scad.scraperZMm, augerTravelMm:scad.augerStrokeMm, augerTipZ: scad.probeKinematicState === 'full_depth' ? -scad.augerStrokeMm : 0,
+    wiperZ: vialTop + 2, scraperZ: scad.scraperZMm, augerTravelMm:scad.augerStrokeMm, augerTipZ: scad.probeKinematicState === 'full_depth' ? -scad.augerStrokeMm : 0,
     vialCenters: Array.from({length:count}, (_, i) => {
       const label = VIALS[i] ?? `Station ${i+1}`;
-      const a = ((i-activeIndex)*pitchDeg) * Math.PI / 180;
+      const a = ((forDose ? (i-activeIndex)*pitchDeg+p.doseOffsetDeg : (i+1)*pitchDeg)) * Math.PI / 180;
       return {x:p.pitchRadius*Math.cos(a),y:p.pitchRadius*Math.sin(a),id:i+1,label};
     }),
     capacityCc: areaMm2*p.vialDepth/1000, areaMm2,
@@ -53,19 +54,18 @@ export function getMasterProbeGeometry(scad: ScadGeometryParams) {
   };
 }
 
-export function masterProbeScad(scad: ScadGeometryParams, detail = false) {
+export function masterProbeScad(scad: ScadGeometryParams, detail = false, parked = false) {
   const g=getMasterProbeGeometry(scad);
-  return `// FREYA 2029 fourteen-vial wedge carousel · December 12 engineering trade
-// Concept CAD only. Fourteen 4 cc working allocations; gross wedge capacity ${g.capacityCc.toFixed(3)} cc; target at least 0.4 cc gas headspace.
-// The external form retains the original top hat and fins; internal geometry follows the December 12 trade.
-// Hardware details, wiring, axial placements and fits are illustrative, not a fabrication release.
-// Each independent vial: weigh by resonance during fill, then mix after resealing with the same bottom piezo pad;
-// separate lid MEMS reads pressure afterwards.
-// Stations follow the separate science manifest; assay assignments are provisional.
+  return `// FREYA 2029 clockwise carousel: 15 stations, 14 assay vials and one empty tool bay.
+// Concept CAD only: 98 mm cavity, 4.55 cc modeled gross, and 4.0 cc working charge per vial.
+// Prototype fixed blade wiper; no validation of cleaning, seal leakage or control protection.
+// Closed assay lid notch is separate from the unchanged top-hat parachute and antenna recess.
 $fn=52;
-view="${detail ? 'mechanisms' : 'section'}"; // [section,assembled,mechanisms,carousel,open_lid,vial_detail,plan,crown,crown_empty,breakaway]
+view="${detail ? 'mechanisms' : 'section'}"; // [section,assembled,mechanisms,carousel,open_lid,vial_detail,plan,crown,crown_empty,breakaway,cavity,legacy_fail,park_clearance,dose_clearance,dose_cavity,dose_cavity_low,dose_cavity_high]
 vial_count=${g.count};
-index_position=${g.activeIndex}; // [0:13]
+station_count=${g.slotCount};
+index_position=${parked ? 0 : g.rotorStation}; // [0:14]
+rotor_offset=${parked ? 0 : g.rotorOffset}; // zero is empty station home; the fill/weigh offset is 5 degrees
 vial_ri=${g.vialInnerRadius};
 vial_ro=${g.vialOuterRadius};
 vial_wall=${g.vialWall};
@@ -103,12 +103,12 @@ sleeve_od=${g.sleeveOD};
 sleeve_id=${g.sleeveID};
 drive_bottom=${g.driveBottom};
 drive_top=${g.driveTop};
-pitch=360/vial_count;
-assert(vial_count==14 && air_gap>=1,"14 separate positions with 1 mm minimum gap");
+pitch=360/station_count;
+assert(station_count==15 && vial_count==14 && air_gap>=1,"15 positions with one unoccupied and 1 mm clear gap");
 assert(rotor_d<lower_od-2*shell_wall,"Dry rotor must fit the lower shell");
 assert(sleeve_od<rotor_bore && auger_d<sleeve_id,"Central running clearances must be positive");
 module stations(index=0) {
-  for(i=[0:vial_count-1]) rotate([0,0,(i-index)*pitch]) children();
+  for(i=[0:station_count-1]) rotate([0,0,(i-index)*pitch]) children();
 }
 module wedge(ri,ro,s) {
   big=2*ro;
@@ -154,7 +154,7 @@ module rotor(){
   for(z=[vial_z+20,rim_z-8]) {
     color("#768993") translate([0,0,z]) ring(rotor_d,41.8,2.5);
     // Short retention clips engage only the outer arc, not the inter-vial gap.
-    stations(index_position) color("#9ea8a8") translate([20.83,-.8,z-.45]) cube([.98,1.6,3.35]);
+    occupied_stations(index_position,rotor_offset) color("#9ea8a8") translate([20.83,-.8,z-.45]) cube([.98,1.6,3.35]);
   }
   // Smooth driven flange, not a gear. Coupling and locked-state hardware are placeholders.
   color("#8cabae") translate([0,0,vial_z-8]) difference(){
@@ -162,7 +162,7 @@ module rotor(){
     axial_bores(3,16.9,2.2,-.12,2.7,20);
   }
   color("#6e9fa1") translate([0,0,vial_z-6.05]) ring(41.6,rotor_bore,2.22);
-  stations(index_position) translate([0,0,vial_z]) { vial(); bottom_piezo(); }
+  occupied_stations(index_position,rotor_offset) translate([0,0,vial_z]) { vial(); bottom_piezo(); }
 }
 module lid_pod(){
   color("#a2a1a0") difference(){
@@ -179,8 +179,8 @@ module lid_pod(){
 }
 module lifted_seal(lift=seal_lift){
   translate([0,0,rim_z+lift]) {
-    color("#627a9c") translate([0,0,1.32]) ring(rotor_d,41.6,2.1);
-    stations() {
+    color("#627a9c") translate([0,0,1.32]) difference(){ring(rotor_d,41.6,2.1); translate([0,0,-.1]) parking_wedge(2.3);}
+    occupied_stations() {
       lid_pod();
       color("#7896a6") translate([20.48,-.52,1.26]) cube([1.16,1.04,1.43]);
     }
@@ -329,7 +329,7 @@ module scraper_erm_envelope(){
   // Indicative 6 × 2.5 mm coin ERM under the chute root, outside the rotating center shaft.
   // Not a flight motor selection: the eccentric marker is an inspection convention.
   color("#2e6e79") difference(){
-    cylinder(d=${MASTER_PROBE.scraperErmDiameterMm},h=${MASTER_PROBE.scraperErmThicknessMm},$fn=42);
+    cylinder(d=6,h=2.5,$fn=42);
     translate([0,0,-.02]) cylinder(d=4.7,h=.31,$fn=36);
   }
   color("#d8ad5f") translate([.85,.14,.12]) cylinder(d=2.0,h=.26,$fn=24);
@@ -366,16 +366,11 @@ module sample_tools(){
   color("#aeb9bc") translate([lx,ly,rim_z+7.9]) cylinder(d=2.15,h=lz-rim_z-7.8,$fn=30);
   color("#9a7d4a") translate([lx,ly,rim_z+8.2]) ring(5.7,2.13,3.15);
   color("#9a7d4a") translate([lx+2.18,ly-1.05,rim_z+8.19]) cube([6.18,2.1,3.05]);
-  // Fixed, flat chute with dose-only vibration assistance: use one parked station.
-  color("#c6a367") translate([5,-1.46,scraper_z]) cube([14.5,2.92,1.05]);
-  for(y=[-1.68,1.07]) color("#b58a48") translate([8,y,scraper_z+.78]) cube([11.3,.61,1.4]);
-  rotate([0,0,-360/vial_count*2]) {
-    color("#a4835a") translate([13,-1.3,rim_z+5]) cube([6,2.6,1.1]);
-    color("#c19b64") for(i=[0:6],j=[0:1]) translate([13.4+i*.83,-.72+j*1.44,rim_z+3])
-      cylinder(d=.42,h=2.1,$fn=12);
-  }
-  scraper_erm();
+  fixed_scraper();
+  integrated_tool_web();
+  integrated_wiper();
 }
+
 module cable_run(points,d=1) {
   for(i=[0:len(points)-2]) hull(){
     translate(points[i]) sphere(d=d,$fn=10);
@@ -496,7 +491,93 @@ module carrier_breakaway(){
 module probe_stack(inspect=false){
   nose_and_auger(); drive_and_bearings(inspect); auger_motor_mount(); rotor(); lifted_seal(); sample_tools(); avionics_and_chute(); crown_stowage();
 }
-if(view=="plan") projection(cut=true) translate([0,0,-(rim_z-2)]) stations(index_position) translate([0,0,vial_z]) vial();
+
+
+// Parking station 00 is fixed at the scraper azimuth when the carousel is home.
+// The outer relieved rim leaves a C-shaped lift ring, not a through-hole in any vessel.
+module occupied_stations(index=0,offset=0){
+  for(i=[1:vial_count]) rotate([0,0,(i-index)*pitch+offset]) children();
+}
+module parking_wedge(h,half_angle=12){
+  linear_extrude(height=h)
+    polygon([[0,0],[30,-30*tan(half_angle)],[30,30*tan(half_angle)]]);
+}
+module fixed_scraper(){
+lx=-27;
+ly=-9;
+lz=shoulder_z+8;
+color("#c6a367") translate([5,-1.46,scraper_z]) cube([14.5,2.92,1.05]);
+for(y=[-1.68,1.07]) color("#b58a48") translate([8,y,scraper_z+.78]) cube([11.3,.61,1.4]);
+scraper_erm();
+  // Fixed turnout cheeks narrow only the terminal aperture to 2.50 mm
+  // so the outlet stays above the slightly upstream-offset vial.
+  for(y=[-1.68,1.25]) color("#b58a48")
+    translate([18.2,y,scraper_z+.99]) cube([1.3,.43,1.19]);
+}
+module reference_brush(){
+lx=-27;
+ly=-9;
+lz=shoulder_z+8;
+rotate([0,0,-360/vial_count*2]) {
+    color("#a4835a") translate([13,-1.3,rim_z+5]) cube([6,2.6,1.1]);
+    color("#c19b64") for(i=[0:6],j=[0:1]) translate([13.4+i*.83,-.72+j*1.44,rim_z+3])
+      cylinder(d=.42,h=2.1,$fn=12);
+  }
+}
+// One fixed station. Viewed from +Z, clockwise is negative azimuth.
+// The wiper is 7 degrees downstream of the scraper, with no wiper actuator.
+wiper_clock=-7;
+dose_clock=wiper_clock+pitch/2; // +5 deg: the wiper is centered on the inter-vial gap.
+module wiper_blade(){
+  color("#6b8e8f") translate([10.45,-.39,rim_z+1.5]) cube([10.5,.78,1.0]);
+  // Compliant wiper packaging envelope; blade stiffness and deflection are not characterized.
+  color("#bb8651") translate([10.45,-.30,rim_z-.20]) cube([10.65,.60,1.72]);
+}
+module integrated_wiper(){ rotate([0,0,wiper_clock]) wiper_blade(); }
+module integrated_tool_web(){
+  // Fixed attach web to the underside of the scraper. Groove, actuator or slide is not needed.
+  color("#728695") hull(){
+    translate([10.65,-.64,rim_z+3.95]) cube([1.40,.64,1.14]);
+    rotate([0,0,wiper_clock]) translate([10.65,-.39,rim_z+2.32]) cube([1.40,.78,.35]);
+  }
+}
+module tools_for_closing(legacy=false){
+  fixed_scraper();
+  if(legacy) reference_brush();
+  else {integrated_tool_web(); integrated_wiper();}
+}
+module annular_volume_vials(angle){
+  stations(-angle/pitch) translate([0,0,vial_z]) vial();
+}
+module drop_corridor(){
+  translate([18.9,-1.25,rim_z-.4]) cube([1.3,2.50,scraper_z-rim_z+.4]);
+}
+module full_lid_sweep(notch_error=0){
+  // Conservative full-stroke envelope: fills all internal voids and abstracts the separate
+  // lid pods, seals, sensor housings and common ring into one blocked annulus.
+  // Narrow the nominal relief by +/- parking angular error, on both sides.
+  translate([0,0,rim_z-.18]) difference(){
+    ring(rotor_d+.02,2*vial_ri-.02,12+3.74);
+    translate([0,0,-.02]) parking_wedge(12+4,12-notch_error);
+  }
+}
+module cavity(){
+  linear_extrude(height=vial_depth) wedge(vial_ri+vial_wall,vial_ro-vial_wall,air_gap/2+vial_wall);
+}
+module drive_obstacle(){
+  // Conservative drive-stack top: widest fixed flange (OD 41.6) near z=90.
+  translate([0,0,drive_top-2.85]) ring(41.6,19.2,2.5);
+}
+if(view=="plan") projection(cut=true) translate([0,0,-(rim_z-2)]) occupied_stations(index_position,rotor_offset) translate([0,0,vial_z]) vial();
+else if(view=="cavity") cavity();
+else if(view=="legacy_fail") intersection(){full_lid_sweep(); tools_for_closing(legacy=true);}
+else if(view=="park_clearance") intersection(){full_lid_sweep(.5); tools_for_closing();}
+else if(view=="dose_clearance") intersection(){integrated_wiper();annular_volume_vials(dose_clock);}
+else if(view=="dose_cavity"||view=="dose_cavity_low"||view=="dose_cavity_high") difference(){
+  intersection(){drop_corridor();translate([0,0,rim_z-.30]) cylinder(r=22,h=.31);}
+  translate([0,0,rim_z-.31]) rotate([0,0,dose_clock+(view=="dose_cavity_low"?-.35:(view=="dose_cavity_high"?.35:0))]) linear_extrude(height=.35)
+    wedge(vial_ri+vial_wall,vial_ro-vial_wall,air_gap/2+vial_wall);
+}
 else if(view=="carousel") rotor();
 else if(view=="crown") crown_stowage();
 else if(view=="crown_empty") crown_tray();

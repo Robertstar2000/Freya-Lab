@@ -159,7 +159,7 @@ path([(300,613),(351,613)],pr,2.5,arrow=True,both=True)
 path([(300,499),(351,499)],pz,2.5,arrow=True,both=True)
 path([(351,385),(322,385),(322,407),(300,407)],vib,2.0,arrow=True)
 path([(351,339),(322,339),(322,316),(300,316)],vib,2.45,arrow=True)
-card(829,584,329,115,'FLIGHT COMPUTER · MASTER','Commands all operation: dosing, weighing, indexing, brushing, closure, mixing, pressure, radio and allowable power states. Receives readings and faults.',cmd)
+card(829,584,329,115,'FLIGHT COMPUTER · MASTER','Commands all operation: dosing, weighing, clockwise indexing, wiping, closure, mixing, pressure, radio and allowable power states. Receives readings and faults.',cmd)
 path([(829,625),(774,625)],cmd,2.45,arrow=True,both=True)
 card(829,438,329,106,'RADIO · PERIPHERAL','Command and telemetry interface via the controller board. Computer authorizes radio activity; protocol and physical link remain open.',cmd)
 path([(773,592),(809,592),(809,489),(829,489)],cmd,2.25,arrow=True,both=True)
@@ -167,15 +167,15 @@ card(829,280,329,112,'REGULATED POWER OUTPUTS','A protected boot rail starts the
 path([(773,353),(829,353)],power,2.6,arrow=True)
 # separate lower power strip
 box(31,111,W-62,142,'#faf6e8','#d9ca93')
-text(51,233,'ENERGY STORAGE OPTIONS',10.9,True,power)
-card(49,130,235,86,'Battery pack (option)','Monitor pack voltage, current and temperature. Charging only if chemistry permits.',power)
+text(51,233,'PER-PROBE STORAGE AND PRE-DROP KEEP-ALIVE',10.9,True,power)
+card(49,130,235,86,'Primary battery (candidate)','Monitor voltage, current and temperature. Carrier supply must not charge primary cells.',power)
 card(303,130,245,86,'Supercapacitor bank (option)','Monitor and protect the bank. Charge control and balancing as applicable.',power)
 card(574,130,295,86,'Protected source interface','Provide appropriate isolation and source control if both are fitted. No direct parallel connection is assumed.',power)
 path([(284,170),(294,170),(294,120),(565,120),(565,162),(574,162)],power,1.3,dash=(3,2),arrow=True)
 path([(548,175),(574,175)],power,1.6,arrow=True)
 path([(722,216),(722,313)],power,2.55,arrow=True)
-text(896,202,'Battery and/or supercaps',10.7,True,power)
-para(896,182,'Energy storage can be one source or a managed combination. Hardware sizing is deferred.',235,10.5)
+card(905,130,234,86,'Carrier keep-alive before drop','Isolated supply to the low-power rail. Open at release; auto-transfer to probe storage.',power)
+path([(904,174),(869,174)],power,1.5,dash=(3,2),arrow=True)
 footer(2,'Logic and power paths are functional only. No connector pinout, protocol, drive voltage, or power rating is assigned.')
 
 page(3,'Channel identification and control sequence','Nominal home reference · retain the vial identity through indexing and subsequent readout','channels')
@@ -198,7 +198,7 @@ text(598,696,'COMPUTER-OWNED ORDER OF OPERATIONS',12,True)
 for j,(name,desc,col) in enumerate([
  ('Dose with lid raised','Computer commands one parked sample vial and enables the scraper vibrator only during dosing.',vib),
  ('Stop, settle, measure, then index','Controller driver stops the vibrator. Check the selected piezo after settling. Computer authorizes the next index after the dose check.',pz),
- ('Brush and close all 14 once','After the final dose or tare, brush with motor off and cover raised. Park at a recorded index, then lower the common cover.',pr),
+ ('Wipe and close all 14 once','After the final dose or tare, make a final clockwise pass with motor off and cover raised. Confirm empty slot 00 is parked, then lower the common cover.',pr),
  ('Mix, monitor and report','Command the piezos one at a time to mix. Collect individually identified MEMS readings and manage radio transmission under computer command.',cmd),
  ('Manage power throughout','Computer commands operating modes; controller reports storage and rail health and enforces protection limits.',power)
  ]):

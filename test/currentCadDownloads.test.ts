@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createDefaultState, runFreyaSimulation} from '../src/physics/flightEngine';
+import {masterProbeScad} from '../src/physics/masterProbeGeometry';
 import {generateLiveScadSource, type ScadExportTarget} from '../src/physics/scadModel';
 
 const assetDir=resolve('public/assets/current-cad');
@@ -28,7 +29,9 @@ test('every current CAD download is bound to the exact baseline OpenSCAD source 
    const src=read(source);
    assert.equal(digest(src),sourceSha256);
    if(id==='probe_plan') {
-    assert.equal(src.toString(),generateLiveScadSource(state,sim.scadDerived,'probe',sim).replace('view="section";','view="plan";'));
+    assert.equal(src.toString(),masterProbeScad(state.scad,false,true).replace('view="section";','view="plan";'));
+   } else if(id==='probe'||id==='probe_mech') {
+    assert.equal(src.toString(),masterProbeScad(state.scad,id==='probe_mech',true));
    } else {
     assert.equal(src.toString(),generateLiveScadSource(state,sim.scadDerived,id as ScadExportTarget,sim));
    }
@@ -44,7 +47,7 @@ test('every current CAD download is bound to the exact baseline OpenSCAD source 
      });
      const bores=areas.filter(a=>a>0);
      assert.equal(bores.length,14,'Fourteen cutaway cavities have separate, opposite-winding boundaries');
-     assert.ok(bores.every(a=>a*90/1000>4.58 && a*90/1000<4.60),'OpenSCAD standard display polygon has enough gross volume for working charge and headspace');
+     assert.ok(bores.every(a=>a*98/1000>4.53 && a*98/1000<4.56),'OpenSCAD standard display polygon has enough gross volume for working charge and headspace');
     }
     assert.equal(mesh,undefined);
    } else if(mesh && pdf) {

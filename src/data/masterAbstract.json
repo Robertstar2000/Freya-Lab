@@ -8,7 +8,7 @@
       "title": "Mission and sampling",
       "paragraphs": [
         "The proposed 2029 precursor uses one 0.8 m entry capsule, with a 20 kg allocation at retro burn, carrying three probes with 2 kg design targets. They descend separately beneath drogues. The FREYA Lab model gives roughly 49 m/s ground impact speed. In the default sandstone case, modeled Poncelet nose depth is only about 37 mm, below the 50 mm sampling objective; actual recovered depth remains unverified.",
-        "The 14 wedge vials form one ring around a rotating auger in a fixed load-bearing sleeve. A stationary scraper fills one station at a time. A lower drive indexes the carousel and sweeps the rims past a brush; the liftable top then seals each vial separately. Each vessel has 4.0 cc working volume plus at least 0.4 cc target headspace. The design aims to return pressure and temperature histories within one Martian sol; the relay service is not yet confirmed."
+        "The 14 wedge vials occupy 15 clockwise-indexed slots around a rotating auger in a fixed load-bearing sleeve. A stationary scraper fills one station at a time. A lower drive indexes the carousel past the fixed trailing wiper and parks the empty slot under the cover relief; one liftable cover then seals all fourteen vial rims independently. Leakage is a primary acceptance criterion, while no-regolith controls require independent protection. Each vessel has 4.0 cc working volume plus at least 0.4 cc target headspace. The design aims to return pressure and temperature histories within one Martian sol; the relay service is not yet confirmed."
       ]
     },
     {

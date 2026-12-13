@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {VIALS,VIAL_STEP_DEG,receivesMarsRegolith,ASSAY_STEPS,pressurePa,illustrativeRates,SOL_HOURS,advanceSonicStage,illustrativeResonance} from '../src/physics/masterPressureAssay';
+import {VIALS,CAROUSEL_SLOT_COUNT,VIAL_STEP_DEG,receivesMarsRegolith,ASSAY_STEPS,pressurePa,illustrativeRates,SOL_HOURS,advanceSonicStage,illustrativeResonance} from '../src/physics/masterPressureAssay';
 test('current baseline has fourteen unique vials and five D/L pairs',()=>{
  assert.equal(new Set(VIALS).size,14); assert.equal(VIALS[10],'Formate');assert.equal(VIALS[11],'Null control');
  for(let i=0;i<10;i+=2)assert.equal(VIALS[i].slice(2),VIALS[i+1].slice(2));
  assert.deepEqual(VIALS.slice(-2),['Abiotic comparison','Procedural blank']);
  assert.deepEqual(VIALS.map((_,i)=>receivesMarsRegolith(i)),[...Array(12).fill(true),false,false]);
- assert.ok(Math.abs(VIAL_STEP_DEG*VIALS.length-360)<1e-9);
+ assert.ok(Math.abs(VIAL_STEP_DEG*CAROUSEL_SLOT_COUNT-360)<1e-9);
  assert.equal(ASSAY_STEPS.length,13);
 });
 test('pressure model checks zero, scaling, leak and chirality',()=>{
@@ -23,7 +23,7 @@ test('pressure model checks zero, scaling, leak and chirality',()=>{
 
 test('current operations weigh during fill and mix only after resealing',()=>{
  const names=ASSAY_STEPS.map(([name])=>name);
- assert.deepEqual(names.slice(3,12),['Vibrate the scraper during dosing','Stop motor and settle','Weigh by resonance','Index the next vial','Index & brush clean','Close & reseal','Release isolated medium','Sonically mix one vial','Monitor vial pressure']);
+ assert.deepEqual(names.slice(3,12),['Vibrate the scraper during dosing','Stop motor and settle','Weigh by resonance','Index the next vial','Wipe the seal rims','Close & reseal','Release isolated medium','Sonically mix one vial','Monitor vial pressure']);
 });
 
 test('illustrative resonance conversion checks calibration and reports tared mass',()=>{

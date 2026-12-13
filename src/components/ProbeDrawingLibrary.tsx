@@ -43,15 +43,15 @@ export function ProbeDrawingLibrary() {
     <header>
       <p className="text-xs font-bold tracking-wide text-sky-800">FREYA MECHANICAL REVIEW</p>
       <h2 className="mt-1 text-xl font-bold text-slate-950" id="probe-drawing-library-title">Probe kinematics and subcomponent drawings</h2>
-      <p className="mt-2 max-w-4xl text-slate-700">The kinematic drawing shows what moves and what stays fixed. The front, right-side and top views isolate the hardware actually modeled in the common 14-vial OpenSCAD concept. Identical pieces share a drawing.</p>
+      <p className="mt-2 max-w-4xl text-slate-700">The kinematic drawing shows what moves and what stays fixed. The front, right-side and top views isolate the hardware actually modeled in the common 15-slot, 14-vial OpenSCAD concept. Identical pieces share a drawing.</p>
     </header>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <article className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
         <h3 className="font-bold text-slate-950">Probe kinematic drawing</h3>
-        <p className="text-sm text-slate-700">Follow the auger’s 40 mm descent and 14-position index on sheet 1. Sheet 2 shows the fixed scraper’s underside vibrator, single-vial filling, motor-off settling before weighing, rim brushing, and guided closure.</p>
+        <p className="text-sm text-slate-700">Follow the auger’s 40 mm descent and 24° clockwise index on sheet 1. Sheet 2 shows the fixed scraper’s underside vibrator, single-vial filling, motor-off settling before weighing, the fixed trailing wiper, and slot-00 closure.</p>
         <div className="flex flex-wrap gap-2">
           <a className={style} href={base + 'probe-kinematics.pdf#page=1'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open motion drawing (PDF)</a>
-          <a className={style} href={base + 'probe-kinematics.pdf#page=2'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open scraper, fill, brush and seal (PDF)</a>
+          <a className={style} href={base + 'probe-kinematics.pdf#page=2'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open scraper, fill, wipe and seal (PDF)</a>
         </div>
       </article>
       <article className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4" id="probe-first-results">
@@ -94,11 +94,11 @@ export function ProbeDrawingLibrary() {
         {['A','B'].map(config => <a key={config} className={style} href={`/assets/current-cad/mission-drawings/${config}/mission-component-views.pdf`} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Configuration {config} views</a>)}
       </div>
     </article>
-    <figure className="overflow-hidden rounded-lg border border-slate-200 bg-white" aria-label="Scraper, fill, brush and seal motion detail">
-      <a href={base + 'probe-kinematics.pdf#page=2'} target="_blank" rel="noreferrer" aria-label="Open full-size scrape, fill, brush and seal drawing">
-        <img src={base + 'probe-handling-motions.png'} loading="lazy" width={1737} height={1228} className="mx-auto max-h-[36rem] w-full object-contain" alt="Four close-ups show the rotating auger feeding a fixed scraper with an underside eccentric-weight motor, one parked vial being filled and weighed after settling, the ring turning under a fixed brush, and the guided lid lowering individual seals."/>
+    <figure className="overflow-hidden rounded-lg border border-slate-200 bg-white" aria-label="Scraper, fill, wipe and seal motion detail">
+      <a href={base + 'probe-kinematics.pdf#page=2'} target="_blank" rel="noreferrer" aria-label="Open full-size scrape, fill, wipe and seal drawing">
+        <img src={base + 'probe-handling-motions.png'} loading="lazy" width={1737} height={1228} className="mx-auto max-h-[36rem] w-full object-contain" alt="Four close-ups show the rotating auger feeding a fixed scraper with an underside eccentric-weight motor, one parked vial being filled and weighed after settling, the ring turning under the fixed wiper, and the guided lid lowering individual seals."/>
       </a>
-      <figcaption className="border-t border-slate-200 px-3 py-2 text-sm text-slate-600">Sheet 2 · Keep the cover open: pulse during each fill, stop and settle, weigh, then index. After the final check, brush all rims with the motor off, park, and close all 14 vials together.</figcaption>
+      <figcaption className="border-t border-slate-200 px-3 py-2 text-sm text-slate-600">Sheet 2 · Keep the cover open: pulse during each fill, stop and settle, weigh, then index. After the final check, make a final clockwise wipe with the motor off, park slot 00, and close all 14 vials together.</figcaption>
     </figure>
     <figure className="overflow-hidden rounded-lg border border-slate-200 bg-white">
       <a href={base + 'probe-kinematics.pdf'} target="_blank" rel="noreferrer" aria-label="Open full-size probe kinematic drawing">
@@ -106,7 +106,7 @@ export function ProbeDrawingLibrary() {
       </a>
       <figcaption className="border-t border-slate-200 px-3 py-2 text-sm text-slate-600">Motion preview. Open the PDF to read dimensions and verification notes at full size.</figcaption>
     </figure>
-    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"><strong>Concept review, not fabrication drawings.</strong> The fixed tools shown on the motion sheet interfere with the cover at intermediate lift in the current CAD. The drawing describes the commanded sequence, not a closed mechanism design. Unselected hardware is shown only as a packaging envelope.</p>
+    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"><strong>Concept review, not fabrication drawings.</strong> The integrated tool clears the parked lid relief in nominal geometry. This does not verify cold fit, wipe cleanliness, seal compression or independent protection of no-regolith controls. Unselected hardware is shown only as a packaging envelope.</p>
     {!index && !error && <p role="status" className="text-sm text-slate-600">Loading the component index…</p>}
     {error && <p role="alert" className="text-sm text-amber-900">The component index did not load. You can still open the full PDF above.</p>}
     {index && <details className="rounded-lg border border-slate-200 p-3" open>

@@ -11,13 +11,13 @@ test('active trade study has the current pressure workflow and preserves the old
   const route = readWorkspaceLocation(new URL('https://freya.example/'+STUDY_HASH));
   assert.equal(route.flight,'science-experiment');
   const markup = renderToStaticMarkup(React.createElement(PressureAssayTradeStudy));
-  assert.match(markup,/14-vial pressure assay and impact-survival trade study/);
+  assert.match(markup,/15-slot carousel, seal cleaning and impact trade study/);
   assert.match(markup,/While filling, use the piezoelectric transducer to estimate added mass by resonance/);
   assert.match(markup,/After sealing and mixing, establish the pressure baseline/);
   assert.match(markup,/10,000 g engineering screen is not proof of survival/);
   assert.match(markup,/3,575 g modeled peak/);
   assert.match(markup,/36.6 mm Poncelet/);
-  assert.match(markup,/4.00 mL working volume/);
+  assert.match(markup,/4.00 mL (working volume|for working fill)/);
   assert.match(markup,/1.00 mm clear inter-vial gap/);
   assert.match(markup,/Abiotic comparison and Procedural blank/);
   assert.doesNotMatch(markup,supersededHardware);

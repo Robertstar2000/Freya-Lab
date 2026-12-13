@@ -1,21 +1,20 @@
-// FREYA 2029 fourteen-vial wedge carousel · December 12 engineering trade
-// Concept CAD only. Fourteen 4 cc working allocations; gross wedge capacity 4.599 cc; target at least 0.4 cc gas headspace.
-// The external form retains the original top hat and fins; internal geometry follows the December 12 trade.
-// Hardware details, wiring, axial placements and fits are illustrative, not a fabrication release.
-// Each independent vial: weigh by resonance during fill, then mix after resealing with the same bottom piezo pad;
-// separate lid MEMS reads pressure afterwards.
-// Stations follow the separate science manifest; assay assignments are provisional.
+// FREYA 2029 clockwise carousel: 15 stations, 14 assay vials and one empty tool bay.
+// Concept CAD only: 98 mm cavity, 4.55 cc modeled gross, and 4.0 cc working charge per vial.
+// Prototype fixed blade wiper; no validation of cleaning, seal leakage or control protection.
+// Closed assay lid notch is separate from the unchanged top-hat parachute and antenna recess.
 $fn=52;
-view="section"; // [section,assembled,mechanisms,carousel,open_lid,vial_detail,plan,crown,crown_empty,breakaway]
+view="section"; // [section,assembled,mechanisms,carousel,open_lid,vial_detail,plan,crown,crown_empty,breakaway,cavity,legacy_fail,park_clearance,dose_clearance,dose_cavity,dose_cavity_low,dose_cavity_high]
 vial_count=14;
-index_position=0; // [0:13]
+station_count=15;
+index_position=0; // [0:14]
+rotor_offset=0; // zero is empty station home; the fill/weigh offset is 5 degrees
 vial_ri=10.5;
 vial_ro=21;
 vial_wall=0.4;
 air_gap=1;
-vial_depth=90;
+vial_depth=98;
 vial_floor=1.6;
-vial_z=110.4;
+vial_z=102.4;
 vial_h=vial_depth+vial_floor;
 rim_z=vial_z+vial_h;
 scraper_z=206;
@@ -44,14 +43,14 @@ rotor_bore=20;
 shell_wall=10;
 sleeve_od=18;
 sleeve_id=12;
-drive_bottom=76;
-drive_top=98;
-pitch=360/vial_count;
-assert(vial_count==14 && air_gap>=1,"14 separate positions with 1 mm minimum gap");
+drive_bottom=68;
+drive_top=90;
+pitch=360/station_count;
+assert(station_count==15 && vial_count==14 && air_gap>=1,"15 positions with one unoccupied and 1 mm clear gap");
 assert(rotor_d<lower_od-2*shell_wall,"Dry rotor must fit the lower shell");
 assert(sleeve_od<rotor_bore && auger_d<sleeve_id,"Central running clearances must be positive");
 module stations(index=0) {
-  for(i=[0:vial_count-1]) rotate([0,0,(i-index)*pitch]) children();
+  for(i=[0:station_count-1]) rotate([0,0,(i-index)*pitch]) children();
 }
 module wedge(ri,ro,s) {
   big=2*ro;
@@ -97,7 +96,7 @@ module rotor(){
   for(z=[vial_z+20,rim_z-8]) {
     color("#768993") translate([0,0,z]) ring(rotor_d,41.8,2.5);
     // Short retention clips engage only the outer arc, not the inter-vial gap.
-    stations(index_position) color("#9ea8a8") translate([20.83,-.8,z-.45]) cube([.98,1.6,3.35]);
+    occupied_stations(index_position,rotor_offset) color("#9ea8a8") translate([20.83,-.8,z-.45]) cube([.98,1.6,3.35]);
   }
   // Smooth driven flange, not a gear. Coupling and locked-state hardware are placeholders.
   color("#8cabae") translate([0,0,vial_z-8]) difference(){
@@ -105,7 +104,7 @@ module rotor(){
     axial_bores(3,16.9,2.2,-.12,2.7,20);
   }
   color("#6e9fa1") translate([0,0,vial_z-6.05]) ring(41.6,rotor_bore,2.22);
-  stations(index_position) translate([0,0,vial_z]) { vial(); bottom_piezo(); }
+  occupied_stations(index_position,rotor_offset) translate([0,0,vial_z]) { vial(); bottom_piezo(); }
 }
 module lid_pod(){
   color("#a2a1a0") difference(){
@@ -122,8 +121,8 @@ module lid_pod(){
 }
 module lifted_seal(lift=seal_lift){
   translate([0,0,rim_z+lift]) {
-    color("#627a9c") translate([0,0,1.32]) ring(rotor_d,41.6,2.1);
-    stations() {
+    color("#627a9c") translate([0,0,1.32]) difference(){ring(rotor_d,41.6,2.1); translate([0,0,-.1]) parking_wedge(2.3);}
+    occupied_stations() {
       lid_pod();
       color("#7896a6") translate([20.48,-.52,1.26]) cube([1.16,1.04,1.43]);
     }
@@ -309,16 +308,11 @@ module sample_tools(){
   color("#aeb9bc") translate([lx,ly,rim_z+7.9]) cylinder(d=2.15,h=lz-rim_z-7.8,$fn=30);
   color("#9a7d4a") translate([lx,ly,rim_z+8.2]) ring(5.7,2.13,3.15);
   color("#9a7d4a") translate([lx+2.18,ly-1.05,rim_z+8.19]) cube([6.18,2.1,3.05]);
-  // Fixed, flat chute with dose-only vibration assistance: use one parked station.
-  color("#c6a367") translate([5,-1.46,scraper_z]) cube([14.5,2.92,1.05]);
-  for(y=[-1.68,1.07]) color("#b58a48") translate([8,y,scraper_z+.78]) cube([11.3,.61,1.4]);
-  rotate([0,0,-360/vial_count*2]) {
-    color("#a4835a") translate([13,-1.3,rim_z+5]) cube([6,2.6,1.1]);
-    color("#c19b64") for(i=[0:6],j=[0:1]) translate([13.4+i*.83,-.72+j*1.44,rim_z+3])
-      cylinder(d=.42,h=2.1,$fn=12);
-  }
-  scraper_erm();
+  fixed_scraper();
+  integrated_tool_web();
+  integrated_wiper();
 }
+
 module cable_run(points,d=1) {
   for(i=[0:len(points)-2]) hull(){
     translate(points[i]) sphere(d=d,$fn=10);
@@ -439,7 +433,93 @@ module carrier_breakaway(){
 module probe_stack(inspect=false){
   nose_and_auger(); drive_and_bearings(inspect); auger_motor_mount(); rotor(); lifted_seal(); sample_tools(); avionics_and_chute(); crown_stowage();
 }
-if(view=="plan") projection(cut=true) translate([0,0,-(rim_z-2)]) stations(index_position) translate([0,0,vial_z]) vial();
+
+
+// Parking station 00 is fixed at the scraper azimuth when the carousel is home.
+// The outer relieved rim leaves a C-shaped lift ring, not a through-hole in any vessel.
+module occupied_stations(index=0,offset=0){
+  for(i=[1:vial_count]) rotate([0,0,(i-index)*pitch+offset]) children();
+}
+module parking_wedge(h,half_angle=12){
+  linear_extrude(height=h)
+    polygon([[0,0],[30,-30*tan(half_angle)],[30,30*tan(half_angle)]]);
+}
+module fixed_scraper(){
+lx=-27;
+ly=-9;
+lz=shoulder_z+8;
+color("#c6a367") translate([5,-1.46,scraper_z]) cube([14.5,2.92,1.05]);
+for(y=[-1.68,1.07]) color("#b58a48") translate([8,y,scraper_z+.78]) cube([11.3,.61,1.4]);
+scraper_erm();
+  // Fixed turnout cheeks narrow only the terminal aperture to 2.50 mm
+  // so the outlet stays above the slightly upstream-offset vial.
+  for(y=[-1.68,1.25]) color("#b58a48")
+    translate([18.2,y,scraper_z+.99]) cube([1.3,.43,1.19]);
+}
+module reference_brush(){
+lx=-27;
+ly=-9;
+lz=shoulder_z+8;
+rotate([0,0,-360/vial_count*2]) {
+    color("#a4835a") translate([13,-1.3,rim_z+5]) cube([6,2.6,1.1]);
+    color("#c19b64") for(i=[0:6],j=[0:1]) translate([13.4+i*.83,-.72+j*1.44,rim_z+3])
+      cylinder(d=.42,h=2.1,$fn=12);
+  }
+}
+// One fixed station. Viewed from +Z, clockwise is negative azimuth.
+// The wiper is 7 degrees downstream of the scraper, with no wiper actuator.
+wiper_clock=-7;
+dose_clock=wiper_clock+pitch/2; // +5 deg: the wiper is centered on the inter-vial gap.
+module wiper_blade(){
+  color("#6b8e8f") translate([10.45,-.39,rim_z+1.5]) cube([10.5,.78,1.0]);
+  // Compliant wiper packaging envelope; blade stiffness and deflection are not characterized.
+  color("#bb8651") translate([10.45,-.30,rim_z-.20]) cube([10.65,.60,1.72]);
+}
+module integrated_wiper(){ rotate([0,0,wiper_clock]) wiper_blade(); }
+module integrated_tool_web(){
+  // Fixed attach web to the underside of the scraper. Groove, actuator or slide is not needed.
+  color("#728695") hull(){
+    translate([10.65,-.64,rim_z+3.95]) cube([1.40,.64,1.14]);
+    rotate([0,0,wiper_clock]) translate([10.65,-.39,rim_z+2.32]) cube([1.40,.78,.35]);
+  }
+}
+module tools_for_closing(legacy=false){
+  fixed_scraper();
+  if(legacy) reference_brush();
+  else {integrated_tool_web(); integrated_wiper();}
+}
+module annular_volume_vials(angle){
+  stations(-angle/pitch) translate([0,0,vial_z]) vial();
+}
+module drop_corridor(){
+  translate([18.9,-1.25,rim_z-.4]) cube([1.3,2.50,scraper_z-rim_z+.4]);
+}
+module full_lid_sweep(notch_error=0){
+  // Conservative full-stroke envelope: fills all internal voids and abstracts the separate
+  // lid pods, seals, sensor housings and common ring into one blocked annulus.
+  // Narrow the nominal relief by +/- parking angular error, on both sides.
+  translate([0,0,rim_z-.18]) difference(){
+    ring(rotor_d+.02,2*vial_ri-.02,12+3.74);
+    translate([0,0,-.02]) parking_wedge(12+4,12-notch_error);
+  }
+}
+module cavity(){
+  linear_extrude(height=vial_depth) wedge(vial_ri+vial_wall,vial_ro-vial_wall,air_gap/2+vial_wall);
+}
+module drive_obstacle(){
+  // Conservative drive-stack top: widest fixed flange (OD 41.6) near z=90.
+  translate([0,0,drive_top-2.85]) ring(41.6,19.2,2.5);
+}
+if(view=="plan") projection(cut=true) translate([0,0,-(rim_z-2)]) occupied_stations(index_position,rotor_offset) translate([0,0,vial_z]) vial();
+else if(view=="cavity") cavity();
+else if(view=="legacy_fail") intersection(){full_lid_sweep(); tools_for_closing(legacy=true);}
+else if(view=="park_clearance") intersection(){full_lid_sweep(.5); tools_for_closing();}
+else if(view=="dose_clearance") intersection(){integrated_wiper();annular_volume_vials(dose_clock);}
+else if(view=="dose_cavity"||view=="dose_cavity_low"||view=="dose_cavity_high") difference(){
+  intersection(){drop_corridor();translate([0,0,rim_z-.30]) cylinder(r=22,h=.31);}
+  translate([0,0,rim_z-.31]) rotate([0,0,dose_clock+(view=="dose_cavity_low"?-.35:(view=="dose_cavity_high"?.35:0))]) linear_extrude(height=.35)
+    wedge(vial_ri+vial_wall,vial_ro-vial_wall,air_gap/2+vial_wall);
+}
 else if(view=="carousel") rotor();
 else if(view=="crown") crown_stowage();
 else if(view=="crown_empty") crown_tray();

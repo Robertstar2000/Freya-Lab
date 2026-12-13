@@ -23,19 +23,32 @@ export const PRESSURE_ASSAY_TRADES = [
     verify: 'Check swept clearance with the closed and lifted lids; test flow, carryover, cold starting, post-impact retention, and settling time with coarse and fines-rich Mars simulants at Mars gravity. Do not index an unconfirmed sample dose.',
   },{
     title: 'Single-ring wedge carousel',
-    selected: '14 independently sealed annular wedges on one circumference. A Ø44 mm rotor fits a Ø45 mm nominal bore inside the Ø65 mm body and 10 mm radial shell, leaving 0.50 mm nominal radial sweep clearance.',
+    selected: 'Fourteen independently sealed annular wedges in fifteen 24° stations. Empty station 00 provides one parking bay for the integrated tool. A Ø44 mm rotor fits a Ø45 mm nominal bore inside the Ø65 mm body and 10 mm radial shell, leaving 0.50 mm nominal radial sweep clearance.',
     trade: 'Round vials cannot pack the specified count in this envelope. Keep the center open for the auger and use the available depth instead of widening the probe. Two nominal 0.40 mm walls leave a 1.00 mm clear inter-vial gap; the gap is not a sealed air jacket or a guaranteed thermal break.',
     verify: 'Check the full rotational envelope cold and dry, including seals, mounting pads, wiring, roundness, positional tolerances and post-impact deformation.',
   },
   {
     title: 'Working volume and index geometry',
-    selected: 'Index by 25.714° per station. Clear cavity depth is 90 mm; the ideal 51.0947 mm² cross-section yields 4.599 mL gross. Allocate 4.00 mL working volume, at least 0.40 mL target gas headspace, and at most 0.199 mL for features and fill variability.',
-    trade: 'Keeping the fill rim at z=202 mm preserves the fixed scraper and cleaning station but moves the 1.6 mm vial floor down to z=110.4 mm. Place the direct annular mini stepper below the rotor (concept envelope z=76–98 mm). Use one coaxial mini stepper for auger rotation and axial feed: 8 turns/mm and 40 mm below the head (320 turns at nominal lead). A third mini stepper drives the guided lid lead screw. No reduction gearing is modeled; auger coupling travel and transfer to the fixed scraper remain open.',
-    verify: 'Measure finished volumes and headspace, check temperature and filling tolerance, and verify the drive, lid lift and scraper clearances throughout travel.',
+    selected: 'Index only clockwise. Use a 98 mm clear cavity; the native wedge is about 4.547 mL gross. Reserve 4.00 mL for working fill and at least 0.40 mL for gas headspace. The nominal excess beyond those allocations is approximately 0.147 mL before tolerances.',
+    trade: 'The old 90 mm cavity would leave only about 0.176 mL headspace. Keep the rim at z=202 mm; lower the bottom to z=102.4 mm and the gearless drive stack by 8 mm to z=68–90. The 40 mm, 320-turn auger and the single common lift are unchanged.',
+    verify: 'Verify real volume, sensor intrusion, cold fit, drive coupling and post-impact operation.',
+  },
+  {
+    title: 'Fixed wiper versus brush',
+    selected: 'Prototype a thin, compliant, replaceable blade 7° clockwise downstream of the scraper. Keep a brush insert as comparator; no retracting actuator. At the +5° upstream fill/weigh stop, the blade sits between vials. The 2.50 mm terminal outlet feeds the parked vial.',
+    trade: 'The fixed blade may remove grit without shedding bristles but can push dust ahead, redeposit it, abrade the rim or raise indexing torque. A compliant edge, restrained preload and debris capture should be tested; do not specify a flight material yet. NASA Glenn’s lunar seal study isolated a useful notched PTFE-blade precedent, not proof on Mars or on these small rims.',
+    verify: 'Test the same hardware against coarse and fine Mars simulant: residual grit, pressure leakage, index torque, rotor clearance while weighing, wear and debris disposition. Test equal loads, repeated passes, dry/cold conditions and post-impact hardware.',
+  },
+  {
+    title: 'Seal integrity outranks incidental dry carryover',
+    selected: 'For sampled vials sharing dry regolith, small carryover before dosing isolated reagents is secondary to protecting the seal lands. Complete a final clockwise pass, align blank slot 00 with the lid relief, then seal all 14 positions together.',
+    trade: 'A leaking lid compromises pressure measurements. Grains in either no-regolith control or any transfer of exposed reagents still matter. Skipping the sample dispenser does not protect those controls from a shared wiping tool.',
+    verify: 'Set a leakage-induced drift budget below the smallest reportable pressure signal over the observation interval, then test complete sealed vials. Separately challenge control protection and reagent isolation. No flight numerical acceptance value or control guard is selected.',
+
   },
   {
     title: 'Dual-mode piezo and pressure sensing',
-    selected: 'Give each vial its own dry-side bottom piezo and lid-mounted MEMS pressure sensor. While filling, use the piezoelectric transducer to estimate added mass by resonance against a dry tare. Weigh before indexing, brush the rims, close the independent seal pods and release stored medium; then drive each piezo in turn to mix. After sealing and mixing, establish the pressure baseline and log temperature.',
+    selected: 'Give each vial its own dry-side bottom piezo and lid-mounted MEMS pressure sensor. While filling, use the piezoelectric transducer to estimate added mass by resonance against a dry tare. Weigh before indexing, wipe the rims, close the independent seal pods and release stored medium; then drive each piezo in turn to mix. After sealing and mixing, establish the pressure baseline and log temperature.',
     trade: 'Retain 14 clean gas paths and avoid carrying a full liquid column in the vials during impact. A splash barrier, seal compliance and shared electrical interface reduce exposure to loose media but add dead volume, lag and mechanical complexity.',
     verify: 'Verify the isolation and delivery of stored medium, calibration, temperature drift, cross-talk, dead volume, seal leakage, debris tolerance, shock retention and one-sol energy margin.',
   },

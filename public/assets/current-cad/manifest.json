@@ -1,6 +1,6 @@
 {
   "engine": "OpenSCAD version 2021.01",
-  "baseline": "14-vial probe with recessed top-hat stowage",
+  "baseline": "15-slot clockwise carousel with fixed wiper and recessed crown",
   "designNotes": [
     {
       "title": "Recessed top-hat stowage",
@@ -8,7 +8,7 @@
     },
     {
       "title": "14-vial packaging, not a flight release",
-      "reason": "One ring of wedge vials, 1 mm gap and 4 cc working volume each. The fixed sleeve around the auger carries the conceptual axial load. Cold fit, shock survival, seals and mass closure remain open."
+      "reason": "Fourteen 98 mm cavities on fifteen 24\u00b0 slots with 1 mm gaps and 4 cc working allocations. Empty slot 00 clears the fixed scraper/wiper. The fixed sleeve around the auger carries the conceptual axial load. Cold fit, shock survival, seals and mass closure remain open."
     },
     {
       "title": "Gearless mini-stepper mounts and fastener bores",
@@ -25,13 +25,13 @@
         "id": "probe",
         "title": "14-vial probe assembly cutaway",
         "source": "probe.scad",
-        "sourceSha256": "f93fd93e117e8b5cfa54c6c9f4ef0262f024b62303401378bfeb7798139761a6",
+        "sourceSha256": "6d9eecd5d8956707c73c033af8b70e307ab29e8ceb3fc6bae1825e7a40854c69",
         "mesh": "probe.stl",
-        "meshSha256": "e2297bcaf0781af75a660caf8911045898537d032d83a06814b1bfefc3b334af",
+        "meshSha256": "d8aaa4e2cb08cba2bccdf0798fde0ed0c5ec1cc27b53d8d5917846cad007a1a1",
         "pdf": "probe.pdf",
-        "pdfSha256": "eb75788e2d56d9636a30bcc78a503f2e8f7a1d3e5a1febba8ac76f75bb52441c",
+        "pdfSha256": "a0ea82739d7d9d9175c979168e9203205a2205db8580c6fc6228c866a9b50d95",
         "preview": "probe.png",
-        "triangles": 41992,
+        "triangles": 41474,
         "boundsMm": [
           99.966,
           98.4,
@@ -43,13 +43,13 @@
         "id": "probe_mech",
         "title": "14-vial probe internal mechanisms",
         "source": "probe_mech.scad",
-        "sourceSha256": "c036755e4b2857492420d743f37750f4fc5007fd10d5963fc585cd7f5cf4d30a",
+        "sourceSha256": "7cde20079fdd8739ec72f063dbda1d113957e63560b7f00efae9dcdf3fe038f2",
         "mesh": "probe_mech.stl",
-        "meshSha256": "d0804ea00e45b6b8ce363b2431c39af0127b1b58f8b36648166445338b6eed23",
+        "meshSha256": "0c13e719d85faeeeb19f98fa9248a653bde6367ad2e0a20ce2390f8cdc6b77ec",
         "pdf": "probe_mech.pdf",
-        "pdfSha256": "5ef1257be144c6bcf3d60711ee52967f9343c082e906da2f3d867a8d957cde9b",
+        "pdfSha256": "bc90f6ad2453d9f2679687ef64dc5a6479a90b9fca78054c9d7a81a9bacf1b98",
         "preview": "probe_mech.png",
-        "triangles": 41846,
+        "triangles": 41328,
         "boundsMm": [
           96.8,
           96.8,
@@ -59,11 +59,11 @@
       },
       {
         "id": "probe_plan",
-        "title": "14-vial wedge carousel bore plan",
+        "title": "15-slot carousel bore plan (14 vials, 1 empty bay)",
         "source": "probe_plan.scad",
-        "sourceSha256": "6a03d6b606ff45726666df505b28bee8fcf99ca0a2d4bc7cba5afa5ad20ca5dc",
+        "sourceSha256": "35c36f7eb739bcd677234e4cccceaf1c6f07e3b562f86cb22ee306516a780e3e",
         "vector": "probe_plan.svg",
-        "vectorSha256": "12d78fb3bfa7e7da821a5c96112feb8d7ee641cb8af7dba0e7044c2d03cb03a1"
+        "vectorSha256": "42c6470d32863e396438b0b7943f0ce70aec0dee380add7e200a1372c77059b9"
       },
       {
         "id": "carrier_release",
@@ -147,13 +147,13 @@
         "id": "probe",
         "title": "14-vial probe assembly cutaway",
         "source": "probe.scad",
-        "sourceSha256": "f93fd93e117e8b5cfa54c6c9f4ef0262f024b62303401378bfeb7798139761a6",
+        "sourceSha256": "6d9eecd5d8956707c73c033af8b70e307ab29e8ceb3fc6bae1825e7a40854c69",
         "mesh": "probe.stl",
-        "meshSha256": "974fad93b2b7db8968693ccd5eee06fc6a6e9320fd16c0d48381bd607f9f5dfc",
+        "meshSha256": "1978dad48c3e9465a4e7f34683617ccab996e22ef0e85e9790b1031f514f3aab",
         "pdf": "probe.pdf",
-        "pdfSha256": "4ccb102b2bc3943e3ab5397a0678f0a0f10169d929ce3ad01286ebe243f1c2e1",
+        "pdfSha256": "d3161fbd80993d34fc09ead9d00fd501a2a23cf51776e395bb1fd7d25e7f9a37",
         "preview": "probe.png",
-        "triangles": 41992,
+        "triangles": 41474,
         "boundsMm": [
           99.966,
           98.4,
@@ -165,13 +165,13 @@
         "id": "probe_mech",
         "title": "14-vial probe internal mechanisms",
         "source": "probe_mech.scad",
-        "sourceSha256": "c036755e4b2857492420d743f37750f4fc5007fd10d5963fc585cd7f5cf4d30a",
+        "sourceSha256": "7cde20079fdd8739ec72f063dbda1d113957e63560b7f00efae9dcdf3fe038f2",
         "mesh": "probe_mech.stl",
-        "meshSha256": "110ddc45f16a7e96b7da67dc907b8659dbc91ff0c242c204050ac0dd06f085ad",
+        "meshSha256": "1171931a5187baaec9cde8d6c4f1ccd8c5bcebef43e6b59a70c15e4c11d63a01",
         "pdf": "probe_mech.pdf",
-        "pdfSha256": "449f749ea5562981b0580e83f70af35e6f3ea9ec2cfb8997bb9bacda7a00f224",
+        "pdfSha256": "4ebf13095217ff7f5fa1eb675a3a8b57c3a70ee32730dec7e88f08373bdc0dab",
         "preview": "probe_mech.png",
-        "triangles": 41846,
+        "triangles": 41328,
         "boundsMm": [
           96.8,
           96.8,
@@ -181,11 +181,11 @@
       },
       {
         "id": "probe_plan",
-        "title": "14-vial wedge carousel bore plan",
+        "title": "15-slot carousel bore plan (14 vials, 1 empty bay)",
         "source": "probe_plan.scad",
-        "sourceSha256": "6a03d6b606ff45726666df505b28bee8fcf99ca0a2d4bc7cba5afa5ad20ca5dc",
+        "sourceSha256": "35c36f7eb739bcd677234e4cccceaf1c6f07e3b562f86cb22ee306516a780e3e",
         "vector": "probe_plan.svg",
-        "vectorSha256": "12d78fb3bfa7e7da821a5c96112feb8d7ee641cb8af7dba0e7044c2d03cb03a1"
+        "vectorSha256": "42c6470d32863e396438b0b7943f0ce70aec0dee380add7e200a1372c77059b9"
       },
       {
         "id": "carrier_release",

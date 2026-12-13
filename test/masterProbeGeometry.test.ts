@@ -8,14 +8,14 @@ import {VIALS} from '../src/physics/masterPressureAssay';
 
 test('December 12 design matches fourteen indexed wedge vials',()=>{
  const g=getMasterProbeGeometry(createDefaultScad('A'));
- assert.equal(g.length,298);assert.equal(g.count,14);assert.equal(g.pitchDeg,360/14);
- assert.equal(g.rotorOD,44);assert.equal(g.rotorBore,20);assert.equal(g.shellWall,10);assert.equal(g.vialDepth,90);
- assert.equal(g.driveBottom,76);assert.equal(g.driveTop,98);assert.equal(g.vialTop,202);
+ assert.equal(g.length,298);assert.equal(g.count,14);assert.equal(g.pitchDeg,360/15);
+ assert.equal(g.rotorOD,44);assert.equal(g.rotorBore,20);assert.equal(g.shellWall,10);assert.equal(g.vialDepth,98);
+ assert.equal(g.driveBottom,68);assert.equal(g.driveTop,90);assert.equal(g.vialTop,202);
  assert.equal(g.vialWall,0.4);assert.equal(g.sleeveOD,18);assert.equal(g.sleeveID,12);
- assert.equal(g.capacityCc.toFixed(3),'4.599');assert.equal(g.adjacentGap,1);
+ assert.equal(g.capacityCc.toFixed(3),'4.559');assert.equal(g.adjacentGap,1);
  assert.ok(g.capacityCc-g.allocationCc>=g.headspaceCc);
  assert.equal(g.vialCenters.length,14);assert.deepEqual(g.vialCenters.map(x=>x.label),VIALS);
- assert.equal(getMasterProbeGeometry({...createDefaultScad('A'),carouselIndex:13}).vialCenters[13].y,0);
+ assert.ok(Math.abs(getMasterProbeGeometry({...createDefaultScad('A'),carouselIndex:13}).vialCenters[13].y-16*Math.sin(5*Math.PI/180))<1e-12);
  assert.equal(MASTER_PROBE_VISUAL_MAP.length,8);
  assert.equal(g.crownRecessDepthMm,17);assert.equal(g.crownBayDiameterMm,88);
 });
@@ -26,7 +26,7 @@ test('static and state-driven OpenSCAD downloads emit the same current probe mod
  assert.equal(fs.readFileSync('public/assets/master-pitch/freya-master-probe-concept.scad','utf-8'),masterProbeScad(createDefaultScad('A')));
  for(const s of [source, generateLiveScadSource(state,sim.scadDerived,'probe_mech',sim)]){
    assert.match(s,/vial_count=14/);
-   assert.match(s,/stations\(index_position\)/);
+   assert.match(s,/occupied_stations\(index_position,rotor_offset\)/);
    assert.match(s,/bottom_piezo/);
    assert.match(s,/lifted_seal/);
    assert.match(s,/wedge\(vial_ri\+vial_wall,vial_ro-vial_wall,air_gap\/2\+vial_wall\)/);

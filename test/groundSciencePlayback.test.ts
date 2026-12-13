@@ -69,3 +69,14 @@ test('the scraper vibrator runs only at a parked sample station and stops before
    if(receivesMarsRegolith(i)) { assert.equal(at(i,.64).cue,'settle');assert.equal(at(i,.64).carouselIndex,i); }
  }
 });
+
+test('carousel only advances clockwise and aligns empty slot at common closure',()=>{
+ let prev=0;
+ for(let i=0;i<=10000;i++){
+  const d=describeGroundScience(i/10000);
+  assert.ok(d.carouselRotationDeg+1e-8>=prev);
+  if(d.cue==='close'||d.cue==='medium'||d.cue==='mix')assert.equal(d.carouselRotationDeg%360,0);
+  prev=d.carouselRotationDeg;
+ }
+ assert.equal(describeGroundScience(.18).carouselRotationDeg,19);
+});

@@ -14,7 +14,8 @@ test('current requirements have durable IDs and open evidence gates, without sup
   const reqText=req.map(r=>r.requirement).join(' ');
   assert.doesNotMatch(reqText,/seven\s+vials|lab.on.chip|(?:radioactive|isotope)\s+detection/i);
   assert.match(reqText,/fixed scraper/);
-  assert.match(req.find(r=>r.id==='P-03')!.requirement,/14 individually identified sterile wedge vials.*1.00 mm.*4.00 cc working volume/);
+  assert.match(req.find(r=>r.id==='P-03')!.requirement,/14 independently sealed wedge vials.*1.00 mm.*4.00 cc working volume/);
+  assert.match(req.find(r=>r.id==='P-07')!.requirement,/Independently protect the no-regolith controls/);
   assert.match(req.find(r=>r.id==='P-05')!.requirement,/carbon-composite outer wall and fixed sleeve/);
   assert.match(req.find(r=>r.id==='P-05')!.evidence,/not a qualification result/);
   assert.match(req.find(r=>r.id==='S-04')!.requirement,/14 individually closing lid pods/);

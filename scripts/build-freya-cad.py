@@ -24,7 +24,7 @@ from reportlab.lib.pagesizes import landscape, A4
 TARGETS={
     'probe': '14-vial probe assembly cutaway',
     'probe_mech': '14-vial probe internal mechanisms',
-    'probe_plan': '14-vial wedge carousel bore plan',
+    'probe_plan': '15-slot carousel bore plan (14 vials, 1 empty bay)',
     'carrier_release': 'Carrier and release detail',
     'mortar_cutaway': 'Parachute mortar cutaway',
     'reentry2d': 'Orbital reentry schematic',
@@ -162,7 +162,7 @@ def probe_sheet(pdf,destination,key,title,source_sha,mesh_sha,mesh,tri,engine,in
         (249,-18,'Avionics and seam attachments','Component packages, headers, mounts and harness routing.'),
         (224,32,'Open-web load bridge','Ribbed shoulder saddle and three counterbored mounting pads.'),
         (215,15,'14 independent liftable lids','Separate seal lands, pressure ports, PCBs and lid MEMS.'),
-        (206,-17,'Fixed scraper and seal brush','Fixed feed chute with underside eccentric motor, rim brush and lift.'),
+        (206,-17,'Integrated fixed scraper and rim wiper','One fixed chute, ERM and trailing wiper share the lid relief.'),
         (158,-15,'14-vial rotor and cut-open sleeve','Two wall faces with 1.00 clear gap; center auger shown.'),
         (110,14,'Bottom piezos and retention hardware','One dry-side pad per vial; carrier clips and smooth drive flange.'),
         (87,-13,'Lower drive and bearing stack','Annular mini stepper, independent bearings and direct coupling.'),
@@ -187,12 +187,12 @@ def probe_sheet(pdf,destination,key,title,source_sha,mesh_sha,mesh,tri,engine,in
         put_image(pdf,raster_view(mesh,basis,298,True,(1080,321),(np.array(world),mag*3)),x,y,w,h)
     txt(29,186,'NOMINAL DIMENSIONS',9,True,teal)
     txt(29,167,'BODY Ø65   /   TOP HAT Ø100   /   SHELL WALL 10',9,True)
-    txt(29,150,'ROTOR Ø44   /   BORE Ø45   /   14 STATIONS AT 25.714°',8.7)
-    txt(29,133,'VIAL DEPTH 90   /   4.00 mL WORKING   /   HEADSPACE ≥0.40 mL',8.7)
+    txt(29,150,'ROTOR Ø44   /   BORE Ø45   /   15 STATIONS AT 24° (14 VIALS)',8.7)
+    txt(29,133,'VIAL DEPTH 98   /   4.00 mL WORKING   /   HEADSPACE ≥0.40 mL',8.7)
     txt(29,116,'CENTER AUGER Ø10   /   FIXED SLEEVE Ø18 / Ø12',8.7)
-    txt(29,99,'DRIVE ENVELOPE z=76–98   /   VIAL RIM z=202',8.7)
+    txt(29,99,'DRIVE ENVELOPE z=68–90   /   VIAL RIM z=202',8.7)
     txt(450,180,'The views are derived from the accompanying STL.',9,True,dark)
-    txt(450,162,'Use probe_plan.svg for the native 14-station bore section.',8.8)
+    txt(450,162,'Use probe_plan.svg for the native 15-slot bore section.',8.8)
     txt(450,146,'Use OpenSCAD “assembled” for the complete fixed sleeve;',8.8)
     txt(450,130,'“open_lid” and “vial_detail” isolate the service features.',8.8)
     txt(450,114,'Sensor routing, actuator fit, load and clearance remain unverified.',8.5)
@@ -215,11 +215,12 @@ def probe_sheet(pdf,destination,key,title,source_sha,mesh_sha,mesh,tri,engine,in
     pdf.setFillColor(HexColor('#94aebb'));pdf.setStrokeColor(HexColor('#214a5c'));pdf.setLineWidth(.55)
     pdf.drawPath(geometry,fill=1,stroke=1)
     for i in range(14):
-        theta=2*np.pi*i/14
+        theta=2*np.pi*(i+1)/15
         pdf.setFillColor(text);pdf.setFont('Helvetica-Bold',8)
         pdf.drawCentredString(cx+15*k*np.cos(theta),cy+15*k*np.sin(theta)-3,str(i+1))
+    txt(cx+15*k-6,cy-3,'00',8,True,teal)
     txt(29,488,'MID-VIAL PLAN / NATIVE OPENSCAD SECTION',9,True,teal)
-    txt(29,183,'14 separate bores and 14 distinct exterior contours.',9,True)
+    txt(29,183,'14 native bores; label 00 is the empty parking sector.',9,True)
     txt(29,166,'1.00 mm gap is normal to each adjacent wall pair.',8.7)
     txt(29,149,'No colored surfaces or hand-drawn geometry were',8.7)
     txt(29,134,'substituted for the native vector profiles.',8.7)
@@ -367,11 +368,11 @@ def main():
     args=p.parse_args()
     out=args.output.resolve();src=args.sources.resolve()
     process=subprocess.run(['openscad','--version'],capture_output=True,text=True,check=True);engine=(process.stdout+process.stderr).strip()
-    records={'engine':engine,'baseline':'14-vial probe with recessed top-hat stowage','designNotes':[
+    records={'engine':engine,'baseline':'15-slot clockwise carousel with fixed wiper and recessed crown','designNotes':[
         {'title':'Recessed top-hat stowage',
          'reason':'Nominal Ø88 x 17 mm crown bay houses the folded chute, lateral shroud coils and one piano-wire antenna in an integral perimeter groove below the top datum. Physical pack, payout and RF testing are outstanding.'},
         {'title':'14-vial packaging, not a flight release',
-         'reason':'One ring of wedge vials, 1 mm gap and 4 cc working volume each. The fixed sleeve around the auger carries the conceptual axial load. Cold fit, shock survival, seals and mass closure remain open.'},
+         'reason':'Fourteen 98 mm cavities on fifteen 24° slots with 1 mm gaps and 4 cc working allocations. Empty slot 00 clears the fixed scraper/wiper. The fixed sleeve around the auger carries the conceptual axial load. Cold fit, shock survival, seals and mass closure remain open.'},
         {'title':'Gearless mini-stepper mounts and fastener bores',
          'reason':'The probe concept shows a direct annular carousel stepper, coaxial auger motor and offset lid lead screw, with drilled load rings and a removable electronics tray. Part selection, shaft couplings, impact locks and joint loads are not qualified.'},
         {'title':'Ten attitude-control thrusters',
