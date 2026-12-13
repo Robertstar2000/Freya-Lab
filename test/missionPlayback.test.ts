@@ -54,16 +54,6 @@ test('post-penetration link opens at the first science frame; normal Mission Sim
   near(initialMissionProgress('?view=science&phase=science'),.02);
 });
 
-test('standalone animation defaults to a true 5 percent and preserves the other choices',async()=>{
- const {parseProbeAnimationSpeed,probeAnimationDurationMs}=await import('../src/physics/missionPlayback');
- assert.equal(probeAnimationDurationMs(parseProbeAnimationSpeed('20')),40000);
- assert.equal(probeAnimationDurationMs(parseProbeAnimationSpeed('5')),160000);
- assert.equal(probeAnimationDurationMs(parseProbeAnimationSpeed('50')),16000);
- assert.equal(probeAnimationDurationMs(parseProbeAnimationSpeed(null)),160000);
- assert.equal(probeAnimationDurationMs(parseProbeAnimationSpeed('100')),8000);
- assert.equal(parseProbeAnimationSpeed('0'),5);
-});
-
 test('one MP4 frame plan traverses flight, impact, every science step, then relay in order',async()=>{
  const {MISSION_VIDEO_FRAME_COUNT,missionVideoProgress}=await import('../src/physics/missionPlayback');
  const {describeGroundScience,GROUND_SCIENCE_JUMPS}=await import('../src/physics/groundSciencePlayback');

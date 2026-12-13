@@ -56,15 +56,6 @@ export function initialMissionProgress(query: string) {
   return 0.02;
 }
 
-export const PROBE_ANIMATION_SPEEDS = [5, 20, 50, 100] as const;
-export type ProbeAnimationSpeed = typeof PROBE_ANIMATION_SPEEDS[number];
-export function parseProbeAnimationSpeed(value: string | null): ProbeAnimationSpeed {
-  return PROBE_ANIMATION_SPEEDS.find(pct => String(pct) === value) ?? 5;
-}
-export function probeAnimationDurationMs(speedPct: ProbeAnimationSpeed) {
-  return SCIENCE_CHAPTER_BASE_SECONDS * 100000 / speedPct;
-}
-
 /** One frame plan, including both chapters, independent of the current playhead. */
 export const MISSION_VIDEO_FPS = 30;
 export const MISSION_VIDEO_FRAME_COUNT = Math.round(VIDEO_MISSION_PLAYBACK.totalSeconds * MISSION_VIDEO_FPS);

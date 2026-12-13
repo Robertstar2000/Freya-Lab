@@ -1,4 +1,4 @@
-import { PROBE_ANIMATION_SPEEDS, parseProbeAnimationSpeed, probeAnimationDurationMs } from '../physics/missionPlayback';
+import { PROBE_ANIMATION_SPEEDS, parseProbeAnimationSpeed, probeAnimationDurationMs, probePlaybackFraction, probeSceneFraction, advanceProbePlayback, shouldAutoplayProbe } from '../physics/probePresentationTiming';
 import { advanceInteractivePrep, createInteractivePrep, DEMO_PRESSURE_HOURS, describeInteractiveRelay } from '../physics/interactivePressureSequence';
 import React,{useEffect,useRef,useState} from 'react';
 import {VIALS,VIAL_COUNT,VIAL_STEP_DEG,VIAL_WORKING_CC,VIAL_WALL_GAP_MM,TARGET_HEADSPACE_CC,receivesMarsRegolith,pressurePa,illustrativeRates,illustrativeResonance} from '../physics/masterPressureAssay';
@@ -20,14 +20,15 @@ export function MasterProbeAnimation(){
  const impactDepthMm=(sim.penetration[1]?.ponceletDepthM??0)*1000;
  const [progress,setProgress]=useState(0);
  const [speed,setSpeed]=useState(()=>parseProbeAnimationSpeed(new URLSearchParams(window.location.search).get('speed')));
- const [playing,setPlaying]=useState(()=>new URLSearchParams(window.location.search).get('play')==='1');
+ const [playing,setPlaying]=useState(()=>shouldAutoplayProbe(window.location.search));
  const durationMs=probeAnimationDurationMs(speed);
  const canvasRef=useRef<HTMLCanvasElement|null>(null);
  const [cutawaysReady,setCutawaysReady]=useState(false);
  useEffect(()=>{let active=true;void preloadProbeCutaways().then(()=>{if(active)setCutawaysReady(true);});return()=>{active=false;};},[]);
  const clock=useRef(0);
- const showingImpact=progress<STANDALONE_IMPACT_END;
- const assayProgress=standaloneAssayProgress(progress);
+ const sceneProgress=probeSceneFraction(progress);
+ const showingImpact=sceneProgress<STANDALONE_IMPACT_END;
+ const assayProgress=standaloneAssayProgress(sceneProgress);
  const assayFrame=describeGroundScience(assayProgress), {cue}=assayFrame;
  const chapter=showingImpact?'impact':cue;
  const [title,detail]=showingImpact
@@ -35,23 +36,31 @@ export function MasterProbeAnimation(){
   : groundScienceCaption(assayFrame);
  const stepIndex=PROBE_ANIMATION_CHAPTERS.findIndex(step=>step.id===chapter);
  const jump=(fraction:number)=>{setPlaying(false);clock.current=fraction;setProgress(fraction)};
+ const jumpChapter=(sourceFraction:number)=>jump(probePlaybackFraction(sourceFraction));
+ const togglePlayback=()=>{
+   if(playing){setPlaying(false);return;}
+   if(clock.current>=1){clock.current=0;setProgress(0);}
+   setPlaying(true);
+ };
+ const runSeconds=Math.round(durationMs/1000);
+ const runtime=`${Math.floor(runSeconds/60)}:${String(runSeconds%60).padStart(2,'0')}`;
  useEffect(()=>{
-   if(!playing)return;
+   if(!playing||!cutawaysReady)return;
    let handle=0,prev:number|undefined;
    const tick=(now:number)=>{
-     const p=Math.min(1,clock.current+(prev===undefined?0:Math.min(100,now-prev)/durationMs));
-     clock.current=p;prev=now;setProgress(p);
-     if(p>=1)setPlaying(false);else handle=requestAnimationFrame(tick);
+     const next=advanceProbePlayback(clock.current,prev===undefined?0:Math.min(100,now-prev),durationMs);
+     clock.current=next.progress;prev=now;setProgress(next.progress);
+     if(next.finished)setPlaying(false);else handle=requestAnimationFrame(tick);
    };
    handle=requestAnimationFrame(tick);
    return()=>cancelAnimationFrame(handle);
- },[playing,durationMs]);
+ },[playing,durationMs,cutawaysReady]);
  useEffect(()=>{
    const canvas=canvasRef.current;const context=canvas?.getContext('2d');
    if(canvas&&context){
      context.setTransform(canvas.width/960,0,0,canvas.height/520,0,0);
      if(showingImpact){
-       const impact=standaloneImpactFrame(progress,impactDepthMm);
+       const impact=standaloneImpactFrame(sceneProgress,impactDepthMm);
        drawStandaloneProbeImpact(context,state.scad,impact.depthMm,impactDepthMm,impact.settled);
      }else {
        drawGroundScienceScene(context,assayProgress,1);
@@ -61,7 +70,7 @@ export function MasterProbeAnimation(){
           drawStandaloneProbeImpact(out,state.scad,impactDepthMm,impactDepthMm,true));
      }
    }
- },[progress,showingImpact,assayProgress,impactDepthMm,state.scad,cutawaysReady]);
+ },[sceneProgress,showingImpact,assayProgress,impactDepthMm,state.scad,cutawaysReady]);
  return <div className="space-y-4">
   <header className={panel}><div className="text-xs font-bold text-sky-700">PENETRATION & GROUND OPERATIONS · {VIAL_COUNT}-VIAL BASELINE</div>
    <h2 className="text-2xl font-bold">FREYA probe operations animation</h2>
@@ -76,19 +85,20 @@ export function MasterProbeAnimation(){
       target="_blank" rel="noreferrer">Open cutaway full size</a>
    </div>
    <div className="flex flex-wrap items-center gap-2">
-    <button className="rounded bg-sky-700 px-4 py-2 text-white" onClick={()=>{if(progress>=1){clock.current=0;setProgress(0)}setPlaying(!playing)}}>{playing?'Pause animation':'Play animation'}</button>
+    <button className="rounded bg-sky-700 px-4 py-2 text-white" onClick={togglePlayback}>{playing?'Pause animation':progress>=1?'Replay animation':'Play animation'}</button>
     <button className="rounded border px-4 py-2" onClick={()=>jump(0)}>Reset animation</button>
     <label className="flex items-center gap-2 text-sm">Playback speed
      <select className="rounded border border-slate-400 bg-white px-3 py-2" value={speed} onChange={event=>setSpeed(parseProbeAnimationSpeed(event.target.value))}>
       {PROBE_ANIMATION_SPEEDS.map(rate=><option key={rate} value={rate}>{rate}%</option>)}
      </select>
     </label>
-    <span className="text-sm text-slate-600">{durationMs/1000} s at {speed}%</span>
-    <button className="rounded border px-4 py-2 disabled:opacity-50" disabled={stepIndex===PROBE_ANIMATION_CHAPTERS.length-1} onClick={()=>jump(PROBE_ANIMATION_CHAPTERS[stepIndex+1].fraction)}>Next chapter</button>
+    <span className="text-sm text-slate-600">{runtime} at {speed}%</span>
+    <button className="rounded border px-4 py-2 disabled:opacity-50" disabled={stepIndex===PROBE_ANIMATION_CHAPTERS.length-1} onClick={()=>jumpChapter(PROBE_ANIMATION_CHAPTERS[stepIndex+1].fraction)}>Next chapter</button>
    </div>
+   <p className="mt-2 text-sm text-slate-600" role="status">{progress>=1?'Playback complete. Select Replay animation to watch it again.':'Plays once. Only the auger lift and vial filling run at half pace.'}</p>
    <input aria-label="Probe animation timeline" type="range" min="0" max="1" step=".001" value={progress} onChange={e=>jump(+e.target.value)} className="my-3 w-full"/>
    <div className="flex flex-wrap gap-2">{PROBE_ANIMATION_CHAPTERS.map(({id,title:stepTitle,fraction},i)=><button type="button" key={id} aria-pressed={id===chapter}
-      onClick={()=>jump(fraction)} className={`rounded px-2.5 py-1.5 text-sm ${id===chapter?'bg-sky-700 text-white':'bg-slate-100 text-slate-900'}`}>{i+1}. {stepTitle}</button>)}</div>
+      onClick={()=>jumpChapter(fraction)} className={`rounded px-2.5 py-1.5 text-sm ${id===chapter?'bg-sky-700 text-white':'bg-slate-100 text-slate-900'}`}>{i+1}. {stepTitle}</button>)}</div>
   </section>
  </div>;
 }

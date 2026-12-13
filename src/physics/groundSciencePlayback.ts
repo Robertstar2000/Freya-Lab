@@ -15,6 +15,8 @@ export const GROUND_SCIENCE_CUES = {
   relay: ['Relay pressure summary to Earth', 'Send the latest buffered pressure summaries when a Mars orbiter-to-Earth relay window opens. Continue monitoring.'],
 } as const;
 export type GroundScienceCue = keyof typeof GROUND_SCIENCE_CUES;
+export const AUGER_LIFT_START = .09;
+export const VIAL_FILL_FRACTION = .58;
 export const FILL_START = .18, FILL_END = .51, MEDIUM_START = .65, MIX_START = .70, MONITOR_START = .82;
 export const GROUND_SCIENCE_JUMPS: ReadonlyArray<{id: GroundScienceCue; fraction: number}> = [
   { id:'lift', fraction:.04 }, {id:'auger',fraction:.133},
@@ -53,19 +55,19 @@ export function describeGroundScience(progress: number) {
     DEMO_HANDLING_SEC+monitor*(SOL_HOURS*3600-DEMO_HANDLING_SEC);
   const relayWindow=DEMO_RELAY_WINDOWS.findIndex(([a,b])=>monitor>=a&&monitor<b);
   const sent=DEMO_RELAY_WINDOWS.filter(([a])=>monitor>=a).length;
-  if (p<.09) {cue='lift'; motion=p/.09;carouselRotationDeg=0;}
-  else if (p<FILL_START) {cue='auger'; motion=(p-.09)/(FILL_START-.09);carouselRotationDeg=firstStop*motion;}
+  if (p<AUGER_LIFT_START) {cue='lift'; motion=p/AUGER_LIFT_START;carouselRotationDeg=0;}
+  else if (p<FILL_START) {cue='auger'; motion=(p-AUGER_LIFT_START)/(FILL_START-AUGER_LIFT_START);carouselRotationDeg=firstStop*motion;}
   else if (p<FILL_END) {
     const dose=(p-FILL_START)/(FILL_END-FILL_START)*VIALS.length;
     vial=Math.min(VIALS.length-1,Math.floor(dose));const pass=dose-vial;
     const receivesSample=receivesMarsRegolith(vial);
-    fillGuard=receivesSample?demoFillGuard(pass*.78/.58):null;
+    fillGuard=receivesSample?demoFillGuard(pass*.78/VIAL_FILL_FRACTION):null;
     const canIndex=vial<VIALS.length-1;
     const indexStart=.86;
     carouselIndex=vial;carouselRotationDeg=firstStop+VIAL_STEP_DEG*vial;
-    if (pass<.58) {cue='fill'; motion=pass/.58; scraperVibrating=receivesSample;}
-    else if (receivesSample && pass<.70) {cue='settle';motion=(pass-.58)/.12;}
-    else if (pass<indexStart||!canIndex) {cue='weigh'; const start=receivesSample ? .70 : .58;motion=(pass-start)/((canIndex?indexStart:1)-start);}
+    if (pass<VIAL_FILL_FRACTION) {cue='fill'; motion=pass/VIAL_FILL_FRACTION; scraperVibrating=receivesSample;}
+    else if (receivesSample && pass<.70) {cue='settle';motion=(pass-VIAL_FILL_FRACTION)/(.70-VIAL_FILL_FRACTION);}
+    else if (pass<indexStart||!canIndex) {cue='weigh'; const start=receivesSample ? .70 : VIAL_FILL_FRACTION;motion=(pass-start)/((canIndex?indexStart:1)-start);}
     else {cue='index'; motion=(pass-indexStart)/(1-indexStart);carouselIndex+=motion;carouselRotationDeg+=VIAL_STEP_DEG*motion;}
   } else if (p<.60) {cue='brush'; motion=(p-FILL_END)/(.60-FILL_END);carouselIndex=VIALS.length-1+VIALS.length*motion;vial=Math.floor(carouselIndex)%VIALS.length;carouselRotationDeg=motion<.12 ? lastStop+(360-lastStop)*motion/.12 : 360+360*(motion-.12)/.88;}
   else if (p<MEDIUM_START) {cue='close'; motion=(p-.60)/(MEDIUM_START-.60);carouselIndex=VIALS.length-1;}
@@ -99,13 +101,13 @@ export function augerCutawayMotion(motion:number, strokeMm=40) {
 
 const vialPass=(FILL_END-FILL_START)/VIALS.length;
 const stageDissolves:Array<{at:number;length:number}>=[
-  {at:.09,length:.012},{at:FILL_START,length:.005},{at:FILL_END,length:.012},
+  {at:AUGER_LIFT_START,length:.012},{at:FILL_START,length:.005},{at:FILL_END,length:.012},
   {at:.60,length:.012},{at:MEDIUM_START,length:.010},{at:MONITOR_START,length:.010}
 ];
 VIALS.forEach((_,i)=>{
   const start=FILL_START+i*vialPass, sample=receivesMarsRegolith(i);
   if(i>0) stageDissolves.push({at:start,length:vialPass*.13});
-  stageDissolves.push({at:start+vialPass*(sample ? .70 : .58),length:vialPass*.08});
+  stageDissolves.push({at:start+vialPass*(sample ? .70 : VIAL_FILL_FRACTION),length:vialPass*.08});
   if(i+1<VIALS.length) stageDissolves.push({at:start+vialPass*.86,length:vialPass*.06});
 });
 for(const [a,b] of DEMO_RELAY_WINDOWS) for(const u of [a,b])
