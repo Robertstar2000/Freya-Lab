@@ -158,7 +158,7 @@ def probe_sheet(pdf,destination,key,title,source_sha,mesh_sha,mesh,tri,engine,in
         yy=z0+z*disp;pdf.line(44,yy,57,yy)
     pdf.saveState();pdf.translate(44,z0+104);pdf.rotate(90);txt(0,0,'298 NOMINAL OVERALL',8.5,True);pdf.restoreState()
     leaders([
-        (290,28,'Recessed top-hat stowage','Folded canopy, separated shroud packs and paired piano-wire coils.'),
+        (290,28,'Recessed top-hat stowage','Folded canopy, shroud packs and piano wire in a perimeter groove.'),
         (249,-18,'Avionics and seam attachments','Component packages, headers, mounts and harness routing.'),
         (224,32,'Open-web load bridge','Ribbed shoulder saddle and three counterbored mounting pads.'),
         (215,15,'14 independent liftable lids','Separate seal lands, pressure ports, PCBs and lid MEMS.'),
@@ -369,7 +369,7 @@ def main():
     process=subprocess.run(['openscad','--version'],capture_output=True,text=True,check=True);engine=(process.stdout+process.stderr).strip()
     records={'engine':engine,'baseline':'14-vial probe with recessed top-hat stowage','designNotes':[
         {'title':'Recessed top-hat stowage',
-         'reason':'Nominal Ø88 x 17 mm crown bay houses the folded chute, lateral shroud coils and separate piano-wire antenna reels below the top datum. Physical pack, payout and RF testing are outstanding.'},
+         'reason':'Nominal Ø88 x 17 mm crown bay houses the folded chute, lateral shroud coils and one piano-wire antenna in an integral perimeter groove below the top datum. Physical pack, payout and RF testing are outstanding.'},
         {'title':'14-vial packaging, not a flight release',
          'reason':'One ring of wedge vials, 1 mm gap and 4 cc working volume each. The fixed sleeve around the auger carries the conceptual axial load. Cold fit, shock survival, seals and mass closure remain open.'},
         {'title':'Gearless mini-stepper mounts and fastener bores',

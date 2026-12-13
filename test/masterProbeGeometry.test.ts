@@ -40,8 +40,11 @@ test('probe includes modeled service details and the active CAD exports omit the
  for(const m of ['shell_half','screw_head','axial_bores','auger_motor_mount','mini_stepper','drive_and_bearings','load_sleeve','upper_load_bridge','lid_pod','scraper_erm','sample_tools','cable_run','avionics_and_chute']) {
    assert.ok(source.includes('module '+m+'('),m);
  }
- for(const view of ['open_lid','vial_detail','assembled','crown','crown_empty']) assert.match(source,new RegExp('view=="'+view+'"'));
+ for(const view of ['open_lid','vial_detail','assembled','crown','crown_empty','breakaway']) assert.match(source,new RegExp('view=="'+view+'"'));
  assert.match(source,/projection\(cut=true\)/);
+ assert.match(source,/module piano_wire_coil/);
+ assert.match(source,/module carrier_breakaway/);
+ assert.doesNotMatch(source,/module wire_reel/);
  assert.doesNotMatch(source,/module ring_gear|pinion/);
  assert.match(source,/axial_bores\(4,27\.5,3\.2/);
  assert.match(source,/axial_bores\(4,11\.75,2\.2/);

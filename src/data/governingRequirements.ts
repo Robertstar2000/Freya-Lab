@@ -85,10 +85,10 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     verification:'Qualify the actual printed layup, end rings and joints. Instrument the nose, rotor and lid during representative axial and off-axis impact. Verify sealed-vial isolation and full post-impact operation.',
   },{
     id:'P-06',group:'Probe & sampling',scope:'2029 precursor',
-    requirement:'Provide a depression in the top of the probe top hat for the folded parachute, shrouds and coiled piano-wire antennas. Stow all three below the nominal top plane; keep the paired wire reels physically separated from the chute and its shroud bundles.',
-    source:'December 12 owner direction and CAD feature audit',
-    evidence:'Nominal Ø88 mm crown recess, 17 mm deep; canopy folds, two shroud packs, dedicated antenna reel pockets, feedthroughs and riser tie-down envelopes are represented in OpenSCAD.',
-    verification:'Demonstrate real pack volume, retention, clear deployment and no shroud-to-antenna snag. Confirm antenna payout and RF performance and qualify the crown joint independently.',
+    requirement:'Stow the folded probe parachute and shrouds below the top-hat rim. Stow one piano-wire antenna in a circular groove near the outside edge, with its fixed lead transitioning from the nominal vertical installed direction into the horizontal coil. Attach separate weak pull-away lines from inside the carrier top to the free antenna end and to the packed parachute. After the probe drops, each line shall extract its own item and then break away. The antenna root and parachute bridle remain attached to the probe.',
+    source:'Owner-directed probe deployment and stowage revision',
+    evidence:'Native nominal crown groove and wire transition; independent pull-away paths shown in the carrier interface view and deployment drawing. No reels.',
+    verification:'Demonstrate probe clearance before line tension, independently verify full wire/chute extraction before breakaway, and test lead angle, snagging, retention, inflation and RF. Weak-link loads, lengths and relative timing are not frozen.',
   },{
     id:'S-01',group:'Science & assay',scope:'2029 precursor',
     requirement:'Provide 14 individually identified assay positions and maintain sterile preloads. The demonstration allocates five matched D/L pairs (glucose, ribose, glyceraldehyde, lactate and alanine), formate, a null control, an Abiotic comparison and a Procedural blank. Composition and acceptance criteria are provisional. The precursor readout is pressure.',
@@ -127,9 +127,9 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     verification:'Verify lid flex travel, post-impact harness continuity, rotating interface and vial channel identity, piezo drive/read isolation, computer command authority, and storage protection and rail behavior.',
   },{
     id:'C-01',group:'Relay & assurance',scope:'2029 precursor',
-    requirement:'Use the conceptual two-antenna, 600 mm rabbit-ear layout. Continue logging, buffer pressure summaries when unavailable, and relay current summaries when a Mars-orbiter-to-Earth opportunity opens.',
+    requirement:'Use the single deployable piano-wire antenna defined by P-06; establish a measured link budget for that configuration. Continue logging, buffer pressure summaries when unavailable, and relay current summaries when a Mars-orbiter-to-Earth opportunity opens.',
     source:'December 10 pitch, slide 6; current relay-window operating decision',
-    evidence:'Link calculations and illustrative window playback only; no relay service or Earth-contact schedule confirmed.',
+    evidence:'Illustrative link inputs and window playback only; no measured antenna gain, relay service, or Earth-contact schedule confirmed.',
     verification:'Qualify antenna deployment, radio link, relay partner compatibility, buffering, time tags and end-to-end delivery.',
   },{
     id:'Q-01',group:'Relay & assurance',scope:'Both missions',

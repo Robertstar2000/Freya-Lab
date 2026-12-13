@@ -1,5 +1,5 @@
 {
-  "sourceSha256": "de2b11fc0368cf5f62323013d0118f899e57b87159f99dc629099fe53d9583fa",
+  "sourceSha256": "f93fd93e117e8b5cfa54c6c9f4ef0262f024b62303401378bfeb7798139761a6",
   "pdf": "probe-three-view-sheets.pdf",
   "drawings": [
     {
@@ -263,16 +263,16 @@
     },
     {
       "id": "antenna",
-      "title": "Coiled piano-wire antennas",
+      "title": "Piano-wire antenna in perimeter groove",
       "page": 38,
-      "description": "Twin below-rim wire coils; deployed shape, RF tuning and snag-free payout remain unverified.",
+      "description": "One continuous wire, with a vertical root and a tangential transition into the flat coil.",
       "svg": "three-view-antenna.svg"
     },
     {
       "id": "antenna-mount",
-      "title": "Antenna reel / isolator seats",
+      "title": "Antenna groove and fixed feed-through",
       "page": 39,
-      "description": "Two repeated reel envelopes in separate north and south pockets; one geometry, two placements.",
+      "description": "Native trough profile and through-wall antenna root. No reel or separate rotary mount.",
       "svg": "three-view-antenna-mount.svg"
     },
     {
@@ -286,14 +286,14 @@
       "id": "crown-tray",
       "title": "Recessed top-hat tray",
       "page": 41,
-      "description": "Ø88 mm clear bay, 17 mm below top datum. Four seat holes, two feedthroughs and divider ribs.",
+      "description": "Ø88 mm clear bay, 17 mm below top datum. Four seat holes, a perimeter antenna groove and one feed-through.",
       "svg": "three-view-crown-tray.svg"
     },
     {
       "id": "shroud-packs",
       "title": "Packed parachute shrouds",
       "page": 42,
-      "description": "Two lateral shroud bundles separated from the piano-wire antennas. Fabric and actual line count are not specified here.",
+      "description": "Two lateral shroud bundles inside the piano-wire perimeter groove. Fabric and actual line count are not specified here.",
       "svg": "three-view-shroud-packs.svg"
     },
     {
@@ -307,7 +307,7 @@
       "id": "crown-stowed",
       "title": "Top-hat stowage assembly",
       "page": 44,
-      "description": "Recessed canopy, lateral shroud bundles, separate wire reels and integrated crown tray.",
+      "description": "Recessed canopy, lateral shroud bundles, perimeter antenna groove and integrated crown tray.",
       "svg": "three-view-crown-stowed.svg"
     }
   ]

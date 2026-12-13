@@ -85,14 +85,14 @@ add('pcb','Probe avionics PCB assembly','Board with four mounting bores and simp
 add('electronics-tray','Electronics trays and standoffs','Repeated tray rails and standoffs at the active board interface.',AV(3,4))
 add('harness','Probe harness routing','Two modeled harness runs. Conductors, connectors and strain-relief are not detailed.',AV(9,10))
 add('chute','Folded parachute pack','Seven visualized fabric folds in the recessed crown. Packed volume, actual fold count and retention remain open.','canopy_pack();')
-add('antenna','Coiled piano-wire antennas','Twin below-rim wire coils; deployed shape, RF tuning and snag-free payout remain unverified.','piano_wire_coils();')
-add('antenna-mount','Antenna reel / isolator seats','Two repeated reel envelopes in separate north and south pockets; one geometry, two placements.','wire_reels();')
+add('antenna','Piano-wire antenna in perimeter groove','One continuous wire, with a vertical root and a tangential transition into the flat coil.','piano_wire_coil();')
+add('antenna-mount','Antenna groove and fixed feed-through','Native trough profile and through-wall antenna root. No reel or separate rotary mount.','crown_tray();')
 add('shell-fasteners','Shell service screw heads','Repeated inspection head envelopes. They are not selected or fully modeled fasteners.',body('cutaway_shell')[2])
 
-add('crown-tray','Recessed top-hat tray','Ø88 mm clear bay, 17 mm below top datum. Four seat holes, two feedthroughs and divider ribs.','crown_tray();')
-add('shroud-packs','Packed parachute shrouds','Two lateral shroud bundles separated from the piano-wire antennas. Fabric and actual line count are not specified here.','shroud_packs();')
+add('crown-tray','Recessed top-hat tray','Ø88 mm clear bay, 17 mm below top datum. Four seat holes, a perimeter antenna groove and one feed-through.','crown_tray();')
+add('shroud-packs','Packed parachute shrouds','Two lateral shroud bundles inside the piano-wire perimeter groove. Fabric and actual line count are not specified here.','shroud_packs();')
 add('riser-anchor','Crown riser tie-down eyes','Two illustrated tie-down eyes with seat blocks. Anchor strength and actual riser attachment are not qualified.','crown_riser_anchors();')
-add('crown-stowed','Top-hat stowage assembly','Recessed canopy, lateral shroud bundles, separate wire reels and integrated crown tray.','crown_stowage();')
+add('crown-stowed','Top-hat stowage assembly','Recessed canopy, lateral shroud bundles, perimeter antenna groove and integrated crown tray.','crown_stowage();')
 
 # Fixed axes expressed as OpenSCAD rotations before native projection.
 VIEWS=('FRONT / FROM +Y','RIGHT / FROM +X','TOP / FROM +Z')

@@ -10,12 +10,13 @@ cad=Path(__file__).resolve().parents[1]/'public/assets/current-cad'
 a=(cad/'A/probe.scad').read_bytes()
 assert a==(cad/'B/probe.scad').read_bytes()
 common=a.decode().split('if(view=="plan")',1)[0]
-pack='canopy_pack();shroud_packs();wire_reels();piano_wire_coils();'
+pack='canopy_pack();shroud_packs();piano_wire_coil();'
 fixtures={
  'folded-hardware':'union(){'+pack+'crown_riser_anchors();}',
- 'canopy-vs-lines-and-wire':'intersection(){canopy_pack();union(){shroud_packs();wire_reels();piano_wire_coils();}}',
- 'lines-vs-wire':'intersection(){shroud_packs();union(){wire_reels();piano_wire_coils();}}',
+ 'canopy-vs-lines-and-wire':'intersection(){canopy_pack();union(){shroud_packs();piano_wire_coil();}}',
+ 'lines-vs-wire':'intersection(){shroud_packs();union(){piano_wire_coil();}}',
  'pack-vs-ribs':'intersection(){union(){'+pack+'} intersection(){crown_tray();translate([0,0,crown_floor+.21]) cylinder(d=99,h=18);}}',
+ 'stowed-wire-vs-tray':'intersection(){piano_wire_coil();crown_tray();}',
  'crown-vs-avionics':'intersection(){crown_stowage();union(){avionics_and_chute();auger_motor_mount();}}',
 }
 with TemporaryDirectory() as tmp:

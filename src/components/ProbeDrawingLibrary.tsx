@@ -78,9 +78,10 @@ export function ProbeDrawingLibrary() {
     </div>
     <article id="top-hat-stowage" className="scroll-mt-28 rounded-lg border border-slate-200 bg-slate-50 p-4">
       <h3 className="font-bold text-slate-950">Recessed top-hat stowage</h3>
-      <p className="my-2 text-sm text-slate-700">The nominal Ø88 × 17 mm recess puts the folded parachute, separate shroud bundles, and paired piano-wire antenna reels below the top rim. The guides, tie-downs and wire feedthroughs are shown in the native drawings. Packing and snag-free deployment are not yet verified.</p>
+      <p className="my-2 text-sm text-slate-700">The Ø88 × 17 mm recess stows the folded parachute and shrouds inside a perimeter groove for one piano-wire antenna. Separate breakaway lines anchored inside the carrier top pull out the antenna and the parachute after the probe drops. Packed fit, payout and snag-free deployment are not yet verified.</p>
       <div className="flex flex-wrap gap-2">
         <a className={style} href={base + 'probe-top-hat-stowage.pdf'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open labeled stowage plan</a>
+        <a className={style} href={base + 'probe-top-hat-stowage.pdf#page=2'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open breakaway sequence drawing</a>
         <a className={style} href={base + 'probe-three-view-sheets.pdf#page=41'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open recessed tray drawing</a>
         <a className={style} href={base + 'probe-three-view-sheets.pdf#page=44'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open stowed assembly views</a>
         <a className={style} href={base + 'feature-disposition.md'} download><FileText size={16} aria-hidden="true"/>Download feature disposition</a>

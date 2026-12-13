@@ -1515,19 +1515,40 @@ export const MissionCanvasStage: React.FC = () => {
             );
           }
 
-          // Vertical freefall release trail while chuteOpen === 0 (strictly before drogue opens)
-          if (pr.chuteOpen <= 0.02) {
+          // The two lines are visual cues within the existing clearance/inflation animation.
+          // Breakaway timing and wire stiffness are not propagated as flight physics.
+          const probeTopY = py - probeLenPx / 2;
+          const pullCue = smooth(clamp((dtRel - delaySec) / Math.max(.15, inflateSec * .28), 0, 1));
+          const antennaRootX = px - probeLenPx * .115;
+          const liftPx = probeLenPx * .36 * pullCue;
+          const antennaTipX = antennaRootX + probeLenPx * .20 * (1 - pullCue);
+          if (dtRel >= delaySec && pr.status !== 'landed' && pr.chuteOpen < .24) {
             ctx.save();
-            ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
-            ctx.lineWidth = 1.2;
             ctx.setLineDash([3, 3]);
-            ctx.beginPath();
-            ctx.moveTo(px, carrierBottomY + 2);
-            ctx.lineTo(px, py - probeLenPx * 0.5);
-            ctx.stroke();
-            ctx.setLineDash([]);
+            for (const [dx, tx, ty, shade] of [
+              [-2.3, antennaTipX, probeTopY - liftPx, '#efb879'],
+              [ 2.3, px + 2.5, probeTopY - probeDrogueShroudLen * clamp(pr.chuteOpen * 1.4, .14, .44), '#8ddcd7'],
+            ] as const) {
+              ctx.strokeStyle = shade;
+              ctx.lineWidth = .9;
+              ctx.beginPath();
+              ctx.moveTo(bayWorldX + dx, carrierY - carrierH * .40);
+              ctx.lineTo(tx, ty);
+              ctx.stroke();
+            }
             ctx.restore();
-          } else {
+          }
+          if (pullCue > 0 && pr.status !== 'landed') {
+            ctx.save();
+            ctx.strokeStyle = '#d9e5ea';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(antennaRootX, probeTopY);
+            ctx.lineTo(antennaTipX, probeTopY - liftPx);
+            ctx.stroke();
+            ctx.restore();
+          }
+          if (pr.chuteOpen > 0.02) {
             // Drogue canopy deploys ONLY AFTER probe has dropped clear below carrier
             const lineStretch = clamp(pr.chuteOpen * 1.4, 0.42, 1);
             const activeDrogueShroud = probeDrogueShroudLen * lineStretch;
@@ -1668,18 +1689,17 @@ export const MissionCanvasStage: React.FC = () => {
         });
         if (seated >= 1) {
           const antennaTopY = Math.min(surfaceY - 18, topY - 23);
+          const antennaX = px - probeLenPx * .115;
           ctx.strokeStyle = '#c084fc';
           ctx.lineWidth = 1.8;
           ctx.beginPath();
-          ctx.moveTo(px - 2, topY);
-          ctx.lineTo(px - 15, antennaTopY);
-          ctx.moveTo(px + 2, topY);
-          ctx.lineTo(px + 15, antennaTopY);
+          ctx.moveTo(antennaX, topY);
+          ctx.lineTo(antennaX, antennaTopY);
           ctx.stroke();
           const rWave = 8 + ((pulse * 6 + idx) % 16);
           ctx.strokeStyle = `rgba(56, 189, 248, ${1 - rWave / 24})`;
           ctx.beginPath();
-          ctx.arc(px, antennaTopY, rWave, Math.PI * 1.15, Math.PI * 1.85);
+          ctx.arc(antennaX, antennaTopY, rWave, Math.PI * 1.15, Math.PI * 1.85);
           ctx.stroke();
         }
         ctx.fillStyle = '#f8fafc';

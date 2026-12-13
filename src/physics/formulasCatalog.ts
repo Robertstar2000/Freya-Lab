@@ -335,7 +335,7 @@ export function buildLiveFormulas(
       variables: 'f = ' + m.frequencyMHz + ' MHz, d = ' + m.rangeKm + ' km, P_tx = ' + m.rfW + ' W, sens = ' + m.receiverDbm + ' dBm',
       substituted: `EIRP ${sim.linkEval.eirpDbm.toFixed(1)} dBm + G_rx ${m.rxGain} dBi − FSPL ${sim.linkEval.fsplDb.toFixed(1)} dB − L ${m.lossDb} dB = ${sim.linkEval.rxDbm.toFixed(1)} dBm`,
       liveResult: `Margin = +${sim.linkEval.linkMarginDb.toFixed(1)} dB | ${sim.linkEval.dataRateKbps} kbps (${sim.linkEval.dataPerPassMB.toFixed(1)} MB/pass, ${sim.linkEval.bufferPassesToClear.toFixed(1)} passes)`,
-      explanation: 'Closes surface-to-orbiter UHF proximity relay from the probe shroud-integrated piano-wire antenna to MRO / Mars Odyssey Electra transceivers.',
+      explanation: 'Models a candidate surface-to-orbiter UHF path. The single groove-stowed piano-wire antenna still needs tuning and end-to-end validation.',
       requirementIds: ['FR-MIS-009', 'FR-SYS-003', 'FR-PRB-HW-009'],
       heritageRef: 'MER / Phoenix / MSL 400 MHz Electra UHF Proximity-1 link standard',
     },

@@ -86,7 +86,7 @@ export function computeRightSizedNitrogen(
  *   2. Unenclosed bare FR-4 PWB COTS avionics on flat outer deck mounting pads & 3D-printed CF-PEEK cutout rails/cradles
  *   3. Equilateral triangular 3-square open space-frame Reentry Module + 180°-opposed N2 COPVs
  *   4. Carrier-OD Integrated-Top 3D-printed CF-PEEK pancake DGB parachute mortar (small top-side ring flange + 3× female REM latch fittings)
- *   5. 3D-printed CF-PEEK cutout release mechanisms (both probe carrier & aeroshell interior) + 2× spring-straight rabbit-ear antennas
+ *   5. 3D-printed CF-PEEK cutout release mechanisms (both probe carrier & aeroshell interior) + separate carrier communications and one proposed probe wire antenna
  *   6. Fourteen-vial pressure assay modeled as a planning sensitivity, not a closed flight mass budget
  * - Retains uniform 20% Mass Growth Allowance (MGA) on EVERY subsystem and probe element
  * - Compares every reallocated subsystem & probe element line-by-line against Target Allocation
@@ -273,10 +273,10 @@ export function computeCoupledMassBudget(params: {
     },
     {
       id: 'PRB-COM',
-      name: 'Bare-PWB MCU/UHF/IMU on 3D-CF Cutout Rack + Rabbit-Ear Ant',
+      name: 'Bare-PWB MCU/UHF/IMU on 3D-CF Cutout Rack + Probe Wire Antenna (allocation)',
       baseCbe: 0.076,
       targetAlloc: 0.192,
-      formula: 'Bare FR-4 MCU + 400 MHz UHF + IMU on 3D-printed CF standoffs + 2× rabbit-ear whips',
+      formula: 'Bare FR-4 MCU + 400 MHz UHF + IMU on 3D-printed CF standoffs + one groove-stowed wire antenna and breakaway line; inherited mass allocation not re-estimated',
       req: 'FR-PRB-HW-009',
     },
     {

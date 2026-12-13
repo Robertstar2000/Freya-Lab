@@ -19,7 +19,7 @@ export const MASTER_PROBE_VISUAL_MAP = [
   { label: 'Individual lids, MEMS and sonic transducers', detail: 'Fourteen lid pods each depict a seal land, PCB and MEMS package. The carriage uses a rim and bosses rather than a solid plate. The piezo beneath every floor estimates mass by resonance during filling and mixes after resealing.' },
   { label: 'Scraper, brush and lift drive', detail: 'A fixed scraper chute with raised cheeks, separate brush with bristle rows, and a guided lift with an offset mini stepper, direct lead screw and follower. Working clearances remain open.' },
   { label: 'Avionics and separate auger motor', detail: 'The removable avionics tray has drilled standoffs and keyed header envelopes. The separate auger mini stepper still rotates and advances the auger: 8 turns/mm, 40 mm below the head. Full coupling travel is not yet validated.' },
-  { label: 'Recessed top-hat deployment bay', detail: 'The Ø100 mm crown has a nominal Ø88 mm bay recessed 17 mm. A central folded parachute, two lateral shroud bundles and two separate coiled piano-wire antennas remain below the rim. Artwork is not evidence of packed volume, snag-free deployment or radio performance.' },
+  { label: 'Recessed top-hat deployment bay', detail: 'The Ø100 mm crown has a nominal Ø88 mm bay recessed 17 mm. A central folded parachute, two lateral shroud bundles and one piano-wire antenna stowed in a perimeter groove remain below the rim. A carrier-roof breakaway line pulls the coil upright after probe release; a separate line extracts the parachute. Packed volume, deployment and RF remain unverified.' },
 ] as const;
 
 export function getMasterProbeGeometry(scad: ScadGeometryParams) {
@@ -63,7 +63,7 @@ export function masterProbeScad(scad: ScadGeometryParams, detail = false) {
 // separate lid MEMS reads pressure afterwards.
 // Stations follow the separate science manifest; assay assignments are provisional.
 $fn=52;
-view="${detail ? 'mechanisms' : 'section'}"; // [section,assembled,mechanisms,carousel,open_lid,vial_detail,plan,crown,crown_empty]
+view="${detail ? 'mechanisms' : 'section'}"; // [section,assembled,mechanisms,carousel,open_lid,vial_detail,plan,crown,crown_empty,breakaway]
 vial_count=${g.count};
 index_position=${g.activeIndex}; // [0:13]
 vial_ri=${g.vialInnerRadius};
@@ -408,8 +408,32 @@ module avionics_and_chute(){
   color("#9a6145") cable_run([[-18,board_y-2,board_z+1],[-29,-25,board_z-2],[-29,-19,rim_z+16]],.98);
   color("#c69f59") cable_run([[18,board_y-2,board_z+1],[29,-25,board_z-2],[29,-19,rim_z+17]],.98);
 }
-// Replace the raised canister and exterior coils with a recessed, partitioned crown.
-// Fabric folds and wire have illustrative stowed geometry; pack, snag and RF tests are open.
+// Recessed crown, perimeter groove and two independent pull-away lines.
+// Stowed solids and separate schematic deployment state are not qualification evidence.
+// Fixed feed-through; one continuous spring-wire antenna, no reel.
+// Groove is part of the tray. The local lead bends from vertical to horizontal.
+wire_r=41;
+wire_d=.87;
+wire_root_a=-87;
+wire_start_a=-80;
+wire_end_a=245;
+wire_z=crown_floor-.70;
+module wire_root_feedthrough(){
+  translate([wire_r*cos(wire_root_a),wire_r*sin(wire_root_a),crown_floor-3.15])
+    cylinder(d=1.8,h=3.35,$fn=24);
+}
+function wire_p(a,z)=[wire_r*cos(a),wire_r*sin(a),z];
+function wire_blend(a,b,c,d,t)=a*pow(1-t,3)+3*b*pow(1-t,2)*t+3*c*(1-t)*t*t+d*t*t*t;
+function wire_transition()=
+  [for(i=[0:8]) let(t=i/8)
+    wire_p(wire_blend(wire_root_a,wire_root_a,-82,wire_start_a,t),
+           wire_blend(crown_floor-2.8,crown_floor-1.6,wire_z,wire_z,t))];
+module piano_wire_coil(){
+  // Axial tangent at the root, tangential at groove entry.
+  points=concat(wire_transition(),
+    [for(i=[1:52]) wire_p(wire_start_a+(wire_end_a-wire_start_a)*i/52,wire_z)]);
+  color("#c9d3da") cable_run(points,wire_d);
+}
 module crown_tray(){
   color("#576875") difference(){
     union(){
@@ -417,12 +441,15 @@ module crown_tray(){
       translate([0,0,crown_floor]) ring(crown_seat_d,crown_bay_d,length-crown_floor-.25);
       // Four machined-in divider ribs keep folded cloth clear of the wire wells.
       for(a=[0:90:270]) rotate([0,0,a]) rotate([0,0,45])
-        translate([23,-.9,crown_floor-.06]) cube([18,1.8,7.06]);
+        translate([23,-.9,crown_floor-.06]) cube([14,1.8,7.06]);
     }
     axial_bores(4,46,2.3,crown_floor-3.16,crown_clear_depth+3.3,45);
     axial_bores(4,46,3.7,length-1.6,1.8,45);
-    // Isolated antenna feed-throughs. Seat and cable terminations are placeholders.
-    for(y=[-35,35]) translate([0,y,crown_floor-3.1]) cylinder(d=2.5,h=3.4,$fn=28);
+    // Groove: nominal 2.6 mm wide x 1.8 mm deep. Feed root at one end only.
+    translate([0,0,crown_floor-1.8]) ring(2*(wire_r+1.3),2*(wire_r-1.3),2.1);
+    wire_root_feedthrough();
+    // Sweep an oversize lead relief along the vertical-to-horizontal transition.
+    cable_run(wire_transition(),1.55);
   }
 }
 module canopy_pack(){
@@ -437,34 +464,34 @@ module canopy_pack(){
 }
 module shroud_packs(){
   // Repeated coil examples; number of actual shroud lines is not inferred from the picture.
-  for(x=[-32,32]) translate([x,0,crown_floor+2.1]){
+  for(x=[-28,28]) translate([x,0,crown_floor+2.1]){
     color("#af9167") for(i=[0:3]) ring(6+2.5*i,4.95+2.5*i,1.12);
     color("#ba9a6b") translate([0,0,1.05]) rotate([0,0,90])
       translate([-7,-.75,0]) cube([14,1.5,1.0]);
   }
 }
-module wire_reel(){
-  color("#536d79") cylinder(d=6.1,h=2.3);
-  color("#67808d") cylinder(d=17.4,h=.9);
-  color("#67808d") translate([0,0,4.2]) ring(17.4,7.5,.9);
-}
-module wire_reels(){
-  for(y=[-32,32]) translate([0,y,crown_floor+.18]) wire_reel();
-}
-module piano_wire_coils(){
-  for(y=[-32,32]) color("#b8b9b5")
-    translate([0,y,crown_floor+1.3])
-      linear_extrude(height=2.76,twist=3*360,slices=96)
-        translate([6.75,0]) circle(d=.87,$fn=14);
-}
 module crown_riser_anchors(){
-  for(x=[-38,38]) color("#77888e") translate([x,0,crown_floor+5.0]) rotate([90,0,0])
+  for(x=[-36,36]) color("#77888e") translate([x,0,crown_floor+5.0]) rotate([90,0,0])
     ring(5.8,2.6,1.7);
-  for(x=[-38,38]) color("#596871") translate([x-1.7,-1.4,crown_floor+0.07])
+  for(x=[-36,36]) color("#596871") translate([x-1.7,-1.4,crown_floor+0.07])
     cube([3.4,2.8,3.6]);
 }
 module crown_stowage(){
-  crown_tray(); canopy_pack(); shroud_packs(); wire_reels(); piano_wire_coils(); crown_riser_anchors();
+  crown_tray(); canopy_pack(); shroud_packs(); piano_wire_coil(); crown_riser_anchors();
+}
+// Interface illustration only. The roof coupon and line lengths are schematic
+// and excluded from stowed CAD/STL; final anchors, tethers and stroke are unselected.
+module carrier_breakaway(){
+  crown_stowage();
+  roof_z=length+26;
+  wire_anchor=[-20,-28,roof_z];
+  chute_anchor=[12,16,roof_z];
+  color("#65818e",.55) translate([-46,-40,roof_z]) cube([92,80,3]);
+  for(p=[wire_anchor,chute_anchor])
+    color("#637d83") translate(p) rotate([90,0,0]) ring(5,2.3,1.4);
+  // The wire free end pulls out of the groove. The chute line pulls the packed canopy.
+  color("#b46d37") cable_run([wire_p(wire_end_a,wire_z),[-20,-34,length+3],wire_anchor],.48);
+  color("#34928f") cable_run([[7,2,crown_floor+12],[11,13,length+4],chute_anchor],.48);
 }
 module probe_stack(inspect=false){
   nose_and_auger(); drive_and_bearings(inspect); auger_motor_mount(); rotor(); lifted_seal(); sample_tools(); avionics_and_chute(); crown_stowage();
@@ -473,6 +500,7 @@ if(view=="plan") projection(cut=true) translate([0,0,-(rim_z-2)]) stations(index
 else if(view=="carousel") rotor();
 else if(view=="crown") crown_stowage();
 else if(view=="crown_empty") crown_tray();
+else if(view=="breakaway") carrier_breakaway();
 else if(view=="mechanisms") probe_stack(true);
 else if(view=="open_lid") { rotor(); lifted_seal(12); sample_tools(); }
 else if(view=="vial_detail") {
