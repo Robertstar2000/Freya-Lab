@@ -1,8 +1,9 @@
 import { DEMO_RELAY_WINDOWS, describeGroundScience, groundScienceCaption } from '../physics/groundSciencePlayback';
 import { VIALS, VIAL_COUNT, CAROUSEL_SLOT_COUNT, WIPER_TRAIL_DEG, VIAL_STEP_DEG, VIAL_WORKING_CC, VIAL_WALL_GAP_MM, receivesMarsRegolith } from '../physics/masterPressureAssay';
+import {getProbeCutaway, selectProbeCutaway} from './probeCutawayAssets';
 import { MASTER_PROBE } from '../physics/masterProbeGeometry';
 
-/** Draw the same original vector artwork in the live mission and the video export. */
+/** Share CAD-rendered cutaways and data overlays between live playback and MP4 export. */
 export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: number, probeId: number) {
   const f=describeGroundScience(progress), {cue,motion,vial,monitor}=f;
   const [title,desc]=groundScienceCaption(f);
@@ -37,6 +38,70 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
   wrap(desc,616,130,287);
   const observing=cue==='relay'||cue==='pressure';
   if (!observing) {
+    const cutKey=selectProbeCutaway(cue,motion);
+    const render=getProbeCutaway(cutKey);
+    if(render){
+      const ax=31,ay=99,aw=550,ah=357;
+      ctx.save();ctx.beginPath();ctx.roundRect(ax,ay,aw,ah,11);ctx.clip();
+      ctx.drawImage(render.image,ax,ay,aw,ah);
+      const dim=ctx.createLinearGradient(0,ay,0,ay+ah);
+      dim.addColorStop(0,'rgba(6,18,28,.69)');dim.addColorStop(.25,'rgba(6,18,28,0)');
+      dim.addColorStop(.76,'rgba(6,18,28,0)');dim.addColorStop(1,'rgba(6,18,28,.91)');
+      ctx.fillStyle=dim;ctx.fillRect(ax,ay,aw,ah);
+      const point=(key:string)=>{const [x,y]=render.points[key]??[.5,.5];return [ax+aw*x,ay+ah*y] as const};
+      const mark=(key:string,name:string,lx:number,ly:number,c=teal)=>{
+        if(!render.points[key])return;
+        const [x,y]=point(key);
+        line([[x,y],[lx-9,ly-5]],c,1.1);ellipse(x,y,3,3,c);
+        ctx.font='700 12px system-ui,sans-serif';
+        box(lx-6,ly-15,ctx.measureText(name).width+15,21,'rgba(6,19,31,.82)',undefined,5);
+        text(name,lx,ly,12,ink,true);
+      };
+      const filmTitle:Record<string,string>={
+        lift:'COMMON LID  /  12 MM LIFT',auger:'CENTER AUGER  /  FIXED REMOVAL CHUTE',
+        fill:'ACTIVE DOSE STATION  /  45° FEED',settle:'FIXED CHUTE  /  MOTOR OFF',
+        weigh:'BOTTOM PIEZO  /  RESONANCE',index:'CAROUSEL  /  CLOCKWISE INDEX',
+        brush:'EMPTY HOME BAY  /  FIXED RIM WIPER',close:'COMMON LID  /  CLOSE TO SEAL',
+        medium:'SEALED WEDGE VIAL  /  MEDIUM RELEASE',mix:'BOTTOM PIEZO  /  SONIC MIXING',
+      };
+      text(filmTitle[cue]??'PROBE CUTAWAY',49,125,14,ink,true);
+      text('CAD GEOMETRY  ·  ILLUSTRATIVE FINISH AND MOTION',48,438,11,'#cfe2ef',true);
+      if(cutKey==='feed'){
+        if(cue==='auger')mark('inlet','AUGER OUTLET',64,196);
+        else mark('outlet','45° DOWN TO VIAL',390,253,gold);
+        const [ix,iy]=point('inlet'),[ox,oy]=point('outlet'),[dx,dy]=point('drop');
+        if(cue==='fill'&&f.scraperVibrating&&render.points.inlet){
+          for(let j=0;j<10;j++){
+            const p=(motion*2+j*.1)%1, u=Math.min(1,p/.74), v=Math.max(0,(p-.74)/.26);
+            ellipse(v>0?ox+(dx-ox)*v:ix+(ox-ix)*u, (v>0?oy+(dy-oy)*v:iy+(oy-iy)*u)-3,2,2,gold);
+          }
+        }
+        if(cue==='auger'&&render.points.augerLow){
+          const [x,y]=point('augerLow');
+          for(let j=0;j<9;j++){const u=(motion+j/9)%1;ellipse(x+(ix-x)*u+Math.sin(u*25)*2,y+(iy-y)*u,2,2,gold);}
+        }
+      } else if(cutKey==='park'){
+        mark(cue==='brush'?'wiper':'home',cue==='brush'?'TRAILING WIPER':'FIXED PARKING AZIMUTH',404,299);
+        text(cue==='brush'?'FINAL CLOCKWISE PASS':'24° CLOCKWISE PER INDEX',50,405,12,gold,true);
+      } else if(cutKey==='piezo'){
+        mark('mems','LID MEMS',405,322);
+        mark('piezo','BOTTOM PIEZO',50,342);
+        text('ENLARGED DRY-SIDE AND LID DETAILS',49,406,11,'#d2e6ef',true);
+        if((cue==='mix'||cue==='weigh')&&render.points.piezo){
+          const [x,y]=point('piezo');
+          for(let j=0;j<3;j++){
+            const r=5+((motion*34+j*11)%32);
+            ctx.globalAlpha=1-r/41;ellipse(x,y,r,r*.33,'rgba(0,0,0,0)',teal);
+          }
+          ctx.globalAlpha=1;
+        }
+        if(cue==='medium')text('MEDIUM PATH NOT YET MODELED',49,387,12,gold,true);
+      } else if(cutKey.startsWith('lid-')){
+        mark('lid','COMMON COVER',397,216);
+        mark('rim','VIAL RIM',72,295);
+      }
+      ctx.restore();
+    } else {
     // Schematic axial section of the current wedge cassette. Two opposite samples
     // are visible here; the plan view displays the complete annulus.
     const lid=cue==='lift'?motion:cue==='close'?1-motion:cue==='mix'||cue==='medium'?0:1;
@@ -132,6 +197,7 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
       text('FIXED WIPER',420,242,14,gold,true);line([[421,238],[402,238]],gold,1);
     }
     if(cue==='mix'){text('ONE PIEZO ACTIVE',405,346,13,teal,true);line([[402,348],[365,369],[347,369]],teal,1.4);}
+    }
     // Vial map indicates every station, and highlights exactly the current one.
     const cx=758,cy=299, active=vial??-1, scale=3.78;
     const rotorRadius=MASTER_PROBE.rotorOD*scale/2, boreRadius=MASTER_PROBE.rotorBore*scale/2;

@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {PROBE_CUTAWAY_KEYS,selectProbeCutaway} from '../src/utils/probeCutawayAssets';
+
+test('animation, manual sample preparation and MP4 use shared cutaway cues',()=>{
+ assert.equal(selectProbeCutaway('lift',0),'lid-0');
+ assert.equal(selectProbeCutaway('lift',.5),'lid-2');
+ assert.equal(selectProbeCutaway('lift',1),'lid-4');
+ assert.equal(selectProbeCutaway('close',1),'lid-0');
+ assert.equal(selectProbeCutaway('seal'),'lid-0');
+ assert.equal(selectProbeCutaway('fill'),'feed');
+ assert.equal(selectProbeCutaway('brush'),'park');
+ assert.equal(selectProbeCutaway('weigh'),'piezo');
+ assert.equal(selectProbeCutaway('mix'),'piezo');
+ assert.equal(selectProbeCutaway('impact'),'probe');
+});
+
+test('published renders match the current A/B OpenSCAD source and all camera landmarks are in frame',()=>{
+ const asset='public/assets/probe-cutaways/';
+ const {scadSha256,frames}=JSON.parse(readFileSync(asset+'manifest.json','utf-8'));
+ for(const cfg of ['A','B']){
+  const s=readFileSync('public/assets/current-cad/'+cfg+'/probe.scad');
+  assert.equal(scadSha256,createHash('sha256').update(s).digest('hex'));
+ }
+ for(const key of PROBE_CUTAWAY_KEYS){
+   const webp=readFileSync(asset+key+'.webp');
+   assert.equal(webp.subarray(8,12).toString(),'WEBP');
+   assert.ok(Object.keys(frames[key]).length>=2);
+   for(const pt of Object.values(frames[key]) as number[][]){
+    assert.ok(pt.every(v=>Number.isFinite(v)&&v>=0&&v<=1),key);
+   }
+ }
+});

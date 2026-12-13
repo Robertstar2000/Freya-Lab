@@ -3,6 +3,7 @@ import { advanceInteractivePrep, createInteractivePrep, DEMO_PRESSURE_HOURS, des
 import React,{useEffect,useRef,useState} from 'react';
 import {VIALS,VIAL_COUNT,VIAL_STEP_DEG,VIAL_WORKING_CC,VIAL_WALL_GAP_MM,TARGET_HEADSPACE_CC,receivesMarsRegolith,pressurePa,illustrativeRates,illustrativeResonance} from '../physics/masterPressureAssay';
 import {describeGroundScience,groundScienceCaption,GROUND_SCIENCE_CUES,GROUND_SCIENCE_JUMPS} from '../physics/groundSciencePlayback';
+import {preloadProbeCutaways, probeCutawayUrl, selectProbeCutaway} from '../utils/probeCutawayAssets';
 import {drawGroundScienceScene} from '../utils/groundScienceScene';
 import {drawStandaloneProbeImpact} from '../utils/probePenetrationScene';
 import {STANDALONE_IMPACT_END,standaloneImpactFrame,standaloneAssayProgress,standaloneAssayJump} from '../physics/probeImpactPlayback';
@@ -22,6 +23,8 @@ export function MasterProbeAnimation(){
  const [playing,setPlaying]=useState(()=>new URLSearchParams(window.location.search).get('play')==='1');
  const durationMs=probeAnimationDurationMs(speed);
  const canvasRef=useRef<HTMLCanvasElement|null>(null);
+ const [cutawaysReady,setCutawaysReady]=useState(false);
+ useEffect(()=>{let active=true;void preloadProbeCutaways().then(()=>{if(active)setCutawaysReady(true);});return()=>{active=false;};},[]);
  const clock=useRef(0);
  const showingImpact=progress<STANDALONE_IMPACT_END;
  const assayProgress=standaloneAssayProgress(progress);
@@ -52,16 +55,20 @@ export function MasterProbeAnimation(){
        drawStandaloneProbeImpact(context,state.scad,impact.depthMm,impactDepthMm,impact.settled);
      }else drawGroundScienceScene(context,assayProgress,1);
    }
- },[progress,showingImpact,assayProgress,impactDepthMm,state.scad]);
+ },[progress,showingImpact,assayProgress,impactDepthMm,state.scad,cutawaysReady]);
  return <div className="space-y-4">
   <header className={panel}><div className="text-xs font-bold text-sky-700">PENETRATION & GROUND OPERATIONS · {VIAL_COUNT}-VIAL BASELINE</div>
    <h2 className="text-2xl font-bold">FREYA probe operations animation</h2>
-   <p>See the top-hat probe enter the regolith before the science sequence starts. In the carousel top view, the auger stays centered and the scraper stays fixed as the vials rotate.</p>
+   <p>See the probe enter the regolith, then follow CAD-rendered cutaways of its lid, 45° chute, wiper and vial sensors. The live carousel map tracks which vial is at the fixed scraper.</p>
   </header>
   <div className="overflow-hidden rounded-xl bg-slate-950"><canvas className="block h-auto w-full aspect-[960/520]" ref={canvasRef} width={1920} height={1040}
       role="img" aria-label={`Probe operations: ${title}`} /></div>
   <section className={panel} aria-label="Probe animation controls">
-   <p className="mb-3 text-sm"><strong>{title}:</strong> {detail}</p>
+   <div className="mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+    <p className="text-sm"><strong>{title}:</strong> {detail}</p>
+    <a className="text-sm font-medium text-sky-800 underline" href={probeCutawayUrl(selectProbeCutaway(chapter,assayFrame.motion))}
+      target="_blank" rel="noreferrer">Open cutaway full size</a>
+   </div>
    <div className="flex flex-wrap items-center gap-2">
     <button className="rounded bg-sky-700 px-4 py-2 text-white" onClick={()=>{if(progress>=1){clock.current=0;setProgress(0)}setPlaying(!playing)}}>{playing?'Pause animation':'Play animation'}</button>
     <button className="rounded border px-4 py-2" onClick={()=>jump(0)}>Reset animation</button>
@@ -71,7 +78,7 @@ export function MasterProbeAnimation(){
      </select>
     </label>
     <span className="text-sm text-slate-600">{durationMs/1000} s at {speed}%</span>
-    <button className="rounded border px-4 py-2 disabled:opacity-50" disabled={stepIndex===PROBE_ANIMATION_CHAPTERS.length-1} onClick={()=>jump(PROBE_ANIMATION_CHAPTERS[stepIndex+1].fraction)}>Next illustration</button>
+    <button className="rounded border px-4 py-2 disabled:opacity-50" disabled={stepIndex===PROBE_ANIMATION_CHAPTERS.length-1} onClick={()=>jump(PROBE_ANIMATION_CHAPTERS[stepIndex+1].fraction)}>Next chapter</button>
    </div>
    <input aria-label="Probe animation timeline" type="range" min="0" max="1" step=".001" value={progress} onChange={e=>jump(+e.target.value)} className="my-3 w-full"/>
    <div className="flex flex-wrap gap-2">{PROBE_ANIMATION_CHAPTERS.map(({id,title:stepTitle,fraction},i)=><button type="button" key={id} aria-pressed={id===chapter}
@@ -144,6 +151,11 @@ export function MasterPressureSimulation(){
     </div>
     <div className="text-slate-700">{slider('Requested demo sample mass',sampleMass,0,500,25,v=>{setSampleMass(v);resetSequence()},'mg')}{slider('Demo mass cutoff',cutoff,25,500,25,v=>{setCutoff(v);resetSequence()},'mg')}{slider('Assumed resonance sensitivity',massSensitivity,.01,.5,.01,v=>{setMassSensitivity(v);resetSequence()},'Hz/mg')}{slider('Frequency uncertainty',frequencyNoise,.05,2,.05,setFrequencyNoise,'Hz')}<p className="text-xs">The illustrative cutoff stops dosing; it does not validate headspace or replace a measured vial tare and a flight calibration. Sample mass does not tune the independent gas-production scenario.</p></div>
    </div>
+   <figure className="mx-auto mt-4 max-w-3xl">
+    <img className="w-full rounded-lg bg-slate-950" width="1104" height="718" src={probeCutawayUrl(selectProbeCutaway(prep.stage))}
+      alt={`CAD cutaway for ${stageTitle.toLowerCase()}`} />
+    <figcaption className="mt-1 text-center text-xs text-slate-600">Current probe geometry; materials and operating effects are illustrative.</figcaption>
+   </figure>
    <div aria-label="Vial mass checks" className="my-3 grid grid-cols-2 gap-1 text-xs sm:grid-cols-3 lg:grid-cols-7">{VIALS.map((v,i)=><div key={v} className={'rounded border px-2 py-1 '+(prep.vial===i&&isFilling?'border-sky-600 bg-sky-50':'border-slate-200')}><span className="font-medium">{i+1} · {v}</span><br/>{prep.addedMassMg[i]===null?'Not checked':prep.addedMassMg[i]?.toFixed(0)+' mg Mars regolith checked'}</div>)}</div>
   </section>
   <div className="grid lg:grid-cols-3 gap-4">

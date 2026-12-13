@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Pause, RotateCcw, SkipBack, SkipForward, ShieldCheck, Video, X } from 'lucide-react';
 import { useFreya } from '../context/FreyaContext';
 import { describeGroundScience, groundScienceCaption, GROUND_SCIENCE_CUES, GROUND_SCIENCE_JUMPS } from '../physics/groundSciencePlayback';
+import {preloadProbeCutaways} from '../utils/probeCutawayAssets';
 import { drawGroundScienceScene } from '../utils/groundScienceScene';
 import { drawPenetrationPanel, drawProbeExterior } from '../utils/probePenetrationScene';
 import { MISSION_VIDEO_FPS, MISSION_VIDEO_FRAME_COUNT, missionVideoProgress, isPostPenetrationPhase, missionPhasePlaybackRate } from '../physics/missionPlayback';
@@ -38,6 +39,8 @@ export const MissionCanvasStage: React.FC = () => {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pulseRef = useRef<number>(0);
+  const [cutawaysReady,setCutawaysReady]=useState(false);
+  useEffect(()=>{let active=true;void preloadProbeCutaways().then(()=>{if(active)setCutawaysReady(true);});return()=>{active=false;};},[]);
   const [edacTestMode, setEdacTestMode] = useState<'clean' | '1bit' | '2bit'>('clean');
 
   // PowerPoint-compatible HD video export state
@@ -1843,7 +1846,7 @@ export const MissionCanvasStage: React.FC = () => {
       frameRenderedResolverRef.current = null;
       resolve();
     }
-  }, [frame, sim, state, selectedProbeId, deliveryClock]);
+  }, [frame, sim, state, selectedProbeId, deliveryClock, cutawaysReady]);
 
   const handleCancelExport = () => {
     captureAbortRef.current = true;
@@ -1867,6 +1870,8 @@ export const MissionCanvasStage: React.FC = () => {
     recorderRef.current = recorder;
 
     try {
+      if(!await preloadProbeCutaways()) throw new Error('Some probe cutaways did not load. Refresh the Lab before exporting the combined video.');
+      if(captureAbortRef.current) return;
       await recorder.init();
       let currentT = prevNormTime;
 

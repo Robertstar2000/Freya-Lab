@@ -1,3 +1,4 @@
+import {getProbeCutaway} from './probeCutawayAssets';
 import type { ScadGeometryParams } from '../types/freya';
 import { getMasterProbeGeometry } from '../physics/masterProbeGeometry';
 
@@ -177,6 +178,18 @@ export function drawStandaloneProbeImpact(
     ctx.textAlign='left';ctx.textBaseline='alphabetic';
     ctx.fillStyle=c;ctx.font=`${bold?700:500} ${px}px system-ui,sans-serif`;ctx.fillText(s,x,y);
   };
+  const preview=getProbeCutaway('probe');
+  if(preview){
+    ctx.save();ctx.beginPath();ctx.roundRect(516,56,418,399,11);ctx.clip();
+    ctx.drawImage(preview.image,176,0,752,718,516,56,418,399);
+    const scrim=ctx.createLinearGradient(0,56,0,455);
+    scrim.addColorStop(0,'#071421dd');scrim.addColorStop(.21,'#07142100');
+    scrim.addColorStop(.78,'#07142100');scrim.addColorStop(1,'#071421ed');
+    ctx.fillStyle=scrim;ctx.fillRect(516,56,418,399);
+    label('PROBE CUTAWAY  /  CURRENT CAD',537,86,13,true,'#81e5f2');
+    label('Top hat, deep vial ring and center auger',537,431,14,true);
+    ctx.restore();ctx.restore();return;
+  }
   label('PROBE GEOMETRY',543,90,13,true,'#81e5f2');
   label('Impact comes before science',543,123,24,true);
   const specs=[
