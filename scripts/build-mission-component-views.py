@@ -14,6 +14,8 @@ catalog={
  ('shell-half-2','Stainless clamshell half 2','Opposite half; native seam and tab pattern.','ss_clamshell_half(1);'),
  ('seat-ring','Upper mating ring','Native flange contour and fastener features; installed clip and fastener selections remain open.','cf_top_cover_mating_ring();'),
  ('interface-deck','Heat shield support deck','Honeycomb pockets, peripheral shelf and truss as modeled; included PCB envelopes are not made deck parts.','cf_avionics_and_heat_shield_support_deck();'),
+ ('stowed-carrier','Carrier and stowed-probe assembly','Installed carrier model with its configuration-specific probe pack; probe envelopes are not fabrication meshes.','carrier_and_stowed_probes();'),
+ ('backshell-assembly','Capsule clamshell assembly','Both formed shell halves together with the actual modeled seams and fastener features.','ss_clamshell_backshell_2pc();'),
 ]),
 'carrier_release':('color("#334155") carrier_roof_shrouds_and_rabbit_ear_antennas();',[
  ('roof','Carrier roof and shroud anchors','Grouped roof, anchor eyes and representative antenna envelopes.','carrier_roof_shrouds_and_rabbit_ear_antennas();'),
@@ -41,19 +43,20 @@ def project(entry,tmp,cache):
  assert m in raw.decode(), path
  src=raw.decode().split(m,1)[0]
  try:
-  view=o.create(row,tmp,model=src,cache=cache if cfg=='A' else None,step=1000 if cfg=='A' else 3000)
-  return cfg,stem,row,hashlib.sha256(raw).hexdigest(),view,None
+  d,e,scope,why=o.detailed(row,tmp,model=src,step=2500 if cfg=='A' else 3500,timeout=95,export=cache/'parts')
+  return cfg,stem,row,hashlib.sha256(raw).hexdigest(),(d,e,scope),why
  except Exception as e:
   return cfg,stem,row,hashlib.sha256(raw).hexdigest(),None,str(e).splitlines()[0]
 def main():
  cli=argparse.ArgumentParser()
  cli.add_argument('--output',type=Path,default=o.BASE/'mission-drawings')
- cli.add_argument('--cache-a',type=Path)
+ cli.add_argument('--config',choices=['A','B','both'],default='both')
+ cli.add_argument('--verified-meshes',type=Path,help='Package only verified individual STL files from a completed or staged component export.')
  cli.add_argument('--extended',action='store_true',help='Attempt slower shroud and full-frame projections.')
  args=cli.parse_args()
  out=args.output
  out.mkdir(exist_ok=True,parents=True)
- for cfg in 'AB':
+ for cfg in ('AB' if args.config=='both' else args.config):
   p=out/cfg
   p.mkdir(exist_ok=True)
   entries=[(cfg,stem,m,row) for stem,(m,rows) in catalog.items() for row in rows]
@@ -63,7 +66,27 @@ def main():
    ids={k['id'] for k in excluded}
    entries=[e for e in entries if e[3][0] not in ids]
   with tempfile.TemporaryDirectory() as t, ThreadPoolExecutor(max_workers=4) as pool:
-   material=list(pool.map(lambda entry:project(entry,Path(t),args.cache_a),entries))
+   if args.verified_meshes:
+    temp=Path(t)
+    def staged(entry):
+     cfg,stem,m,row=entry
+     digest=hashlib.sha256((o.BASE/cfg/(stem+'.scad')).read_bytes()).hexdigest()
+     k=row[0];parts=args.verified_meshes/cfg/'parts'
+     solid=parts/(k+'.stl');src=parts/(k+'.scad')
+     if not solid.is_file() or not src.is_file():
+      return cfg,stem,row,digest,None,'Native source is available; no verified individual mesh in this release.'
+     try:
+      target=p/'parts';target.mkdir(exist_ok=True)
+      local=target/solid.name
+      local.write_bytes(solid.read_bytes())
+      (target/src.name).write_bytes(src.read_bytes())
+      d,e,scope,why=o.detailed(row,temp,existing=local)
+      return cfg,stem,row,digest,(d,e,scope),why
+     except (RuntimeError,ValueError) as ex:
+      return cfg,stem,row,digest,None,type(ex).__name__
+    material=list(pool.map(staged,entries))
+   else:
+    material=list(pool.map(lambda entry:project(entry,Path(t),p),entries))
   passed=[x for x in material if x[4] is not None]
   skipped=[dict(id=r[2][0],source=r[1]+'.scad',reason=r[5]) for r in material if r[4] is None]
   assert passed, f'No components for {cfg}'
@@ -71,8 +94,12 @@ def main():
   ledger=[]
   for n,(cfg,stem,row,digest,view,_) in enumerate(passed,1):
    o.OUT=p; o.HASH=digest
-   record=o.render(row,view,n,pdf,section=f'MISSION HARDWARE / CONFIGURATION {cfg}',total=len(passed))
+   record=o.render(row,view[0],n,pdf,section=f'MISSION HARDWARE / CONFIGURATION {cfg}',total=len(passed),detail=view[1:])
    ledger.append(dict(record,source=f'../../{cfg}/{stem}.scad',sourceSha256=digest,drawingScope='Concept envelope or assembly selection'))
+   isolated='parts/'+row[0]+'.scad'
+   if (p/isolated).is_file(): ledger[-1]['partSource']=isolated
+   mesh='parts/'+row[0]+'.stl'
+   if (p/mesh).is_file(): ledger[-1]['mesh']=mesh
    # Individual vector pages are inside the PDF; avoid redundant stand-alone files.
    (p/record['svg']).unlink()
    del record['svg']

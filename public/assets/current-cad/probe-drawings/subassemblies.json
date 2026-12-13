@@ -7,406 +7,580 @@
       "title": "Clamshell half A with six integral ribs",
       "page": 1,
       "description": "Shell half with seam lips and service counterbores. The composite layup is not modeled.",
-      "svg": "three-view-shell-a.svg"
+      "svg": "three-view-shell-a.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/shell-a.scad",
+      "mesh": "parts/shell-a.stl"
     },
     {
       "id": "shell-b",
       "title": "Clamshell half B with six integral ribs",
       "page": 2,
       "description": "Opposite shell half, with model-native service edge and counterbores.",
-      "svg": "three-view-shell-b.svg"
+      "svg": "three-view-shell-b.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/shell-b.scad",
+      "mesh": "parts/shell-b.stl"
     },
     {
       "id": "nose",
       "title": "Steel nose, collar and fins",
       "page": 3,
       "description": "Central intake and four axial pilot bores; three radial fins are integral to the modeled body.",
-      "svg": "three-view-nose.svg"
+      "svg": "three-view-nose.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/nose.scad",
+      "mesh": "parts/nose.stl"
     },
     {
       "id": "nose-retainers",
       "title": "Fin retainer heads",
       "page": 4,
       "description": "Three repeated screw-head envelopes; threads and shanks are not modeled.",
-      "svg": "three-view-nose-retainers.svg"
+      "svg": "three-view-nose-retainers.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/nose-retainers.scad",
+      "mesh": "parts/nose-retainers.stl"
     },
     {
       "id": "auger",
       "title": "Center auger",
       "page": 5,
       "description": "Nominal inspection position. The commanded 40 mm stroke is on the motion sheet; threads and stroke engagement are not modeled.",
-      "svg": "three-view-auger.svg"
+      "svg": "three-view-auger.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/auger.scad",
+      "mesh": "parts/auger.stl"
     },
     {
       "id": "sleeve",
       "title": "Fixed load sleeve",
       "page": 6,
       "description": "Intact nominal sleeve, not the sectioned display used for the assembly cutaway.",
-      "svg": "three-view-sleeve.svg"
+      "svg": "three-view-sleeve.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/sleeve.scad",
+      "mesh": "parts/sleeve.stl"
     },
     {
       "id": "nose-seat",
       "title": "Piloted compression seat",
       "page": 7,
       "description": "Model includes the four axial counterbores and stepped load-bearing interfaces.",
-      "svg": "three-view-nose-seat.svg"
+      "svg": "three-view-nose-seat.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/nose-seat.scad",
+      "mesh": "parts/nose-seat.stl"
     },
     {
       "id": "feed-collar",
       "title": "Slotted outlet collar",
       "page": 8,
       "description": "Outlet window for the 45° chute; the upper sleeve flange has a separate shallow seat and keyed exit.",
-      "svg": "three-view-feed-collar.svg"
+      "svg": "three-view-feed-collar.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/feed-collar.scad",
+      "mesh": "parts/feed-collar.stl"
     },
     {
       "id": "sleeve-flange",
       "title": "Upper sleeve flange",
       "page": 9,
       "description": "Nominal annular flange with relieved shield seat and keyed chute exit. Local load capacity is not qualified.",
-      "svg": "three-view-sleeve-flange.svg"
+      "svg": "three-view-sleeve-flange.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/sleeve-flange.scad",
+      "mesh": "parts/sleeve-flange.stl"
     },
     {
       "id": "load-bridge",
       "title": "Ribbed upper load bridge",
       "page": 10,
       "description": "Saddle, ribs and three counterbored mounting bosses. The model does not establish strength.",
-      "svg": "three-view-load-bridge.svg"
+      "svg": "three-view-load-bridge.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/load-bridge.scad",
+      "mesh": "parts/load-bridge.stl"
     },
     {
       "id": "drive-mounts",
       "title": "Carousel stepper flange and mount",
       "page": 11,
       "description": "Lower and upper fixed flanges, including their native bolt-circle profiles.",
-      "svg": "three-view-drive-mounts.svg"
+      "svg": "three-view-drive-mounts.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/drive-mounts.scad",
+      "mesh": "parts/drive-mounts.stl"
     },
     {
       "id": "annular-stepper",
       "title": "Annular carousel stepper envelope",
       "page": 12,
       "description": "Fixed stator model and repeated exterior blocks. A motor part number has not been selected.",
-      "svg": "three-view-annular-stepper.svg"
+      "svg": "three-view-annular-stepper.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/annular-stepper.scad",
+      "mesh": "parts/annular-stepper.stl"
     },
     {
       "id": "bearings",
       "title": "Carousel bearing seats",
       "page": 13,
       "description": "Two identical annular seats shown at their installed separation.",
-      "svg": "three-view-bearings.svg"
+      "svg": "three-view-bearings.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/bearings.scad",
+      "mesh": "parts/bearings.stl"
     },
     {
       "id": "drive-coupling",
       "title": "Carousel direct drive coupling",
       "page": 14,
       "description": "Smooth directly driven collar and mating flange; no reduction gear.",
-      "svg": "three-view-drive-coupling.svg"
+      "svg": "three-view-drive-coupling.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/drive-coupling.scad",
+      "mesh": "parts/drive-coupling.stl"
     },
     {
       "id": "auger-mount",
       "title": "Auger motor mounting flange",
       "page": 15,
       "description": "Four-hole mounting flange isolated so the bolt pattern and central opening show in plan.",
-      "svg": "three-view-auger-mount.svg"
+      "svg": "three-view-auger-mount.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/auger-mount.scad",
+      "mesh": "parts/auger-mount.stl"
     },
     {
       "id": "auger-supports",
       "title": "Auger motor mount supports",
       "page": 16,
       "description": "Three repeated support tabs at the top-hat shoulder, isolated from the drilled flange.",
-      "svg": "three-view-auger-supports.svg"
+      "svg": "three-view-auger-supports.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/auger-supports.scad",
+      "mesh": "parts/auger-supports.stl"
     },
     {
       "id": "auger-stepper",
       "title": "Auger mini stepper envelope",
       "page": 17,
       "description": "Ø19 motor envelope, directly powering both rotation and axial feed in the concept.",
-      "svg": "three-view-auger-stepper.svg"
+      "svg": "three-view-auger-stepper.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/auger-stepper.scad",
+      "mesh": "parts/auger-stepper.stl"
     },
     {
       "id": "auger-coupler",
       "title": "Auger coupler envelope",
       "page": 18,
       "description": "Illustrative annular geometry. It does not prove engagement throughout the 40 mm stroke.",
-      "svg": "three-view-auger-coupler.svg"
+      "svg": "three-view-auger-coupler.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/auger-coupler.scad",
+      "mesh": "parts/auger-coupler.stl"
     },
     {
       "id": "rotor-frame",
       "title": "Carousel carrier and driven flange",
       "page": 19,
       "description": "Carrier frame, repeated retention clips and smooth driven flange. Vials omitted on this sheet.",
-      "svg": "three-view-rotor-frame.svg"
+      "svg": "three-view-rotor-frame.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/rotor-frame.scad",
+      "mesh": "parts/rotor-frame.stl"
     },
     {
       "id": "rotor",
       "title": "15-slot carousel with 14 vials",
       "page": 20,
       "description": "Fourteen wedge vessels and piezos; the unoccupied 15th slot aligns to the lid relief.",
-      "svg": "three-view-rotor.svg"
+      "svg": "three-view-rotor.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/rotor.scad",
+      "mesh": "parts/rotor.stl"
     },
     {
       "id": "wedge-vial",
       "title": "Wedge vial, one of fourteen",
       "page": 21,
       "description": "One representative vessel. Model cavity is 98 mm deep with 4.0 cc nominal working capacity.",
-      "svg": "three-view-wedge-vial.svg"
+      "svg": "three-view-wedge-vial.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/wedge-vial.scad",
+      "mesh": "parts/wedge-vial.stl"
     },
     {
       "id": "bottom-piezo",
       "title": "Dry-side piezo, one of fourteen",
       "page": 22,
       "description": "One representative package with model electrodes on the dry side of the pressure boundary.",
-      "svg": "three-view-bottom-piezo.svg"
+      "svg": "three-view-bottom-piezo.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/bottom-piezo.scad",
+      "mesh": "parts/bottom-piezo.stl"
     },
     {
       "id": "lid-ring",
       "title": "Individual seal pods on lifting ring",
       "page": 23,
       "description": "Fourteen sensing pods and one relieved parking sector. Nominal lift is 12 mm.",
-      "svg": "three-view-lid-ring.svg"
+      "svg": "three-view-lid-ring.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/lid-ring.scad",
+      "mesh": "parts/lid-ring.stl"
     },
     {
       "id": "lid-pod",
       "title": "Lid, seal and MEMS, one of fourteen",
       "page": 24,
       "description": "One representative pod with seal and MEMS package. Footprint and routing are conceptual.",
-      "svg": "three-view-lid-pod.svg"
+      "svg": "three-view-lid-pod.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/lid-pod.scad",
+      "mesh": "parts/lid-pod.stl"
     },
     {
       "id": "seal",
       "title": "Seal element, one of fourteen",
       "page": 25,
       "description": "Model-native seal outline from an individual lifting pod.",
-      "svg": "three-view-seal.svg"
+      "svg": "three-view-seal.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/seal.scad",
+      "mesh": "parts/seal.stl"
     },
     {
       "id": "mems",
       "title": "Lid MEMS and board, one of fourteen",
       "page": 26,
       "description": "Representative sensor and board envelope; no selected sensor bill of materials.",
-      "svg": "three-view-mems.svg"
+      "svg": "three-view-mems.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/mems.scad",
+      "mesh": "parts/mems.stl"
     },
     {
       "id": "lift-guides",
       "title": "Lid lift guides and bearing blocks",
       "page": 27,
       "description": "Repeated guide rods and bearing blocks shown at their modeled installed separation.",
-      "svg": "three-view-lift-guides.svg"
+      "svg": "three-view-lift-guides.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/lift-guides.scad",
+      "mesh": "parts/lift-guides.stl"
     },
     {
       "id": "lid-mount",
       "title": "Lid stepper mounting bracket",
       "page": 28,
       "description": "Crown-integral two-hole motor foot, center shaft passage and two support struts.",
-      "svg": "three-view-lid-mount.svg"
+      "svg": "three-view-lid-mount.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/lid-mount.scad",
+      "mesh": "parts/lid-mount.stl"
     },
     {
       "id": "lid-stepper",
       "title": "Lid mini stepper envelope",
       "page": 29,
       "description": "Ø12 direct-drive motor envelope. No selected motor or torque qualification.",
-      "svg": "three-view-lid-stepper.svg"
+      "svg": "three-view-lid-stepper.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/lid-stepper.scad",
+      "mesh": "parts/lid-stepper.stl"
     },
     {
       "id": "lid-screw",
       "title": "Lid lead screw and follower",
       "page": 30,
       "description": "Native lead-screw and follower envelopes; actual thread shape is not modeled.",
-      "svg": "three-view-lid-screw.svg"
+      "svg": "three-view-lid-screw.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/lid-screw.scad",
+      "mesh": "parts/lid-screw.stl"
     },
     {
       "id": "scraper",
       "title": "Integrated fixed scraper and wiper head",
       "page": 31,
       "description": "Fixed sloped collection shield encircles the auger bore and hands off to the 45° chute. ERM mount and trailing wiper shown.",
-      "svg": "three-view-scraper.svg"
+      "svg": "three-view-scraper.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/scraper.scad",
+      "mesh": "parts/scraper.stl"
     },
     {
       "id": "scraper-erm",
       "title": "Scraper eccentric-weight motor and mount",
       "page": 32,
       "description": "6 × 2.5 mm nominal coin motor envelope with eccentric marker and raised, captive underside mount; selection and travel clearance unverified.",
-      "svg": "three-view-scraper-erm.svg"
+      "svg": "three-view-scraper-erm.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/scraper-erm.scad",
+      "mesh": "parts/scraper-erm.stl"
     },
     {
       "id": "wiper",
       "title": "Compliant rim wiper envelope",
       "page": 33,
       "description": "One fixed blade 7 degrees clockwise after the scraper. No retracting actuator; stiffness is unverified.",
-      "svg": "three-view-wiper.svg"
+      "svg": "three-view-wiper.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/wiper.scad",
+      "mesh": "parts/wiper.stl"
     },
     {
       "id": "pcb",
       "title": "Probe controller board",
       "page": 34,
       "description": "Controller board on the aft side of the cassette, with four mount bores and header envelopes.",
-      "svg": "three-view-pcb.svg"
+      "svg": "three-view-pcb.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/pcb.scad",
+      "mesh": "parts/pcb.stl"
     },
     {
       "id": "electronics-tray",
       "title": "Electronics trays and standoffs",
       "page": 35,
       "description": "Integral printed standoffs and blind pilot bores isolated from the two shell halves.",
-      "svg": "three-view-electronics-tray.svg"
+      "svg": "three-view-electronics-tray.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/electronics-tray.scad",
+      "mesh": "parts/electronics-tray.stl"
     },
     {
       "id": "harness",
       "title": "Probe harness routing",
       "page": 36,
       "description": "Two modeled harness runs. Conductors, connectors and strain-relief are not detailed.",
-      "svg": "three-view-harness.svg"
+      "svg": "three-view-harness.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/harness.scad",
+      "mesh": "parts/harness.stl"
     },
     {
       "id": "chute",
       "title": "Folded parachute pack",
       "page": 37,
       "description": "Seven visualized fabric folds in the recessed crown. Packed volume, actual fold count and retention remain open.",
-      "svg": "three-view-chute.svg"
+      "svg": "three-view-chute.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/chute.scad",
+      "mesh": "parts/chute.stl"
     },
     {
       "id": "antenna",
       "title": "Piano-wire antenna in perimeter groove",
       "page": 38,
       "description": "One continuous wire, with a vertical root and a tangential transition into the flat coil.",
-      "svg": "three-view-antenna.svg"
+      "svg": "three-view-antenna.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/antenna.scad",
+      "mesh": "parts/antenna.stl"
     },
     {
       "id": "antenna-mount",
       "title": "Antenna groove and fixed feed-through",
       "page": 39,
       "description": "Native trough profile and through-wall antenna root. No reel or separate rotary mount.",
-      "svg": "three-view-antenna-mount.svg"
+      "svg": "three-view-antenna-mount.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/antenna-mount.scad",
+      "mesh": "parts/antenna-mount.stl"
     },
     {
       "id": "shell-fasteners",
       "title": "Shell service screw heads",
       "page": 40,
       "description": "Repeated inspection head envelopes. They are not selected or fully modeled fasteners.",
-      "svg": "three-view-shell-fasteners.svg"
+      "svg": "three-view-shell-fasteners.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/shell-fasteners.scad",
+      "mesh": "parts/shell-fasteners.stl"
     },
     {
       "id": "crown-tray",
       "title": "Recessed top-hat tray",
       "page": 41,
       "description": "Ø88 mm clear bay, 17 mm below top datum. Four seat holes, a perimeter antenna groove and one feed-through.",
-      "svg": "three-view-crown-tray.svg"
+      "svg": "three-view-crown-tray.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/crown-tray.scad",
+      "mesh": "parts/crown-tray.stl"
     },
     {
       "id": "shroud-packs",
       "title": "Packed parachute shrouds",
       "page": 42,
       "description": "Two lateral shroud bundles inside the piano-wire perimeter groove. Fabric and actual line count are not specified here.",
-      "svg": "three-view-shroud-packs.svg"
+      "svg": "three-view-shroud-packs.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/shroud-packs.scad",
+      "mesh": "parts/shroud-packs.stl"
     },
     {
       "id": "riser-anchor",
       "title": "Crown riser tie-down eyes",
       "page": 43,
       "description": "Two illustrated tie-down eyes with seat blocks. Anchor strength and actual riser attachment are not qualified.",
-      "svg": "three-view-riser-anchor.svg"
+      "svg": "three-view-riser-anchor.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/riser-anchor.scad",
+      "mesh": "parts/riser-anchor.stl"
     },
     {
       "id": "crown-stowed",
       "title": "Top-hat stowage assembly",
       "page": 44,
       "description": "Recessed canopy, lateral shroud bundles, perimeter antenna groove and integrated crown tray.",
-      "svg": "three-view-crown-stowed.svg"
+      "svg": "three-view-crown-stowed.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/crown-stowed.scad",
+      "mesh": "parts/crown-stowed.stl"
     },
     {
       "id": "power-bay",
       "title": "Upper probe power and avionics",
       "page": 45,
       "description": "Battery cassette in the middle; controller on the aft side, flight computer and radio on the opposite side.",
-      "svg": "three-view-power-bay.svg"
+      "svg": "three-view-power-bay.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/power-bay.scad",
+      "mesh": "parts/power-bay.stl"
     },
     {
       "id": "battery-cassette",
       "title": "Two-cell primary battery cassette",
       "page": 46,
       "description": "Installation envelope 60 × 57 × 33 mm (X/Y/Z); cells lie on their sides, above the auger motor and below the crown.",
-      "svg": "three-view-battery-cassette.svg"
+      "svg": "three-view-battery-cassette.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/battery-cassette.scad",
+      "mesh": "parts/battery-cassette.stl"
     },
     {
       "id": "battery-cradle",
       "title": "Battery cradle, straps and feet",
       "page": 47,
       "description": "Four Ø2.35 mm mounting pilots and nominal retention hoops. Strength and shock retention are not qualified.",
-      "svg": "three-view-battery-cradle.svg"
+      "svg": "three-view-battery-cradle.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/battery-cradle.scad",
+      "mesh": "parts/battery-cradle.stl"
     },
     {
       "id": "battery-cells",
       "title": "Two reference primary cells",
       "page": 48,
       "description": "Two Ø26 × 50.4 mm catalog packaging envelopes; chemistry and delivered capacity are selected by test, not geometry.",
-      "svg": "three-view-battery-cells.svg"
+      "svg": "three-view-battery-cells.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/battery-cells.scad",
+      "mesh": "parts/battery-cells.stl"
     },
     {
       "id": "flight-computer",
       "title": "Flight computer board and mounts",
       "page": 49,
       "description": "25 × 25 mm concept board envelope with four mounting points. No board selection or pinout is implied.",
-      "svg": "three-view-flight-computer.svg"
+      "svg": "three-view-flight-computer.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/flight-computer.scad",
+      "mesh": "parts/flight-computer.stl"
     },
     {
       "id": "radio-board",
       "title": "Probe radio board and mounts",
       "page": 50,
       "description": "23 × 23 mm concept board envelope with four mounting points. No selected radio or RF qualification is implied.",
-      "svg": "three-view-radio-board.svg"
+      "svg": "three-view-radio-board.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/radio-board.scad",
+      "mesh": "parts/radio-board.stl"
     },
     {
       "id": "external-gusset",
       "title": "Integral triangular shoulder rib detail",
       "page": 51,
       "description": "Reference feature, not a discrete part. Six ribs print with each shell half; 4 mm typical web and 32 mm drop.",
-      "svg": "three-view-external-gusset.svg"
+      "svg": "three-view-external-gusset.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/external-gusset.scad",
+      "mesh": "parts/external-gusset.stl"
     },
     {
       "id": "reinforced-shoulder",
       "title": "Top-hat shoulder with all twelve gussets",
       "page": 52,
       "description": "Source-native shoulder band. Gussets stay within Ø100 mm and sit 15 degrees off the two shell seams; no impact qualification.",
-      "svg": "three-view-reinforced-shoulder.svg"
+      "svg": "three-view-reinforced-shoulder.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/reinforced-shoulder.scad",
+      "mesh": "parts/reinforced-shoulder.stl"
     },
     {
       "id": "scraper-rotor",
       "title": "Scraper, auger rotor and receiving vial",
       "page": 53,
       "description": "Installed relationship: Ø10.5 mm shield bore around the Ø10 mm nominal auger, 45° chute and one vial mouth at +5° dose dwell.",
-      "svg": "three-view-scraper-rotor.svg"
+      "svg": "three-view-scraper-rotor.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/scraper-rotor.scad",
+      "mesh": "parts/scraper-rotor.stl"
     },
     {
       "id": "scraper-shield",
       "title": "Sloped collection shield and chute handoff",
       "page": 54,
       "description": "Cut from the same fixed-scraper model: the Ø10.5 mm center bore clears the rotor, and the sloped catch surface opens toward the chute.",
-      "svg": "three-view-scraper-shield.svg"
+      "svg": "three-view-scraper-shield.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/scraper-shield.scad",
+      "mesh": "parts/scraper-shield.stl"
     },
     {
       "id": "carousel-print",
       "title": "One-piece carousel carrier print",
       "page": 55,
       "description": "Three carrier hoops, four dry-side webs and open piezo tails. The fourteen independent vessels are not printed as part of this carrier.",
-      "svg": "three-view-carousel-print.svg"
+      "svg": "three-view-carousel-print.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/carousel-print.scad",
+      "mesh": "parts/carousel-print.stl"
     },
     {
       "id": "scraper-print",
       "title": "Fixed feed-tool print",
       "page": 56,
       "description": "Stationary collection shield, 45 degree chute, integral ERM saddle and blade seat. Motor and flexible blade omitted.",
-      "svg": "three-view-scraper-print.svg"
+      "svg": "three-view-scraper-print.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/scraper-print.scad",
+      "mesh": "parts/scraper-print.stl"
     },
     {
       "id": "carousel-seat",
       "title": "Clamshell-integral carousel motor ledges",
       "page": 57,
       "description": "Three nominal Ø2.2 mm holes on the existing Ø34.5 mm bolt circle; the two ledges are split with the housing.",
-      "svg": "three-view-carousel-seat.svg"
+      "svg": "three-view-carousel-seat.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/carousel-seat.scad",
+      "mesh": "parts/carousel-seat.stl"
     },
     {
       "id": "loom-paths",
       "title": "Clamshell wiring grooves",
       "page": 58,
       "description": "Two open rear-wall paths for segregated dry harnesses. This drawing isolates the removed volume; no pressure boundary is pierced.",
-      "svg": "three-view-loom-paths.svg"
+      "svg": "three-view-loom-paths.svg",
+      "drawingDetail": "visible-hidden",
+      "source": "parts/loom-paths.scad",
+      "mesh": "parts/loom-paths.stl"
     }
   ]
 }

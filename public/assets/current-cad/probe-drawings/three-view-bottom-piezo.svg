@@ -4,11 +4,12 @@
 <rect x="0.000" y="0.000" width="841.890" height="96.000" fill="#10283b"/>
 <text x="31.000" y="31.000" fill="#8fd7dc" font-size="10" font-weight="bold">FREYA / PROBE HARDWARE / A + B COMMON GEOMETRY / SHEET 22 OF 58</text>
 <text x="31.000" y="67.000" fill="#ffffff" font-size="27" font-weight="bold">Dry-side piezo, one of fourteen</text>
-<text x="31.000" y="110.000" fill="#157980" font-size="9" font-weight="bold">ORTHOGRAPHIC VISIBLE PROFILES · NO HIDDEN LINES · MILLIMETERS</text>
+<text x="31.000" y="110.000" fill="#157980" font-size="9" font-weight="bold">ORTHOGRAPHIC DETAIL · SOLID VISIBLE / DASHED HIDDEN · MILLIMETERS</text>
 <text x="31.000" y="130.000" fill="#24485b" font-size="11">One representative package with model electrodes on the dry side of the pressure boundary.</text>
 <rect x="31.000" y="151.000" width="256.630" height="334.000" fill="#f2f7fa" stroke="#c2d4db" stroke-width=".65"/>
 <text x="41.000" y="170.000" fill="#157980" font-size="9" font-weight="bold">FRONT / FROM +Y</text>
-<path d="M251.082 318.036 L263.130 318.036 L263.130 291.531 L62.327 291.531 L62.327 316.429 L55.500 316.429 L55.500 325.265 L74.375 325.265 L74.375 326.469 L251.082 326.469 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
+<path d="M74.38 325.27L55.50 325.27 M62.33 318.04L62.33 316.43 M74.38 325.27L74.38 318.04 M74.38 318.04L62.33 318.04 M251.36 318.04L62.33 318.04 M263.13 317.80L263.13 291.53 M74.38 326.24L74.38 318.04 M251.08 326.24L251.08 318.04" fill="none" stroke="#7493a1" stroke-width="0.32" stroke-dasharray="2.1 1.3"/>
+<path d="M62.08 316.43L55.50 316.43 M55.50 325.27L55.50 316.43 M74.14 325.27L55.50 325.27 M74.14 318.04L62.33 318.04 M62.33 318.04L62.33 291.53 M263.13 291.53L62.33 291.53 M263.13 318.04L251.36 318.04 M251.08 318.04L74.38 318.04 M263.13 318.04L62.33 318.04 M263.13 318.04L263.13 291.53 M74.38 326.47L74.38 318.04 M251.08 326.47L74.38 326.47 M251.08 326.47L251.08 318.04" fill="none" stroke="#1a435c" stroke-width="0.59"/>
 <text x="41.000" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  5.17 × 0.87 mm</text>
 <line x1="42.000" y1="469.000" x2="82.161" y2="469.000" stroke="#157980" stroke-width=".6"/>
 <line x1="42.000" y1="467.000" x2="42.000" y2="471.000" stroke="#157980" stroke-width=".6"/>
@@ -16,7 +17,8 @@
 <text x="88.161" y="472.000" fill="#157980" font-size="8">1 mm</text>
 <rect x="292.630" y="151.000" width="256.630" height="334.000" fill="#f2f7fa" stroke="#c2d4db" stroke-width=".65"/>
 <text x="302.630" y="170.000" fill="#157980" font-size="9" font-weight="bold">RIGHT / FROM +X</text>
-<path d="M507.457 324.572 L524.760 324.572 L524.760 278.894 L317.130 278.894 L317.130 324.572 L334.432 324.572 L334.432 339.106 L507.457 339.106 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
+<path d="M383.57 324.57L383.57 322.08 M383.57 336.80L383.57 324.57 M458.32 336.80L458.32 324.57 M458.32 324.57L458.32 322.08 M334.43 324.57L507.46 324.57 M334.43 324.57L358.66 324.57 M483.23 324.57L507.46 324.57 M317.13 324.57L524.76 324.57 M383.57 324.57L458.32 324.57 M507.46 339.11L507.46 324.57 M334.43 339.11L334.43 324.57" fill="none" stroke="#7493a1" stroke-width="0.32" stroke-dasharray="2.1 1.3"/>
+<path d="M383.57 337.03L383.57 321.80 M358.66 321.80L383.57 321.80 M358.66 337.03L358.66 321.80 M358.66 337.03L383.57 337.03 M358.66 337.03L358.66 324.80 M358.66 324.57L358.66 321.80 M483.23 337.03L483.23 321.80 M458.32 321.80L483.23 321.80 M458.32 337.03L458.32 321.80 M458.32 337.03L483.23 337.03 M483.23 324.57L483.23 321.80 M483.23 337.03L483.23 324.80 M524.76 324.57L524.76 278.89 M317.13 278.89L524.76 278.89 M317.13 324.57L317.13 278.89 M317.13 324.57L358.66 324.57 M483.23 324.57L524.76 324.57 M383.80 324.57L458.09 324.57 M507.46 339.11L507.46 324.81 M334.43 339.11L507.46 339.11 M334.43 339.11L334.43 324.81" fill="none" stroke="#1a435c" stroke-width="0.59"/>
 <text x="302.630" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  3.00 × 0.87 mm</text>
 <line x1="303.630" y1="469.000" x2="372.840" y2="469.000" stroke="#157980" stroke-width=".6"/>
 <line x1="303.630" y1="467.000" x2="303.630" y2="471.000" stroke="#157980" stroke-width=".6"/>
@@ -24,15 +26,16 @@
 <text x="378.840" y="472.000" fill="#157980" font-size="8">1 mm</text>
 <rect x="554.260" y="151.000" width="256.630" height="334.000" fill="#f2f7fa" stroke="#c2d4db" stroke-width=".65"/>
 <text x="564.260" y="170.000" fill="#157980" font-size="9" font-weight="bold">TOP / FROM +Z</text>
-<path d="M779.562 345.144 L786.390 345.144 L786.390 330.686 L779.562 330.686 L779.562 287.314 L786.390 287.314 L786.390 272.856 L779.562 272.856 L779.562 248.759 L578.760 248.759 L578.760 369.241 L779.562 369.241 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
+<path d="M786.39 345.14L786.39 330.92 M779.56 345.14L779.56 330.69 M767.51 345.14L786.39 345.14 M767.51 345.14L767.51 330.69 M767.51 330.69L779.55 330.69 M767.51 345.14L779.56 345.14 M786.39 287.08L786.39 272.86 M779.56 287.31L779.56 272.86 M767.51 287.31L779.55 287.31 M767.51 287.31L767.51 272.86 M767.51 272.86L786.39 272.86 M767.51 272.86L779.56 272.86 M779.56 369.01L779.56 345.14 M779.56 272.86L779.56 248.76 M779.56 330.69L779.56 287.31 M590.81 359.20L767.51 359.20 M590.81 359.20L590.81 258.80 M767.51 359.20L767.51 345.14 M767.51 272.86L767.51 258.80 M590.81 258.80L767.51 258.80 M578.76 369.01L578.76 248.76 M767.51 330.69L767.51 287.31 M767.51 359.20L767.51 258.80" fill="none" stroke="#7493a1" stroke-width="0.32" stroke-dasharray="2.1 1.3"/>
+<path d="M786.39 345.14L786.39 330.69 M779.81 330.69L786.39 330.69 M779.81 345.14L786.39 345.14 M786.39 287.31L786.39 272.86 M779.81 272.86L786.39 272.86 M779.81 287.31L786.39 287.31 M779.56 369.24L779.56 248.76 M578.76 248.76L779.56 248.76 M578.76 369.24L578.76 248.76 M578.76 369.24L779.56 369.24" fill="none" stroke="#1a435c" stroke-width="0.59"/>
 <text x="564.260" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  5.17 × 3.00 mm</text>
 <line x1="565.260" y1="469.000" x2="605.420" y2="469.000" stroke="#157980" stroke-width=".6"/>
 <line x1="565.260" y1="467.000" x2="565.260" y2="471.000" stroke="#157980" stroke-width=".6"/>
 <line x1="605.420" y1="467.000" x2="605.420" y2="471.000" stroke="#157980" stroke-width=".6"/>
 <text x="611.420" y="472.000" fill="#157980" font-size="8">1 mm</text>
 <line x1="31.000" y1="508.000" x2="810.890" y2="508.000" stroke="#c2d4db" stroke-width=".6"/>
-<text x="31.000" y="525.000" fill="#24485b" font-size="9">Exact native projected outline from the selected source solids. Panels scale independently; use the bars and dimension labels.</text>
+<text x="31.000" y="525.000" fill="#24485b" font-size="9">Depth-checked lines from the CAD mesh. Panels scale independently; use the dimension labels and scale bars.</text>
 <text x="31.000" y="542.000" fill="#24485b" font-size="9" font-weight="bold">Concept review only. Selection of envelopes does not establish fit, motion, shock survival or fabrication tolerances.</text>
 <text x="31.000" y="560.000" fill="#157980" font-size="8">BASELINE SCAD SHA-256  a042bcbdfb63a628ecbad1aeb834431efdfeb523e34f64878bbc30dc8cb33d81</text>
-<text x="31.000" y="576.000" fill="#24485b" font-size="8">Repeated features and holes can overlap or be obscured in a visible silhouette; see the mounting schedule and SCAD for full geometry.</text>
+<text x="31.000" y="576.000" fill="#24485b" font-size="8">Small internal cuts may overlap in projection. See the separate sections, mounting schedule, and source model.</text>
 </svg>

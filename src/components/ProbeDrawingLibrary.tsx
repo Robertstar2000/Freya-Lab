@@ -11,6 +11,9 @@ interface DrawingRow {
   page: number;
   description?: string;
   svg?: string;
+  source?: string;
+  mesh?: string;
+  drawingDetail?: string;
 }
 
 interface DrawingIndex {
@@ -43,7 +46,7 @@ export function ProbeDrawingLibrary() {
     <header>
       <p className="text-xs font-bold tracking-wide text-sky-800">FREYA MECHANICAL REVIEW</p>
       <h2 className="mt-1 text-xl font-bold text-slate-950" id="probe-drawing-library-title">Probe kinematics and subcomponent drawings</h2>
-      <p className="mt-2 max-w-4xl text-slate-700">The kinematic drawing shows what moves and what stays fixed. The front, right-side and top views isolate the hardware actually modeled in the common 15-slot, 14-vial OpenSCAD concept. Identical pieces share a drawing.</p>
+      <p className="mt-2 max-w-4xl text-slate-700">The kinematic drawing shows what moves and what stays fixed. The front, right and top sheets show solid visible and dashed hidden lines from the source geometry. Each verified component has an isolated SCAD and CAD mesh. Identical repeated pieces share a drawing.</p>
     </header>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <article className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
@@ -127,13 +130,7 @@ export function ProbeDrawingLibrary() {
         <a className={style} href={base + 'feature-disposition.md'} download><FileText size={16} aria-hidden="true"/>Download feature disposition</a>
       </div>
     </article>
-    <article id="mission-component-views" className="scroll-mt-28 rounded-lg border border-slate-200 bg-slate-50 p-4">
-      <h3 className="font-bold text-slate-950">Capsule, carrier, and mortar component views</h3>
-      <p className="my-2 text-sm text-slate-700">Native front, right, and top projections of selected components for each configuration. Grouped envelopes are not a complete fabricated-parts register or full assembly STL release. For the detached reentry module, the existing ten-nozzle detail remains the verified CAD export.</p>
-      <div className="flex flex-wrap gap-2">
-        {['A','B'].map(config => <a key={config} className={style} href={`/assets/current-cad/mission-drawings/${config}/mission-component-views.pdf`} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Configuration {config} views</a>)}
-      </div>
-    </article>
+    <p id="mission-component-views" className="text-sm"><a className="font-semibold text-sky-900 underline" href="#capsule-components">Open the separate capsule and carrier component index</a>.</p>
     <figure id="scraper-collection-shield" className="scroll-mt-28 overflow-hidden rounded-lg border border-slate-200 bg-white">
       <a href="/assets/probe-cutaways/feed.webp" target="_blank" rel="noreferrer">
         <img src="/assets/probe-cutaways/feed.webp" loading="lazy" width={1104} height={718} className="mx-auto max-h-[32rem] w-full object-contain" alt="Close-up of the auger rotor seated in the sloped collection shield, the 45-degree feed chute, and one open receiving vial."/>
@@ -166,9 +163,12 @@ export function ProbeDrawingLibrary() {
           <p className="text-sm font-semibold text-slate-950">{row.title}</p>
           {row.description && <p className="mt-1 text-sm text-slate-600">{row.description}</p>}
           <div className="mt-2 flex flex-wrap gap-3 text-sm font-medium text-sky-800 underline">
-            <a href={`${assetHref(index.pdf)}#page=${row.page}`} target="_blank" rel="noreferrer" aria-label={`Open ${row.title} in PDF on page ${row.page}`}>PDF p. {row.page}</a>
+            <a href={`${assetHref(index.pdf)}#page=${row.page}`} target="_blank" rel="noreferrer" aria-label={`Open ${row.title} in PDF on page ${row.page}`}>2D / 3-view p. {row.page}</a>
+            {row.source && <a href={assetHref(row.source)} download>OpenSCAD</a>}
+            {row.mesh && <a href={assetHref(row.mesh)} download>CAD / STL</a>}
             {row.svg && <a className="inline-flex items-center gap-1" href={assetHref(row.svg)} download aria-label={`Download SVG for ${row.title}`}><Images size={14} aria-hidden="true"/>SVG</a>}
           </div>
+          {row.drawingDetail==='profile-only'&&<p className="mt-1 text-xs text-amber-900">Native profile only; no verified detail mesh.</p>}
         </li>)}
       </ul>}
       <p className="mt-3 break-all text-xs font-mono text-slate-500">Probe OpenSCAD SHA-256: {index.sourceSha256}</p>

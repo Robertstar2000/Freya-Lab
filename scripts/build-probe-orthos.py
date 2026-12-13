@@ -3,10 +3,14 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from hashlib import sha256
-import re, subprocess, tempfile, math, html, json
+import re, subprocess, tempfile, math, html, json, importlib.util
 from reportlab.pdfgen import canvas
 from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4, landscape
+
+spec_line=importlib.util.spec_from_file_location('cad_linework',Path(__file__).with_name('cad-drawing-linework.py'))
+linework=importlib.util.module_from_spec(spec_line)
+spec_line.loader.exec_module(linework)
 
 ROOT=Path(__file__).resolve().parents[1]
 BASE=ROOT/'public/assets/current-cad'
@@ -150,8 +154,41 @@ BG='#f2f7fa'
 FILL='#dcebf0'
 BORDER='#c2d4db'
 
-def render(row, result, page, pdf, section="PROBE HARDWARE / A + B COMMON GEOMETRY", total=None):
+def detailed(row,tmp,model=SCAD,existing=None,step=STEP,timeout=115,export=None):
+ id,title,desc,shape=row
+ selected=tmp/(id+'-solid.scad')
+ mesh=existing or selected.with_suffix('.stl')
+ if existing is None:
+  selected.write_text(model+'\n'+shape+'\n')
+ if export and existing is None:
+  export.mkdir(exist_ok=True,parents=True)
+  (export/(id+'.scad')).write_bytes(selected.read_bytes())
+ try:
+  if existing is None:
+   p=subprocess.run(['openscad','--hardwarnings','--export-format','binstl','-o',str(mesh),str(selected)],
+      capture_output=True,text=True,timeout=timeout)
+   if not mesh.exists() or p.returncode:
+    raise RuntimeError((p.stderr or 'No solid emitted').strip().splitlines()[0])
+  t=linework.read(mesh)
+  edges=linework.lines(mesh)
+  if not any(v for v,h in edges): raise RuntimeError('The compiled solid returned no usable linework')
+  bounds=[]
+  for ax in linework.AXES:
+   x0,y0,x1,y1=get_bounds(t.reshape(-1,3)@ax)
+   bounds.append([[(x0,y0),(x1,y0),(x1,y1),(x0,y1)]])
+  if export and existing is None:
+   (export/(id+'.stl')).write_bytes(mesh.read_bytes())
+  # Rectangles supply view bounds only. The actual drawing is entirely linework.
+  return bounds,edges,'STL',None
+ except (RuntimeError,ValueError,subprocess.TimeoutExpired) as e:
+  return create(row,tmp,model,step=step),None,None,str(e)
+
+def get_bounds(points):
+ return (*points[:,:2].min(axis=0),*points[:,:2].max(axis=0))
+
+def render(row, result, page, pdf, section="PROBE HARDWARE / A + B COMMON GEOMETRY", total=None,detail=None):
  id,title,desc,_=row
+ edges,scope=(detail or (None,None))
  pdf.bookmarkPage(id);pdf.addOutlineEntry(title,id,level=0,closed=False)
  svg=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.4f} {H:.4f}" width="297mm" height="210mm" role="img"><title>{html.escape(title)}</title>',
       '<style>text{font-family:Arial,sans-serif} path{vector-effect:non-scaling-stroke}</style>']
@@ -170,8 +207,8 @@ def render(row, result, page, pdf, section="PROBE HARDWARE / A + B COMMON GEOMET
  rect(0,0,W,96,DARK)
  txt(31,31,f'FREYA / {section} / SHEET {page:02d} OF {(total or len(S)):02d}',10,'#8fd7dc',True)
  txt(31,67,title,27,'#ffffff',True)
- txt(31,110,'ORTHOGRAPHIC VISIBLE PROFILES · NO HIDDEN LINES · MILLIMETERS',9,TEAL,True)
- txt(31,130,desc,11,INK,False)
+ txt(31,110,'ORTHOGRAPHIC DETAIL · SOLID VISIBLE / DASHED HIDDEN · MILLIMETERS' if edges else 'NATIVE PROJECTED PROFILE · MILLIMETERS',9,TEAL,True)
+ txt(31,130,desc,min(11,770/max(1,len(desc)) * 1.85),INK,False)
  panel=(W-72)/3
  for i,(curves,view) in enumerate(zip(result,VIEWS)):
   x=31+i*(panel+5)
@@ -193,8 +230,22 @@ def render(row, result, page, pdf, section="PROBE HARDWARE / A + B COMMON GEOMET
     source.append(f'{"L" if j else "M"}{X:.3f} {Y:.3f}')
    p.close()
    source.append('Z')
-  pdf.setFillColor(HexColor(FILL));pdf.setStrokeColor(HexColor(INK));pdf.setLineWidth(.6);pdf.drawPath(p,fill=1,stroke=1,fillMode=0)
-  svg.append(f'<path d="{" ".join(source)}" fill="{FILL}" stroke="{INK}" fill-rule="evenodd" stroke-width=".6"/>')
+  if scope!='STL':
+   pdf.setFillColor(HexColor(FILL));pdf.setStrokeColor(HexColor(INK));pdf.setLineWidth(.6);pdf.drawPath(p,fill=1,stroke=1,fillMode=0)
+   svg.append(f'<path d="{" ".join(source)}" fill="{FILL}" stroke="{INK}" fill-rule="evenodd" stroke-width=".6"/>')
+  if edges:
+   for hidden, segments in [(True,edges[i][1]),(False,edges[i][0])]:
+    pdf.setStrokeColor(HexColor('#7493a1' if hidden else '#1a435c'))
+    pdf.setLineWidth(.32 if hidden else .59)
+    pdf.setDash(2.1,1.3) if hidden else pdf.setDash()
+    q=pdf.beginPath(); sv=[]
+    for a,b in segments:
+     X,Y=place(*a);XX,YY=place(*b)
+     q.moveTo(X,H-Y);q.lineTo(XX,H-YY);sv.append(f'M{X:.2f} {Y:.2f}L{XX:.2f} {YY:.2f}')
+    pdf.drawPath(q,stroke=1,fill=0)
+    dash=' stroke-dasharray="2.1 1.3"' if hidden else ''
+    svg.append(f'<path d="{" ".join(sv)}" fill="none" stroke="{"#7493a1" if hidden else "#1a435c"}" stroke-width="{.32 if hidden else .59}"{dash}/>')
+   pdf.setDash()
   txt(x+10,y+302,f'PROJECTED SIZE  {dw:.2f} × {dh:.2f} mm',9,INK,True)
   bar=10**math.floor(math.log10(96/scale))
   if bar*scale<34:bar*=2
@@ -202,16 +253,22 @@ def render(row, result, page, pdf, section="PROBE HARDWARE / A + B COMMON GEOMET
   line(xx,yy,XX,yy);line(xx,yy-2,xx,yy+2);line(XX,yy-2,XX,yy+2)
   txt(XX+6,yy+3,f'{bar:g} mm',8,TEAL,False)
  line(31,508,W-31,508,BORDER)
- txt(31,525,'Exact native projected outline from the selected source solids. Panels scale independently; use the bars and dimension labels.',9,INK,False)
+ txt(31,525,'Depth-checked lines from the CAD mesh. Panels scale independently; use the dimension labels and scale bars.' if edges else 'Native projected outline only. This subject has no depth-classified linework.',9,INK,False)
  txt(31,542,'Concept review only. Selection of envelopes does not establish fit, motion, shock survival or fabrication tolerances.',9,INK,True)
  txt(31,560,f'BASELINE SCAD SHA-256  {HASH}',8,TEAL,False)
- txt(31,576,'Repeated features and holes can overlap or be obscured in a visible silhouette; see the mounting schedule and SCAD for full geometry.',8,INK,False)
+ txt(31,576,'Small internal cuts may overlap in projection. See the separate sections, mounting schedule, and source model.',8,INK,False)
  svg.append('</svg>')
  svgname=f'three-view-{id}.svg';(OUT/svgname).write_text('\n'.join(svg))
  pdf.showPage()
- return {'id':id,'title':title,'page':page,'description':desc,'svg':svgname}
+ return {'id':id,'title':title,'page':page,'description':desc,'svg':svgname,'drawingDetail':'visible-hidden' if edges else 'profile-only'}
 
 def main():
+ global OUT
+ import argparse
+ cli=argparse.ArgumentParser()
+ cli.add_argument('--output',type=Path,default=OUT)
+ args=cli.parse_args()
+ OUT=args.output
  OUT.mkdir(exist_ok=True,parents=True)
  assert len({r[0] for r in S})==len(S)
  pdfname='probe-three-view-sheets.pdf'
@@ -221,9 +278,13 @@ def main():
   pdf.setTitle('FREYA probe hardware: three-view drawing set')
   pdf.setAuthor('FREYA Engineering Lab')
   rows=[]
-  for page,(row,views) in enumerate(zip(S,pool.map(lambda r:create(r,tmp),S)),1):
-   rows.append(render(row,views,page,pdf))
-   print(f'{page:02d} {row[0]}: '+','.join(str(len(p)) for p in views),flush=True)
+  for page,(row,(views,edges,scope,err)) in enumerate(zip(S,pool.map(lambda r:detailed(r,tmp,export=OUT/'parts'),S)),1):
+   record=render(row,views,page,pdf,detail=(edges,scope))
+   record['source']='parts/'+row[0]+'.scad'
+   if edges:
+    record['mesh']='parts/'+row[0]+'.stl'
+   rows.append(record)
+   print(f'{page:02d} {row[0]}: {scope or err}',flush=True)
   pdf.save()
  (OUT/'subassemblies.json').write_text(json.dumps({'sourceSha256':HASH,'pdf':pdfname,'drawings':rows},indent=2,ensure_ascii=False)+'\n')
 

@@ -1,0 +1,2323 @@
+{
+  "commonProbeParts": [
+    {
+      "id": "shell-a",
+      "source": {
+        "path": "probe-drawings/parts/shell-a.scad",
+        "sha256": "b10b5569e9f90c48857492e4ba86d27a09c60ffb0581221c11825d6f72abc03c",
+        "bytes": 33390
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/shell-a.stl",
+        "sha256": "99be68a28abd0adb7885332fe81ecc5ebd934fba49af896f912f1b0192940529",
+        "bytes": 225184,
+        "triangles": 4502
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-shell-a.svg",
+        "sha256": "49cfa58683fc05c4fc10cf9fdf8106ab989fe1b8906dea223df7034b7799c7eb",
+        "bytes": 54446
+      }
+    },
+    {
+      "id": "shell-b",
+      "source": {
+        "path": "probe-drawings/parts/shell-b.scad",
+        "sha256": "e65fa77612251a89e93f756af9a04180dc568838f21a40c294c2e8b82ec89fe3",
+        "bytes": 33389
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/shell-b.stl",
+        "sha256": "46c3f9e305afa3528aa646292f934494a5cc3b313583de41672e89a6fa0da516",
+        "bytes": 269384,
+        "triangles": 5386
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-shell-b.svg",
+        "sha256": "08c39f82108d02dfb9d80bc54d2e3eebfd1068face6de24a1e08660fded30621",
+        "bytes": 58865
+      }
+    },
+    {
+      "id": "nose",
+      "source": {
+        "path": "probe-drawings/parts/nose.scad",
+        "sha256": "e49bd5381f1803a15f380f07823c573cb4b1813a972507efd373e7ba64506648",
+        "bytes": 34083
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/nose.stl",
+        "sha256": "1e340517b9570333a7c53bd98b1cc85405132d7ae81e3d6b5ea18310dd8d6e60",
+        "bytes": 109684,
+        "triangles": 2192
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-nose.svg",
+        "sha256": "115e5e9ae518bf9ff63466fee6ba5a180c8738e9c4b5507c269b201856082636",
+        "bytes": 54675
+      }
+    },
+    {
+      "id": "nose-retainers",
+      "source": {
+        "path": "probe-drawings/parts/nose-retainers.scad",
+        "sha256": "b7c37ea6593191ac79b50bd598b02dc9725f27dfc7024850ea3afa9daee079ae",
+        "bytes": 33473
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/nose-retainers.stl",
+        "sha256": "021ecfdcd0e48d8dedf825d27f21ba7ffffd46865f553b5c6fc6bc44196713b1",
+        "bytes": 13884,
+        "triangles": 276
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-nose-retainers.svg",
+        "sha256": "58c8d49bf9e81227c000c8880b5857d1fd0b05d706e940f610fb8a4d519fc963",
+        "bytes": 10603
+      }
+    },
+    {
+      "id": "auger",
+      "source": {
+        "path": "probe-drawings/parts/auger.scad",
+        "sha256": "f955fe7c021052917e0257ebc868357f5e5cc672ece5463b8d6e560e0319036d",
+        "bytes": 33391
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/auger.stl",
+        "sha256": "24a9c826544b624d9781b41c51552e5bf13b4e9df1d2624dd95d049542e809a4",
+        "bytes": 219084,
+        "triangles": 4380
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-auger.svg",
+        "sha256": "269fc1de66bb3ffedca104ef72178a30c7db0ae1ca3c355e114562207e1028a9",
+        "bytes": 164166
+      }
+    },
+    {
+      "id": "sleeve",
+      "source": {
+        "path": "probe-drawings/parts/sleeve.scad",
+        "sha256": "ee0b93811b2f233bd08cc73bc7f9a826ecc4efa97ddcb8f842d546f8cf4070f7",
+        "bytes": 33584
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/sleeve.stl",
+        "sha256": "45c0f89f249caa77550693720c74d9eaab2a4bbaa63e52745795d030aa8e8056",
+        "bytes": 20884,
+        "triangles": 416
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-sleeve.svg",
+        "sha256": "bfd6cb31912109ce07a7b354b8d462607925736f123970aa24420fceb1986f99",
+        "bytes": 23160
+      }
+    },
+    {
+      "id": "nose-seat",
+      "source": {
+        "path": "probe-drawings/parts/nose-seat.scad",
+        "sha256": "550e3df8d60a784db6297c2657052c9f70470d86ac0402d9f9604a443d8a8730",
+        "bytes": 33653
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/nose-seat.stl",
+        "sha256": "5e693d0419a6be530c5a26e910aebb02bb8f07d5d7a5ac3fe89fb94e08da5cc2",
+        "bytes": 84084,
+        "triangles": 1680
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-nose-seat.svg",
+        "sha256": "3cfc61bf2e86611f72144b863006ff7fa4e5639b1ec756ed85d3af5dc34340c3",
+        "bytes": 51851
+      }
+    },
+    {
+      "id": "feed-collar",
+      "source": {
+        "path": "probe-drawings/parts/feed-collar.scad",
+        "sha256": "216fbbf8b50026a36d33a8cec677c534888da0bd2703cd77cfaac42d133f856c",
+        "bytes": 33643
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/feed-collar.stl",
+        "sha256": "9c100a9a119414a39bc407d4b1ebfd3f5995e855e77846e7db77a2187f1e6a6c",
+        "bytes": 22284,
+        "triangles": 444
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-feed-collar.svg",
+        "sha256": "f2ad62376bd2f88d412ea252bfb52daff189451dee2d724438880f6a6f2c5f5a",
+        "bytes": 27849
+      }
+    },
+    {
+      "id": "sleeve-flange",
+      "source": {
+        "path": "probe-drawings/parts/sleeve-flange.scad",
+        "sha256": "836a8c3333119349bcd9d0ebf4458a3e2d57734522916fe86f56cf214aa80d30",
+        "bytes": 33696
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/sleeve-flange.stl",
+        "sha256": "3ee42a8c50347f11cd3c3ba9b8c846b60cae80c3f75fd5b89172cf740aecd809",
+        "bytes": 33884,
+        "triangles": 676
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-sleeve-flange.svg",
+        "sha256": "4076bb6261c591ff7f6cdb2ed35494b10c87a9419a72c00fa5168dbb7f496924",
+        "bytes": 35430
+      }
+    },
+    {
+      "id": "load-bridge",
+      "source": {
+        "path": "probe-drawings/parts/load-bridge.scad",
+        "sha256": "1e067aa6a4f50726e634e2cbbe5b37f6bd9fee48794eab570cce12b35460b090",
+        "bytes": 33395
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/load-bridge.stl",
+        "sha256": "a3c27627b77e38ba3135fbaeda2a4fcc5f5bffbfe78cd494ef6572fbac611a36",
+        "bytes": 72784,
+        "triangles": 1454
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-load-bridge.svg",
+        "sha256": "6059e1ddb0c51d0375ea4fce782fdedc915a68ef68d5550a6568da7871e04b23",
+        "bytes": 54185
+      }
+    },
+    {
+      "id": "drive-mounts",
+      "source": {
+        "path": "probe-drawings/parts/drive-mounts.scad",
+        "sha256": "39d0161aacf974c82ac66c28873a30e363d9bb16c97ca63341f830884777a1a6",
+        "bytes": 33547
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/drive-mounts.stl",
+        "sha256": "f06b47d17e9765f30af95232c60df860a96e67104b7aa0f97a029801234e5cb0",
+        "bytes": 74084,
+        "triangles": 1480
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-drive-mounts.svg",
+        "sha256": "957c0f48c1b66d981d377ce84e54ae24843a4cfffb6418bd5efc24de63f0bd05",
+        "bytes": 50469
+      }
+    },
+    {
+      "id": "annular-stepper",
+      "source": {
+        "path": "probe-drawings/parts/annular-stepper.scad",
+        "sha256": "8d93109198be3e43bc9c529956e69b48bb77185ba3c3346d3d3eb84af28f8035",
+        "bytes": 33567
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/annular-stepper.stl",
+        "sha256": "bd7ceb3e19413ce53f8091f3adc6dd6d2562257975a0874cdf9398b8b6fd8ef4",
+        "bytes": 25684,
+        "triangles": 512
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-annular-stepper.svg",
+        "sha256": "f451b05f468a122201228b0395bc3b13e59065511aef299d853ca796ccb7cf93",
+        "bytes": 29372
+      }
+    },
+    {
+      "id": "bearings",
+      "source": {
+        "path": "probe-drawings/parts/bearings.scad",
+        "sha256": "61182f2aa1f1388af677722d5f2320fcdd1952eb116c23304fc91596f78a5053",
+        "bytes": 33518
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/bearings.stl",
+        "sha256": "38633ac4e4183021bdba6e99517a6b1dc002ceebc3d579fdf251cad73e823969",
+        "bytes": 41684,
+        "triangles": 832
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-bearings.svg",
+        "sha256": "6e4cffbbf4144e9a830f557d4526aa9c17f42af553f4491f2874537ca901dbcb",
+        "bytes": 32218
+      }
+    },
+    {
+      "id": "drive-coupling",
+      "source": {
+        "path": "probe-drawings/parts/drive-coupling.scad",
+        "sha256": "b3b8a20a78c594becaf84049955047671c0286c3d40698318734015d80e880a1",
+        "bytes": 33597
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/drive-coupling.stl",
+        "sha256": "3c8f8510f4fd9e9926bc060342a54d174ffb2b1250ffecee489be784beb192bf",
+        "bytes": 47484,
+        "triangles": 948
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-drive-coupling.svg",
+        "sha256": "5cc349546250acfea86f50fce3876fd1a9269e17960fc028e23fd4f98603bea2",
+        "bytes": 33577
+      }
+    },
+    {
+      "id": "auger-mount",
+      "source": {
+        "path": "probe-drawings/parts/auger-mount.scad",
+        "sha256": "4a9a7c5a1020691a7c907c3733b244d73b4d1de0fa53a57596afc6035f74ab73",
+        "bytes": 33511
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/auger-mount.stl",
+        "sha256": "b2c360f5937de6864aacba85c6e9b196b8f9b99633b9acb090fee2e78900ea6b",
+        "bytes": 42484,
+        "triangles": 848
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-auger-mount.svg",
+        "sha256": "7feaa3ec5919bc032be893537263c81409a0ff2c23c4250f5cf9235aa30aff15",
+        "bytes": 31534
+      }
+    },
+    {
+      "id": "auger-supports",
+      "source": {
+        "path": "probe-drawings/parts/auger-supports.scad",
+        "sha256": "c3975e1aaa57c3a26435f36be80a652802de2dba4a9bc92df01a83af2b058272",
+        "bytes": 33510
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/auger-supports.stl",
+        "sha256": "7fc5c252af62b40eb9c43c6dcd83497de1fbd8f0b1fe5dc1f19af4f6798b198c",
+        "bytes": 1884,
+        "triangles": 36
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-auger-supports.svg",
+        "sha256": "1da7af8aa76f4106de73461ef14eaedfca160be74ad7860a14c1521758527ed4",
+        "bytes": 11467
+      }
+    },
+    {
+      "id": "auger-stepper",
+      "source": {
+        "path": "probe-drawings/parts/auger-stepper.scad",
+        "sha256": "900a7a9a374638f3ce8d36394710a0098fc36032bc6a1f678edc0286e7b9e8e9",
+        "bytes": 33437
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/auger-stepper.stl",
+        "sha256": "3cf73d54d724e7c5a84ff7cc241fa9821b76165925cc238cad8215bb4c199948",
+        "bytes": 15084,
+        "triangles": 300
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-auger-stepper.svg",
+        "sha256": "4bfeb5dc68edc206ca52b46a1f59ab5fb5a84d983fcd3be1e1ec027dacf03096",
+        "bytes": 25479
+      }
+    },
+    {
+      "id": "auger-coupler",
+      "source": {
+        "path": "probe-drawings/parts/auger-coupler.scad",
+        "sha256": "60b4cd2dc8f9029759699181cb7307dea210576062e212e6bb7c7cdc4a59d12a",
+        "bytes": 33453
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/auger-coupler.stl",
+        "sha256": "9de819c9e4aebacccc4cb7b0eaa969f226789f7c91e35c6cdb178b3fb55f9af8",
+        "bytes": 20884,
+        "triangles": 416
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-auger-coupler.svg",
+        "sha256": "111314776b5341f19109cdcc0b9b8f49ee7fcb2abab023d0aa2ead4cbabe1917",
+        "bytes": 25677
+      }
+    },
+    {
+      "id": "rotor-frame",
+      "source": {
+        "path": "probe-drawings/parts/rotor-frame.scad",
+        "sha256": "1ea7502a562653e8fe6d166dd496677b235ee381a64bf2d5293a9b1e853f1f1a",
+        "bytes": 33783
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/rotor-frame.stl",
+        "sha256": "f9f63c8959514bfe199dae0d70252ec8403c9f626cf11a50f6cc7f16efa45f03",
+        "bytes": 182884,
+        "triangles": 3656
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-rotor-frame.svg",
+        "sha256": "207c33ac91fd36b95d429e1b417285c715b8a5411705df96a7d648af39859d17",
+        "bytes": 115459
+      }
+    },
+    {
+      "id": "rotor",
+      "source": {
+        "path": "probe-drawings/parts/rotor.scad",
+        "sha256": "535b1c443296a115850dac9d702f97430fd9002f66d3400d2ab5cfe16a74e281",
+        "bytes": 33383
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/rotor.stl",
+        "sha256": "d2c2be703ddf67f0ddab7ff348821a81ef7a41b3eaca495281e3f931d7ba30e0",
+        "bytes": 318084,
+        "triangles": 6360
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-rotor.svg",
+        "sha256": "e802676f1469783a365939d8e3487e30a6a2bc064d8db128ae03d8ce825ac5cf",
+        "bytes": 192872
+      }
+    },
+    {
+      "id": "wedge-vial",
+      "source": {
+        "path": "probe-drawings/parts/wedge-vial.scad",
+        "sha256": "9b8af5501155d0e101404cc5e3750e71b38c8c0d0eef804c7dbc044d9d7f3d1c",
+        "bytes": 33382
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/wedge-vial.stl",
+        "sha256": "94ca448109268a17b9e276ec5f8de30844bc1fa55bcdd999a1dc74a58d617032",
+        "bytes": 3884,
+        "triangles": 76
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-wedge-vial.svg",
+        "sha256": "b37af7a2758390cfa52f709e3a646922ee518aecc45247f673dbd67fd9063c5b",
+        "bytes": 24435
+      }
+    },
+    {
+      "id": "bottom-piezo",
+      "source": {
+        "path": "probe-drawings/parts/bottom-piezo.scad",
+        "sha256": "124215517d0fd41ea900a667ecce1f1509bad6534edce831da818039f71c9fe1",
+        "bytes": 33390
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/bottom-piezo.stl",
+        "sha256": "d860a1afddfc02ee0c997c544a05ab73806ca362e6c8e6368fc18a02c6c8dbc1",
+        "bytes": 3884,
+        "triangles": 76
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-bottom-piezo.svg",
+        "sha256": "80a9bd442cf830f76dcccc6c9a4b823c48b5be8f8372546a19048333d2333c30",
+        "bytes": 6748
+      }
+    },
+    {
+      "id": "lid-ring",
+      "source": {
+        "path": "probe-drawings/parts/lid-ring.scad",
+        "sha256": "f7d1fc519f2456cbba59876df22002f5524426e173c8c83d2e3bc5ed7ebd70ea",
+        "bytes": 33389
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/lid-ring.stl",
+        "sha256": "e9c817eff2005bd1d727de5da46fd3e8be3835bcc0f53b8e8c450c7710e04e59",
+        "bytes": 216284,
+        "triangles": 4324
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-lid-ring.svg",
+        "sha256": "72140a43f2c3e9e4bb1cb8ca60c3097133e091340554d5b75405eda1f657542d",
+        "bytes": 170256
+      }
+    },
+    {
+      "id": "lid-pod",
+      "source": {
+        "path": "probe-drawings/parts/lid-pod.scad",
+        "sha256": "299dcc3bcb5d64fae045ba1ce492c40e2188a44a993f60aa0635a312458b56f0",
+        "bytes": 33385
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/lid-pod.stl",
+        "sha256": "205cd42883fe646ee618db6750d950bb9763b1eef027ffab79e40c535e97844d",
+        "bytes": 11884,
+        "triangles": 236
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-lid-pod.svg",
+        "sha256": "99260c6e4b2097babe3bffcd3826f24000f7e1564bfa61ae032b8e9f64fd6bba",
+        "bytes": 21503
+      }
+    },
+    {
+      "id": "seal",
+      "source": {
+        "path": "probe-drawings/parts/seal.scad",
+        "sha256": "8f86aa704a50b88d8a477591d54f8c0fcfae84786976f54a2d8829dd4316bdfd",
+        "bytes": 33559
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/seal.stl",
+        "sha256": "621ab7a2a7c3603fcc48323d808bafcdc85694dd64d97b4b6f670d843ded76ae",
+        "bytes": 4084,
+        "triangles": 80
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-seal.svg",
+        "sha256": "828a2159358e52741f2a313cba3b30211e68d9b1739fa487b7e4c61792d461ea",
+        "bytes": 26132
+      }
+    },
+    {
+      "id": "mems",
+      "source": {
+        "path": "probe-drawings/parts/mems.scad",
+        "sha256": "7e41fa1d5f5ab5a44805d55aadfe410d823e5d9f2bd226ad4b4b2ed1691108d4",
+        "bytes": 33577
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/mems.stl",
+        "sha256": "011a0eacc40a50b39321f06fc0c5af649a4f6ee82ebe7c4f913e565816a8be07",
+        "bytes": 2284,
+        "triangles": 44
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-mems.svg",
+        "sha256": "c35096833a69a7a985a7527ceaf3466e6962837fdaafd15ce79ec99eb2c75f02",
+        "bytes": 5651
+      }
+    },
+    {
+      "id": "lift-guides",
+      "source": {
+        "path": "probe-drawings/parts/lift-guides.scad",
+        "sha256": "9c825fdf6b4497bf8f3cb9592a5fc6d60f9fa8807457b9d0d686b3c809f6ab48",
+        "bytes": 33567
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/lift-guides.stl",
+        "sha256": "20297335566f0102f20ca7084353b9ad09c70ce3d560ba4ebde142f890f0da22",
+        "bytes": 62084,
+        "triangles": 1240
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-lift-guides.svg",
+        "sha256": "b7f0a8b09676dd20ad0df09e47ec94189431cc3b2a3c01618669c2780207499a",
+        "bytes": 13723
+      }
+    },
+    {
+      "id": "lid-mount",
+      "source": {
+        "path": "probe-drawings/parts/lid-mount.scad",
+        "sha256": "df171cc322172daff41bafd611cc94c73dfd8db980272cd3edc33f4c2f8697f5",
+        "bytes": 33397
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/lid-mount.stl",
+        "sha256": "677943d8c2bc11939b602166725cdd239fed4d5a7bb8c339e493c2df5b9f24b1",
+        "bytes": 17684,
+        "triangles": 352
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-lid-mount.svg",
+        "sha256": "fedd5c552c7b21e34fdef484f4508a412865287e43f9a9aed525f064017f3a72",
+        "bytes": 16889
+      }
+    },
+    {
+      "id": "lid-stepper",
+      "source": {
+        "path": "probe-drawings/parts/lid-stepper.scad",
+        "sha256": "b8d4f318eb604de30baccfce43134df13570b12c535c32bd3b0f85e09a4ec6c6",
+        "bytes": 33454
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/lid-stepper.stl",
+        "sha256": "96464771fb927546577879ad6dbc96802c46975548168560e5c3e09aa2f645fd",
+        "bytes": 15084,
+        "triangles": 300
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-lid-stepper.svg",
+        "sha256": "2dd799c24805d4a7c172592d266bd5fc4268ad09f73b554ff947d6522b8d9bcd",
+        "bytes": 25236
+      }
+    },
+    {
+      "id": "lid-screw",
+      "source": {
+        "path": "probe-drawings/parts/lid-screw.scad",
+        "sha256": "c1c6ada2b816bdc510037d29f5abdbdef8a7952b20b8b8cb6d734bece13f6a02",
+        "bytes": 33639
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/lid-screw.stl",
+        "sha256": "6eef750e36dd65eaadc57928de2bae964f0c31b0d3d8cece177c7b88c38d9e4b",
+        "bytes": 23484,
+        "triangles": 468
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-lid-screw.svg",
+        "sha256": "11de441fe97b8c186178194c028f7d7258e28ff3c22505c478109ffc5aa45a4d",
+        "bytes": 18266
+      }
+    },
+    {
+      "id": "scraper",
+      "source": {
+        "path": "probe-drawings/parts/scraper.scad",
+        "sha256": "6f3c50187905f9e0a54ab0f2842c4083039b78f61bdf68850ff68176e648c894",
+        "bytes": 33434
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/scraper.stl",
+        "sha256": "400104d214b4cb6334dea93e7d962b36416b99e20b07d1fbe94bdfa8c33bc020",
+        "bytes": 79184,
+        "triangles": 1582
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-scraper.svg",
+        "sha256": "ff295a5249960f819ed055efc4f544a9c026864878fa95ad99e019da3a9efab1",
+        "bytes": 66454
+      }
+    },
+    {
+      "id": "scraper-erm",
+      "source": {
+        "path": "probe-drawings/parts/scraper-erm.scad",
+        "sha256": "a89f0c8f3f0b20521d46dd3580df7d5c11a3331d653104237fb2be2885d5c208",
+        "bytes": 33389
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/scraper-erm.stl",
+        "sha256": "cab68f3fdf155238ef89e8f54915966e0ffe378e0cb4d98dbd8448f557baf375",
+        "bytes": 41084,
+        "triangles": 820
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-scraper-erm.svg",
+        "sha256": "c110ae349a87768d6cd0103c53c05a647c0cb27bad328e76f5b5a7960e203037",
+        "bytes": 36109
+      }
+    },
+    {
+      "id": "wiper",
+      "source": {
+        "path": "probe-drawings/parts/wiper.scad",
+        "sha256": "c51475259cb7778404108b071b88ec765084c98678d80c4659280e55b5caf72e",
+        "bytes": 33394
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/wiper.stl",
+        "sha256": "d5e6e730dbef8f4557544fdf2398d5df9c51b08dcca94a180329afa3433f1779",
+        "bytes": 684,
+        "triangles": 12
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-wiper.svg",
+        "sha256": "ff8e7c007b68945ea071bf64b8a87065f52f66c103c3bed91c669510df0a2828",
+        "bytes": 13852
+      }
+    },
+    {
+      "id": "pcb",
+      "source": {
+        "path": "probe-drawings/parts/pcb.scad",
+        "sha256": "dbb031f6dc07631763a2bde40117ede240c3cb55321a1e3fd9dc05b611f163b9",
+        "bytes": 34066
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/pcb.stl",
+        "sha256": "ab771aa20b5badca1efb84f67f830c3b0127007f27a7dec67cb7e38a875090d7",
+        "bytes": 51284,
+        "triangles": 1024
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-pcb.svg",
+        "sha256": "37f39fbbc5b0029f6f8538970042047bcb4c9b809b2f39bc8133685911e72e99",
+        "bytes": 20839
+      }
+    },
+    {
+      "id": "electronics-tray",
+      "source": {
+        "path": "probe-drawings/parts/electronics-tray.scad",
+        "sha256": "a753fa6a30c9279bb8d7788f3feaeddb8ae01d47e8ce093c4e2c86e3174be065",
+        "bytes": 33421
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/electronics-tray.stl",
+        "sha256": "bafb9abdedf8f12732262d6251830d32e941f7829ce7402f0a7e1a135b48e7a4",
+        "bytes": 122484,
+        "triangles": 2448
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-electronics-tray.svg",
+        "sha256": "c9cd0bdcec127e169d25a87640bf88749c62dfcf58a3ee77585a97a8eba794d2",
+        "bytes": 36762
+      }
+    },
+    {
+      "id": "harness",
+      "source": {
+        "path": "probe-drawings/parts/harness.scad",
+        "sha256": "4cd177038892a399b6907a5fd5ddee06485f254ebea946625d022853e5120bfc",
+        "bytes": 33642
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/harness.stl",
+        "sha256": "b74e15e084bda8ee69a456561ba34eb8e8f8fc310834766363b4edfd9b653e48",
+        "bytes": 22284,
+        "triangles": 444
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-harness.svg",
+        "sha256": "a44d2dc9825cb9d4756c7aa7f47ace9fa0bdb65d7b6faf5b0a82c75a7b8697d8",
+        "bytes": 37802
+      }
+    },
+    {
+      "id": "chute",
+      "source": {
+        "path": "probe-drawings/parts/chute.scad",
+        "sha256": "188e7691e90e10924183cbd9d3dedc09145f0604cf3016819aa848ecfcb6370e",
+        "bytes": 33389
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/chute.stl",
+        "sha256": "1e37aa71ee1ba192928d3e8fe4881275c3027cc6bc7cd6c7b8a0d28325f68d13",
+        "bytes": 81884,
+        "triangles": 1636
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-chute.svg",
+        "sha256": "7ee14841179b059cf68de18b7f1b329a53517f58b4085c1ada417e4165387857",
+        "bytes": 21801
+      }
+    },
+    {
+      "id": "antenna",
+      "source": {
+        "path": "probe-drawings/parts/antenna.scad",
+        "sha256": "1b08b3a9f82ed746f3170efc2b2ebbe5986cc9dcab14fe2e0ead4fa8941dc7ba",
+        "bytes": 33393
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/antenna.stl",
+        "sha256": "7d0fd27f8c85817cc72cb0091638f504ce82faf2940bccffc286456eb742c24e",
+        "bytes": 80984,
+        "triangles": 1618
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-antenna.svg",
+        "sha256": "384dd4d44d93a87793468a6568739dcc862dd0b0db8cae39fbc1131454ee7e30",
+        "bytes": 56920
+      }
+    },
+    {
+      "id": "antenna-mount",
+      "source": {
+        "path": "probe-drawings/parts/antenna-mount.scad",
+        "sha256": "0e383c197762ecde36ed7ab12a118337cce23501e8cbc28c47b98a9d397b1fd9",
+        "bytes": 33388
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/antenna-mount.stl",
+        "sha256": "0ee8ba8a1c887300e57e578539b000ef97bb3b878229a672ac7e33459869f57d",
+        "bytes": 117484,
+        "triangles": 2348
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-antenna-mount.svg",
+        "sha256": "df021cd3c516ee6261d505446ab0a211fa1fe14b125ba1ae66b2a34ed178d3f0",
+        "bytes": 66267
+      }
+    },
+    {
+      "id": "shell-fasteners",
+      "source": {
+        "path": "probe-drawings/parts/shell-fasteners.scad",
+        "sha256": "9a2dd0fcc466ed944aee160a82f33f3f1640885e162d57a4b3e1d21f7642e02a",
+        "bytes": 33520
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/shell-fasteners.stl",
+        "sha256": "c27b7fb60b0e61d8d7aa1bbc64921544d4b60c0f1f51a352b945bdba3c0c9f43",
+        "bytes": 18484,
+        "triangles": 368
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-shell-fasteners.svg",
+        "sha256": "ae5150bb1ea8553a7d615562e8406971fb2b8ebcf4f9933e2cd62671e559e838",
+        "bytes": 11394
+      }
+    },
+    {
+      "id": "crown-tray",
+      "source": {
+        "path": "probe-drawings/parts/crown-tray.scad",
+        "sha256": "0e383c197762ecde36ed7ab12a118337cce23501e8cbc28c47b98a9d397b1fd9",
+        "bytes": 33388
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/crown-tray.stl",
+        "sha256": "43f7abea6cac182f15c5d8e8eddd06c8567318872276cc3163b17101a0774b19",
+        "bytes": 117484,
+        "triangles": 2348
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-crown-tray.svg",
+        "sha256": "4f71478302f60b035c318bfb73e326fd1364d79474805f2aa59d3f299460dc94",
+        "bytes": 66256
+      }
+    },
+    {
+      "id": "shroud-packs",
+      "source": {
+        "path": "probe-drawings/parts/shroud-packs.scad",
+        "sha256": "10bddf54f5648e2fbd299ce9101597bac664d258701728ba354c3053a70531da",
+        "bytes": 33390
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/shroud-packs.stl",
+        "sha256": "ae2624cff4b66dfd2b14217a1020f27e3955ea08179b65e43622811b99e6e014",
+        "bytes": 183684,
+        "triangles": 3672
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-shroud-packs.svg",
+        "sha256": "ee3945961654e652637bcab45690aef0d388e1b16331482f3b432748136fea9b",
+        "bytes": 65624
+      }
+    },
+    {
+      "id": "riser-anchor",
+      "source": {
+        "path": "probe-drawings/parts/riser-anchor.scad",
+        "sha256": "176da31efbd502ef02f1d465496de9d5b71d316d019918c587122f93bde9de13",
+        "bytes": 33397
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/riser-anchor.stl",
+        "sha256": "7e19550a67e70e1d4bc4f1d642a724a06e415db164c0ccd157ff5af7f3ae83a8",
+        "bytes": 44084,
+        "triangles": 880
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-riser-anchor.svg",
+        "sha256": "4c8cb2674f9d262839132a0595a34635a2c1434066b3ef5b49af070eae9d4fc8",
+        "bytes": 12511
+      }
+    },
+    {
+      "id": "crown-stowed",
+      "source": {
+        "path": "probe-drawings/parts/crown-stowed.scad",
+        "sha256": "d2fd08e52a7e4551ea23f370373c3a10dd0fc4c38d92c8d274b6368461a1aadc",
+        "bytes": 33391
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/crown-stowed.stl",
+        "sha256": "4922cd464c9ca6167e902e024cb77de6a96ea0faea66029beabf7f024d337365",
+        "bytes": 509184,
+        "triangles": 10182
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-crown-stowed.svg",
+        "sha256": "5c9f28f55144cc7b9d4a5f8b3d736e92c7237a737cc3387d55c974a07113daba",
+        "bytes": 151196
+      }
+    },
+    {
+      "id": "power-bay",
+      "source": {
+        "path": "probe-drawings/parts/power-bay.scad",
+        "sha256": "d1c2f7eafe9801dc1c3a677e794cf3a32cd71af61e0e6c9c17be4f02d778a69d",
+        "bytes": 33398
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/power-bay.stl",
+        "sha256": "bb71177c61dc48a43dbb30ea73c50bfbf0d25224467a8ea2e0526b76de55f6fa",
+        "bytes": 287084,
+        "triangles": 5740
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-power-bay.svg",
+        "sha256": "6bba29f72c5178c02595ab864814d9c5034c659bc186d00d3c0e8252c6ffbc46",
+        "bytes": 106388
+      }
+    },
+    {
+      "id": "battery-cassette",
+      "source": {
+        "path": "probe-drawings/parts/battery-cassette.scad",
+        "sha256": "65ec292a9c815cf14ecd2b7172fed4274b7474838dc2c498e76f92cbfa08188a",
+        "bytes": 33394
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/battery-cassette.stl",
+        "sha256": "5e0b7124b76905ceb3e91aa0adf76a3d3f095364da12b2eb78689d32e3e8e741",
+        "bytes": 154484,
+        "triangles": 3088
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-battery-cassette.svg",
+        "sha256": "4e475fb2561ffe0b501cfe961ed35449b780a358400a5c3e9dd3053a8e3708e1",
+        "bytes": 69754
+      }
+    },
+    {
+      "id": "battery-cradle",
+      "source": {
+        "path": "probe-drawings/parts/battery-cradle.scad",
+        "sha256": "850862dbe7f306ca0db333a9b3d15b211bd28b53b6b66e99c24de8ff30e8f68d",
+        "bytes": 33392
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/battery-cradle.stl",
+        "sha256": "be7484e68462775b673da3eb1e6186525577a3228924e06652fdab543514e35f",
+        "bytes": 126884,
+        "triangles": 2536
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-battery-cradle.svg",
+        "sha256": "ac4c9dfdabf992f37b57b4b0db4c79be11f5fb5d9119fd7f015a0a3f7d6ada4f",
+        "bytes": 52216
+      }
+    },
+    {
+      "id": "battery-cells",
+      "source": {
+        "path": "probe-drawings/parts/battery-cells.scad",
+        "sha256": "bc43bceac47bc228b16e170d1dea2a5571a22ba7d59ca71a48e39c3a05a2d471",
+        "bytes": 33391
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/battery-cells.stl",
+        "sha256": "215e824744171361f26905a67831615e0474debeaa2c0ee9f1eb87f89738ced3",
+        "bytes": 27684,
+        "triangles": 552
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-battery-cells.svg",
+        "sha256": "5bf87885e4a0ae9e2e3bc9a8592393752f1fb5a880168b25f82846288795792c",
+        "bytes": 22804
+      }
+    },
+    {
+      "id": "flight-computer",
+      "source": {
+        "path": "probe-drawings/parts/flight-computer.scad",
+        "sha256": "a1bc60719903dadf13d026bcc81b2b799fbed2885c4fc3aa143d58ea74db3b72",
+        "bytes": 33397
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/flight-computer.stl",
+        "sha256": "3fee3ca739ee85211f238b069fb85f648a22dca90d34f71c618fb03d391ae8d1",
+        "bytes": 25484,
+        "triangles": 508
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-flight-computer.svg",
+        "sha256": "7ea2dba3ddd7eb7472db60cb952c8699c17f57c7672de91d9fef8d9095df4297",
+        "bytes": 14042
+      }
+    },
+    {
+      "id": "radio-board",
+      "source": {
+        "path": "probe-drawings/parts/radio-board.scad",
+        "sha256": "74679a963796247824fb31e13ef5de801050ca9d625e51fc23cf5ec7b4865b8b",
+        "bytes": 33387
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/radio-board.stl",
+        "sha256": "22c2aff40b83d18205db620b761fa583f2841d00c611866cfd2360773aa3d01e",
+        "bytes": 25484,
+        "triangles": 508
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-radio-board.svg",
+        "sha256": "797eac8ae544a0011dcb9ed25ff0bca710ed8d22ae8bf3b834df6660893ceca3",
+        "bytes": 14283
+      }
+    },
+    {
+      "id": "external-gusset",
+      "source": {
+        "path": "probe-drawings/parts/external-gusset.scad",
+        "sha256": "cb42fb2209982a3d9a966ab4ca12e78b1649ea00e3f40fcb551205da96e3e21b",
+        "bytes": 33393
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/external-gusset.stl",
+        "sha256": "792ee221b24da8cbaa04b4a8c670b4f3d425b9b1b12ac4febda814e50487ad74",
+        "bytes": 7684,
+        "triangles": 152
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-external-gusset.svg",
+        "sha256": "49d3467871d7926f01398728e8cf1e0dc5eede284c89e37c8063c2bd0ffe44ac",
+        "bytes": 13132
+      }
+    },
+    {
+      "id": "reinforced-shoulder",
+      "source": {
+        "path": "probe-drawings/parts/reinforced-shoulder.scad",
+        "sha256": "b026d3205ed3d96ddb9684bab12cb5bbd4fd462ee178dc4046fadc7fdf8f1d05",
+        "bytes": 33400
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/reinforced-shoulder.stl",
+        "sha256": "cd8ab65551ce16f90069cf5632c4e9fd6e13d8e06b086756fea78d0ee5789c49",
+        "bytes": 218084,
+        "triangles": 4360
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-reinforced-shoulder.svg",
+        "sha256": "96cbf3e48628799483b54d5877616e78bf11ce1f68b596787099c7b3d1e820a3",
+        "bytes": 94555
+      }
+    },
+    {
+      "id": "scraper-rotor",
+      "source": {
+        "path": "probe-drawings/parts/scraper-rotor.scad",
+        "sha256": "a562225cde6d3d5617da416b7c02542e9cc1e4ae44c2ec691b938b6254ba5483",
+        "bytes": 33632
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/scraper-rotor.stl",
+        "sha256": "4400f768356800d2e6c7127f9e9e874163312251e5fc8118387b920bdc70407d",
+        "bytes": 132184,
+        "triangles": 2642
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-scraper-rotor.svg",
+        "sha256": "9c19bd0d718af838cfa094dc021ee432ca1d9ea3c32fb6021470d588b2ca3d1b",
+        "bytes": 107847
+      }
+    },
+    {
+      "id": "scraper-shield",
+      "source": {
+        "path": "probe-drawings/parts/scraper-shield.scad",
+        "sha256": "b1895e61df7ede087e6a19da36d319313e60c27c950ca344a9ccae51df807039",
+        "bytes": 33403
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/scraper-shield.stl",
+        "sha256": "98642b870a6eb59a228d895dc401a7bb3bc0c791ed416114e5ab206ef525696d",
+        "bytes": 26684,
+        "triangles": 532
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-scraper-shield.svg",
+        "sha256": "c2ab6eda56057e7f95c09ab7fa4fe79abbc0a21b6ef22e9babc144473fa23fdf",
+        "bytes": 45087
+      }
+    },
+    {
+      "id": "carousel-print",
+      "source": {
+        "path": "probe-drawings/parts/carousel-print.scad",
+        "sha256": "91c95cecd337c2f0e5b1bc292749cecae16cc85bc798bdb2b83c7837ad58fe54",
+        "bytes": 33397
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/carousel-print.stl",
+        "sha256": "cf08631425a4f1121f299f185ec53141ab3ed4f84e03e2169d1e7caf298c5015",
+        "bytes": 104884,
+        "triangles": 2096
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-carousel-print.svg",
+        "sha256": "f07ca2125c2969de95b24187981501150bae37d446c5fc9a4c9ce41988fc4b04",
+        "bytes": 74678
+      }
+    },
+    {
+      "id": "scraper-print",
+      "source": {
+        "path": "probe-drawings/parts/scraper-print.scad",
+        "sha256": "791de0116923667aa1efa746d0efd6388040ea730cd5b29d118cd84309902b2f",
+        "bytes": 33419
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/scraper-print.stl",
+        "sha256": "d6d51b53b679e4eecda558cd73e183e89deb1cef5642c29f83535329d4150cbf",
+        "bytes": 56284,
+        "triangles": 1124
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-scraper-print.svg",
+        "sha256": "4ccb8a67269a4d14dc4e56a00df121bc64b500054f59ea403893b75a68cda0e2",
+        "bytes": 58378
+      }
+    },
+    {
+      "id": "carousel-seat",
+      "source": {
+        "path": "probe-drawings/parts/carousel-seat.scad",
+        "sha256": "2a95582bec499a41538db12b15c12a117ba6e898edae074b7a067598c2fafe23",
+        "bytes": 33397
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/carousel-seat.stl",
+        "sha256": "9259248cab1505ebaaf9d9c95045876c709a8865c8bd9508617a56632dad37d3",
+        "bytes": 37084,
+        "triangles": 740
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-carousel-seat.svg",
+        "sha256": "dfa670f85d153417ee60220c2492d2b9a70548c11f86df106f064f2fa8113fe0",
+        "bytes": 31319
+      }
+    },
+    {
+      "id": "loom-paths",
+      "source": {
+        "path": "probe-drawings/parts/loom-paths.scad",
+        "sha256": "9225aa15082a6e9d028a9e3668e0e14f70420c97a67c09674defc7e40099d9b7",
+        "bytes": 33396
+      },
+      "mesh": {
+        "path": "probe-drawings/parts/loom-paths.stl",
+        "sha256": "2f8e6db3e328b344582827c1da1f2fd4720d5a94ff08f92b716c2670da729caa",
+        "bytes": 1284,
+        "triangles": 24
+      },
+      "svg": {
+        "path": "probe-drawings/three-view-loom-paths.svg",
+        "sha256": "3edec8aafd3f0b4fe563acf28213fbf9e4f993f69bd8c53949fe4782977faf47",
+        "bytes": 11622
+      }
+    }
+  ],
+  "assemblies": {
+    "A": [
+      {
+        "id": "capsule",
+        "source": {
+          "path": "assembly-drawings/A/capsule-entry-assembly.scad",
+          "sha256": "c04784086e92bd868c7bd6bfec61070c23c6c27336c7b7db7911e4bd38813b67",
+          "bytes": 28141
+        },
+        "mesh": {
+          "path": "assembly-drawings/A/capsule-entry-assembly.stl",
+          "sha256": "e23d5c6bcafe051797caf2c44ef11fc1f537666deafd3f0c467e8ed02d8b70c2",
+          "bytes": 2848384,
+          "triangles": 56966
+        },
+        "drawing": {
+          "path": "assembly-drawings/A/capsule-three-view.pdf",
+          "sha256": "d2eb6d595884716f118afaaec5443ac0ab1915b1c332dc8887ee9552de5623d0",
+          "bytes": 313181
+        },
+        "preview": {
+          "path": "assembly-drawings/A/three-view-capsule.svg",
+          "sha256": "7cdc94b0be91efc0abb59a45d456c3fa8be268b425128e630c77072eb5ad2bf7",
+          "bytes": 662192
+        },
+        "fullSource": {
+          "path": "A/capsule.scad",
+          "sha256": "64c38fc6e769a15d388d198160f7bd6a31e3b70f197436470368d73c91dc6d75",
+          "bytes": 28462
+        }
+      },
+      {
+        "id": "carrier",
+        "source": {
+          "path": "A/carrier_release.scad",
+          "sha256": "0ab88fd60c99cfeba565ea66c633a765a36d2cc16f3966b4e4ec0c7f4debad86",
+          "bytes": 8288
+        },
+        "mesh": {
+          "path": "A/carrier_release.stl",
+          "sha256": "06468bb6181d81a080cd00c475460fac43e2c4daae9f31ad0c261bbe88bd55ef",
+          "bytes": 665884,
+          "triangles": 13316
+        },
+        "drawing": {
+          "path": "assembly-drawings/A/carrier-three-view.pdf",
+          "sha256": "99997da636dabcac27c5b020d77093bf236e6d0748e7345ad30319efb68eacae",
+          "bytes": 42753
+        },
+        "preview": {
+          "path": "assembly-drawings/A/three-view-carrier.svg",
+          "sha256": "2972e2a0686759686030090aefe7f5f8650d34c25b021497d34d59054e6104cf",
+          "bytes": 105312
+        }
+      },
+      {
+        "id": "mortar",
+        "source": {
+          "path": "A/mortar_cutaway.scad",
+          "sha256": "b922d1fac990ad3cf0937e052bb81499fcbe68ef20da1348ae39b5364e78640e",
+          "bytes": 6374
+        },
+        "mesh": {
+          "path": "A/mortar_cutaway.stl",
+          "sha256": "28142b689a3f77fef23ba514afd1c3ead2883034c8c50cdde9ce65bee4f1f26e",
+          "bytes": 3534884,
+          "triangles": 70696
+        },
+        "drawing": {
+          "path": "assembly-drawings/A/mortar-three-view.pdf",
+          "sha256": "f5cdcb0af054966e3755b7beaa6a2fcbf6593f6d829ae6fc090f31cb732bf51d",
+          "bytes": 214309
+        },
+        "preview": {
+          "path": "assembly-drawings/A/three-view-mortar.svg",
+          "sha256": "6aebf2190ed06dc270ea6a24e87a6bcf119df3a3d7397064a72d625b9191721e",
+          "bytes": 586789
+        },
+        "closedSource": {
+          "path": "assembly-drawings/A/mortar-assembled.scad",
+          "sha256": "69436596f33036bd9214c28c53d9d545bb5441e5676b0583cec7c250113b3fdc",
+          "bytes": 6372
+        }
+      },
+      {
+        "id": "probe",
+        "source": {
+          "path": "A/probe.scad",
+          "sha256": "a042bcbdfb63a628ecbad1aeb834431efdfeb523e34f64878bbc30dc8cb33d81",
+          "bytes": 35814
+        },
+        "mesh": {
+          "path": "A/probe.stl",
+          "sha256": "dbdedc7af21dc279f6bf3766d863feac6a39e4bd765ea533513e435131da7b14",
+          "bytes": 2457984,
+          "triangles": 49158
+        },
+        "drawing": {
+          "path": "assembly-drawings/A/probe-three-view.pdf",
+          "sha256": "ba76d8cded9298d96d6541b170716eb693bc3e73562c0695da0dcdac2cbf031c",
+          "bytes": 200423
+        },
+        "preview": {
+          "path": "assembly-drawings/A/three-view-probe.svg",
+          "sha256": "1d0a9ab5016b015dbce87e8b86c5e94a1f489b021cecbf96d38676c0db092c17",
+          "bytes": 453815
+        },
+        "closedSource": {
+          "path": "assembly-drawings/A/probe-assembled.scad",
+          "sha256": "a07a18009fba8b26590350c19e72a6768c41dc4b96b3edf5b1a68c319d1c6b53",
+          "bytes": 35816
+        },
+        "closedMesh": {
+          "path": "assembly-drawings/A/probe-assembled.stl",
+          "sha256": "859ca3a02948d9ceae6c87012da5b98af4020a44f17178dbcb98d66137ae2b96",
+          "bytes": 2808784,
+          "triangles": 56174
+        }
+      },
+      {
+        "id": "carousel",
+        "source": {
+          "path": "assembly-drawings/A/carousel_assembly.scad",
+          "sha256": "410ca55871eaeb05570ea2b078fe3f750b4e8427547b333ac1510b5e51ab018e",
+          "bytes": 33436
+        },
+        "mesh": {
+          "path": "assembly-drawings/A/carousel_assembly.stl",
+          "sha256": "31bde73a45859c3c541c299bb9d64ea277c2c5a9a8030a27c46b156a13d0e195",
+          "bytes": 318084,
+          "triangles": 6360
+        },
+        "drawing": {
+          "path": "assembly-drawings/A/carousel-three-view.pdf",
+          "sha256": "b79d14692be91540791166e1510a4f3ec26ac1cd45709cb2f2799f7ba851cbe2",
+          "bytes": 89714
+        },
+        "preview": {
+          "path": "assembly-drawings/A/three-view-carousel.svg",
+          "sha256": "86e3909006734cb55da5ac2d71feff8d911c81bf803201fa3ed5f9c31625149f",
+          "bytes": 192878
+        }
+      },
+      {
+        "id": "head",
+        "source": {
+          "path": "assembly-drawings/A/head_assembly.scad",
+          "sha256": "5aa2542357d6cb4172cc958af226c80fd12d7edc9ce1f4d295ea7813f58a6f00",
+          "bytes": 33598
+        },
+        "mesh": {
+          "path": "assembly-drawings/A/head_assembly.stl",
+          "sha256": "0601e380e6a27ae565ed3091d245b1d7739bf091eeda9a29dd1b694dc24c4633",
+          "bytes": 1187384,
+          "triangles": 23746
+        },
+        "drawing": {
+          "path": "assembly-drawings/A/head-three-view.pdf",
+          "sha256": "0a065874e7618ba87911002bee0a6da5de64a019853c5508270210605d909e37",
+          "bytes": 125902
+        },
+        "preview": {
+          "path": "assembly-drawings/A/three-view-head.svg",
+          "sha256": "99900c4081bca7ce37efbd88fca1400807ac0b353a4dc8c4ebc464104efa685d",
+          "bytes": 291612
+        }
+      },
+      {
+        "id": "reentry-module",
+        "source": {
+          "path": "A/reentry_module.scad",
+          "sha256": "7492ac8f956623acbb7a6d2997c81d3a70c4e04be210403dedd5745dba72caf5",
+          "bytes": 8620
+        },
+        "scope": "Full assembly STL not verified. Open the original source and separately released component sheets below."
+      }
+    ],
+    "B": [
+      {
+        "id": "capsule",
+        "source": {
+          "path": "assembly-drawings/B/capsule-entry-assembly.scad",
+          "sha256": "f772af815a4b36238470419cd1de8da1f6a20eb72eec80879392d2982472c225",
+          "bytes": 28193
+        },
+        "mesh": {
+          "path": "assembly-drawings/B/capsule-entry-assembly.stl",
+          "sha256": "3004a1de899a7887aeb536240caa167ebe311fcc58e9bf6cea5a6f891d4fd59e",
+          "bytes": 3703384,
+          "triangles": 74066
+        },
+        "drawing": {
+          "path": "assembly-drawings/B/capsule-three-view.pdf",
+          "sha256": "c7cf584d05e9e1b3d75dff9193f1ea9cc0b88daf530a223c12b9607c0fe4cbf0",
+          "bytes": 381746
+        },
+        "preview": {
+          "path": "assembly-drawings/B/three-view-capsule.svg",
+          "sha256": "8acc841ed1da93825b3ef85fcd5bc9c6f8b1596e69469c656f4a5b0949147abb",
+          "bytes": 809910
+        },
+        "fullSource": {
+          "path": "B/capsule.scad",
+          "sha256": "187bb5db0b723128a006e3bf2d3ec061c9e1323c3807d88f7a8be82b4330a32d",
+          "bytes": 28514
+        }
+      },
+      {
+        "id": "carrier",
+        "source": {
+          "path": "B/carrier_release.scad",
+          "sha256": "b6dc797790f77808abaeda6b62a29b7816c8f507e1d4b8b08586a5c33784d909",
+          "bytes": 8290
+        },
+        "mesh": {
+          "path": "B/carrier_release.stl",
+          "sha256": "cabed80fd8d5519f977fbeec08ecb27b1bc37e4b9aadc2b67f6409e926a81186",
+          "bytes": 683484,
+          "triangles": 13668
+        },
+        "drawing": {
+          "path": "assembly-drawings/B/carrier-three-view.pdf",
+          "sha256": "35d2472693dd9d75bab69cbd80747e58e9e8ec99346f7ba28e4c0a77faf32535",
+          "bytes": 40034
+        },
+        "preview": {
+          "path": "assembly-drawings/B/three-view-carrier.svg",
+          "sha256": "21a704191e5fb723aaee85d0d2862531b2f14556efc368cc808b9346ae744e6d",
+          "bytes": 98684
+        }
+      },
+      {
+        "id": "mortar",
+        "source": {
+          "path": "B/mortar_cutaway.scad",
+          "sha256": "d13c3138692479c99e6ab7ab8b6c555c0728be46718ef5ccdd87fbae10011e3d",
+          "bytes": 6376
+        },
+        "mesh": {
+          "path": "B/mortar_cutaway.stl",
+          "sha256": "b2f2063a1291a5319fae2de5943b5f69ad22319fe1d5f7a4aba7f8011ad3afba",
+          "bytes": 3552684,
+          "triangles": 71052
+        },
+        "drawing": {
+          "path": "assembly-drawings/B/mortar-three-view.pdf",
+          "sha256": "59e53266713ba52d1834fd430961e23e376cdacf8a3c1c6dd2e2c9c1777c4f74",
+          "bytes": 220262
+        },
+        "preview": {
+          "path": "assembly-drawings/B/three-view-mortar.svg",
+          "sha256": "8537944ec7d9e828a2cb68384d2a0908a5d3c81939ae7802a36fcc05892bf168",
+          "bytes": 608439
+        },
+        "closedSource": {
+          "path": "assembly-drawings/B/mortar-assembled.scad",
+          "sha256": "1a9e9cb8e069b11567d07c2a6183434d0c4247c60c665ea97f99f82ad804e8de",
+          "bytes": 6374
+        }
+      },
+      {
+        "id": "probe",
+        "source": {
+          "path": "B/probe.scad",
+          "sha256": "a042bcbdfb63a628ecbad1aeb834431efdfeb523e34f64878bbc30dc8cb33d81",
+          "bytes": 35814
+        },
+        "mesh": {
+          "path": "B/probe.stl",
+          "sha256": "dbdedc7af21dc279f6bf3766d863feac6a39e4bd765ea533513e435131da7b14",
+          "bytes": 2457984,
+          "triangles": 49158
+        },
+        "drawing": {
+          "path": "assembly-drawings/B/probe-three-view.pdf",
+          "sha256": "3468eacf9c0291a5c218b834c26fd87fa564113a3b3d8903c3b733f0a83f6fe3",
+          "bytes": 200425
+        },
+        "preview": {
+          "path": "assembly-drawings/B/three-view-probe.svg",
+          "sha256": "0ba5ea53c4e92e70ea6843ea1fbdd54689a5ac1564555abb7873b766473bf16e",
+          "bytes": 453815
+        },
+        "closedSource": {
+          "path": "assembly-drawings/A/probe-assembled.scad",
+          "sha256": "a07a18009fba8b26590350c19e72a6768c41dc4b96b3edf5b1a68c319d1c6b53",
+          "bytes": 35816
+        },
+        "closedMesh": {
+          "path": "assembly-drawings/A/probe-assembled.stl",
+          "sha256": "859ca3a02948d9ceae6c87012da5b98af4020a44f17178dbcb98d66137ae2b96",
+          "bytes": 2808784,
+          "triangles": 56174
+        }
+      },
+      {
+        "id": "carousel",
+        "source": {
+          "path": "assembly-drawings/B/carousel_assembly.scad",
+          "sha256": "410ca55871eaeb05570ea2b078fe3f750b4e8427547b333ac1510b5e51ab018e",
+          "bytes": 33436
+        },
+        "mesh": {
+          "path": "assembly-drawings/B/carousel_assembly.stl",
+          "sha256": "b3f78ca038ee5f9e50cbb62dfe19ed6f7c638e6c6d7e35f6d2a3aac06653efe8",
+          "bytes": 318084,
+          "triangles": 6360
+        },
+        "drawing": {
+          "path": "assembly-drawings/B/carousel-three-view.pdf",
+          "sha256": "59a63c59ad2b10bdc425f4fd337c30728769a8b60a2fd3f262202fb1cab17dc2",
+          "bytes": 89742
+        },
+        "preview": {
+          "path": "assembly-drawings/B/three-view-carousel.svg",
+          "sha256": "28b728da36f8184bdcaeba9906738943dce692105d2dc77128a8e1de5dd23752",
+          "bytes": 192878
+        }
+      },
+      {
+        "id": "head",
+        "source": {
+          "path": "assembly-drawings/B/head_assembly.scad",
+          "sha256": "5aa2542357d6cb4172cc958af226c80fd12d7edc9ce1f4d295ea7813f58a6f00",
+          "bytes": 33598
+        },
+        "mesh": {
+          "path": "assembly-drawings/B/head_assembly.stl",
+          "sha256": "683f1ca9e085ecbcc01585469eae14980980f0d7c9b258ef32f04192a333a872",
+          "bytes": 1187384,
+          "triangles": 23746
+        },
+        "drawing": {
+          "path": "assembly-drawings/B/head-three-view.pdf",
+          "sha256": "ec398fe7725128fee10d2421b6758d2a22823a83c01f9feb6182af435b2c8d4d",
+          "bytes": 125955
+        },
+        "preview": {
+          "path": "assembly-drawings/B/three-view-head.svg",
+          "sha256": "ffbbb4d9f5f5abacc581b195e43190c2919d5c59cab9fd0981db7c6b9378fc13",
+          "bytes": 291612
+        }
+      },
+      {
+        "id": "reentry-module",
+        "source": {
+          "path": "B/reentry_module.scad",
+          "sha256": "8c411eb237dff0233ac663fb223b8caf50388725ccd7355b35db1dd03a36ae5c",
+          "bytes": 8631
+        },
+        "scope": "Full assembly STL not verified. Open the original source and separately released component sheets below."
+      }
+    ]
+  },
+  "missionParts": {
+    "A": [
+      {
+        "id": "tps",
+        "source": {
+          "path": "mission-drawings/A/parts/tps.scad",
+          "sha256": "b279b54aba87c1cdb2ba4df9f8a49da929e1c1691f034b7b7ec949e9b0ad1fbe",
+          "bytes": 27937
+        },
+        "mesh": {
+          "path": "mission-drawings/A/parts/tps.stl",
+          "sha256": "3ca31509a1b0c85da88bca3810bd74d11137cf3e85f0fab76250fa4c02c1b356",
+          "bytes": 64084,
+          "triangles": 1280
+        }
+      },
+      {
+        "id": "shell-half-1",
+        "source": {
+          "path": "mission-drawings/A/parts/shell-half-1.scad",
+          "sha256": "57a61b33785e838cb26efcfee1736fa4c35a185f255ca848077a4a882e3103c2",
+          "bytes": 27936
+        },
+        "mesh": {
+          "path": "mission-drawings/A/parts/shell-half-1.stl",
+          "sha256": "65940c8a80bdc132fa509dfae15288cf8a9c1d19eaa40e1250643abe522616e7",
+          "bytes": 169984,
+          "triangles": 3398
+        }
+      },
+      {
+        "id": "shell-half-2",
+        "source": {
+          "path": "mission-drawings/A/parts/shell-half-2.scad",
+          "sha256": "e57a4b28810ae35767f6b9156ea4543d386b12df89684d54de05510f282c478f",
+          "bytes": 27936
+        },
+        "mesh": {
+          "path": "mission-drawings/A/parts/shell-half-2.stl",
+          "sha256": "b81becb4e80df796740949d8df2eece50c62f1a01fe57ce485d3727d7b6298b3",
+          "bytes": 169984,
+          "triangles": 3398
+        }
+      },
+      {
+        "id": "seat-ring",
+        "source": {
+          "path": "mission-drawings/A/parts/seat-ring.scad",
+          "sha256": "e1ff1ab7fd1ab1f9dad9f0e12f0e08802186a80cc0c958b62bff6ccb0b3a67e3",
+          "bytes": 27942
+        },
+        "mesh": {
+          "path": "mission-drawings/A/parts/seat-ring.stl",
+          "sha256": "0a9e2ae64640b8fd8f42957158593e598c89ce21af5d6cbadacbbed7aec9b5de",
+          "bytes": 259284,
+          "triangles": 5184
+        }
+      },
+      {
+        "id": "stowed-carrier",
+        "source": {
+          "path": "mission-drawings/A/parts/stowed-carrier.scad",
+          "sha256": "727de4323981237d105dd280b23d5a7aa641afabd4ced4ff331bf0b0fa49b536",
+          "bytes": 27943
+        },
+        "mesh": {
+          "path": "mission-drawings/A/parts/stowed-carrier.stl",
+          "sha256": "3daeabb11036f7661ebfd1fd16be4c3079e5795ebd8ccd039af130109b5a611a",
+          "bytes": 622084,
+          "triangles": 12440
+        }
+      },
+      {
+        "id": "backshell-assembly",
+        "source": {
+          "path": "mission-drawings/A/parts/backshell-assembly.scad",
+          "sha256": "30ee711221a3cb0a3d1658d21e33207be3f613bf7d98527fcb72be81cea92642",
+          "bytes": 27944
+        },
+        "mesh": {
+          "path": "mission-drawings/A/parts/backshell-assembly.stl",
+          "sha256": "99c442cb2e895876cd3dda75b82bddeb858f7624085aa6362b3d9208aa9e4729",
+          "bytes": 339684,
+          "triangles": 6792
+        }
+      },
+      {
+        "id": "roof",
+        "source": {
+          "path": "mission-drawings/A/parts/roof.scad",
+          "sha256": "7e544092654f9ad0c36221b4e0c80d53113b447061a2d13637d4d1abdbb51aef",
+          "bytes": 8175
+        },
+        "mesh": {
+          "path": "mission-drawings/A/parts/roof.stl",
+          "sha256": "65febf3a2e847db603bd21a219eca09471628c9c2b5fedf664d4a4d8f92c2c2b",
+          "bytes": 278184,
+          "triangles": 5562
+        }
+      },
+      {
+        "id": "release-bay",
+        "source": {
+          "path": "mission-drawings/A/parts/release-bay.scad",
+          "sha256": "6623727a41cd564a824f2929a33aa74383fcf1925e0d40355f1909bd2a495d5d",
+          "bytes": 8174
+        },
+        "mesh": {
+          "path": "mission-drawings/A/parts/release-bay.stl",
+          "sha256": "c18075c48c3ba8b6b24ab4c7cb8440cf3c7eba7305c3459bdf5d594d7cdb3ea1",
+          "bytes": 85484,
+          "triangles": 1708
+        }
+      },
+      {
+        "id": "integrated-top",
+        "source": {
+          "path": "mission-drawings/A/parts/integrated-top.scad",
+          "sha256": "b4254223af7b32e1d67f358e2ebe5909794d8139b8f0e67a10506b4b8a536046",
+          "bytes": 8177
+        },
+        "mesh": {
+          "path": "mission-drawings/A/parts/integrated-top.stl",
+          "sha256": "c947749e4af3db2d6ea41df15c6a6a0fd7e9eb598bc2702fefb7eddcc2312d09",
+          "bytes": 362284,
+          "triangles": 7244
+        }
+      },
+      {
+        "id": "mortar",
+        "source": {
+          "path": "mission-drawings/A/parts/mortar.scad",
+          "sha256": "af5bfe1bf507cb67f51ea645a89ecc8f607473d0823fb54cf00f2c0746001355",
+          "bytes": 5815
+        },
+        "mesh": {
+          "path": "mission-drawings/A/parts/mortar.stl",
+          "sha256": "5fd92169ede7481066bde6bf9ace5054e0c928b30d49e2eeaa74927e261ca598",
+          "bytes": 316484,
+          "triangles": 6328
+        }
+      },
+      {
+        "id": "latch-receptacles",
+        "source": {
+          "path": "mission-drawings/A/parts/latch-receptacles.scad",
+          "sha256": "5c7e6397f7f3c0bcd0155dff6d1276d6ac2dadeade39d525cb59b49c683021f5",
+          "bytes": 5812
+        },
+        "mesh": {
+          "path": "mission-drawings/A/parts/latch-receptacles.stl",
+          "sha256": "65cc9a35b6b45a9328c790bec7d5c77d1b16d1f48f3b2be927b69bda12a46fcc",
+          "bytes": 313884,
+          "triangles": 6276
+        }
+      },
+      {
+        "id": "sabot",
+        "source": {
+          "path": "mission-drawings/A/parts/sabot.scad",
+          "sha256": "5295ac39496f782306439c90828307237cb50bce9f85e137568747ae515e5cf7",
+          "bytes": 5813
+        },
+        "mesh": {
+          "path": "mission-drawings/A/parts/sabot.stl",
+          "sha256": "a43936d8a635800c140dbd79961c5802e30a027f2e86cb3d15cab54a5b8325ae",
+          "bytes": 271284,
+          "triangles": 5424
+        }
+      },
+      {
+        "id": "carrier-canopy",
+        "source": {
+          "path": "mission-drawings/A/parts/carrier-canopy.scad",
+          "sha256": "755b4e25b698d91a41b53d55f0ff80549d7f67f8edd5c3ad636dcba3764176c6",
+          "bytes": 5816
+        },
+        "mesh": {
+          "path": "mission-drawings/A/parts/carrier-canopy.stl",
+          "sha256": "fdc363b26eb56f5ec0e3b2d9fc769d46d2260e86d45b4822e9ea551e1d5b21e5",
+          "bytes": 345684,
+          "triangles": 6912
+        }
+      },
+      {
+        "id": "carrier-shrouds",
+        "source": {
+          "path": "mission-drawings/A/parts/carrier-shrouds.scad",
+          "sha256": "5f03fa538eb1e76f5717bfdedb0ba5bcf8ba8ff2d93c4f93e8cfe41930cd9d48",
+          "bytes": 5821
+        },
+        "mesh": {
+          "path": "mission-drawings/A/parts/carrier-shrouds.stl",
+          "sha256": "15b0672dc109dfd20510acdb36b2a2e9410b2ca56df01142181ef35a0b93cc18",
+          "bytes": 2539884,
+          "triangles": 50796
+        }
+      },
+      {
+        "id": "deck-base",
+        "source": {
+          "path": "assembly-drawings/A/parts/deck-base.scad",
+          "sha256": "d9127f5536dda2fe45384de75acc4e64c7ca24c237d6dc38ae4ee44de578ccc7",
+          "bytes": 28737
+        },
+        "mesh": {
+          "path": "assembly-drawings/A/parts/deck-base.stl",
+          "sha256": "e8fd08c3dacc80d7837a45ffdc6988f30ec79574ee8576b9edf1e40243badf3c",
+          "bytes": 687884,
+          "triangles": 13756
+        }
+      },
+      {
+        "id": "deck-carrier-seat",
+        "source": {
+          "path": "assembly-drawings/A/parts/deck-carrier-seat.scad",
+          "sha256": "af7d52b735d672660967c857d68b6c8267c51f576bd92589706441c9e8e3efd4",
+          "bytes": 28779
+        },
+        "mesh": {
+          "path": "assembly-drawings/A/parts/deck-carrier-seat.stl",
+          "sha256": "e5270c3d06667716af14cd4a35ece95c33bfa90a0599ea7210912bdf25cbf2f1",
+          "bytes": 66284,
+          "triangles": 1324
+        }
+      },
+      {
+        "id": "deck-shelf",
+        "source": {
+          "path": "assembly-drawings/A/parts/deck-shelf.scad",
+          "sha256": "e9b667c475de12614f427736dd12414e74843cb58c053300f5095dae1e0dac60",
+          "bytes": 28452
+        },
+        "mesh": {
+          "path": "assembly-drawings/A/parts/deck-shelf.stl",
+          "sha256": "b44960d1375cc950ae981b483c2b92eefb20e6b4d88c4d544c901f1952c9a013",
+          "bytes": 55284,
+          "triangles": 1104
+        }
+      },
+      {
+        "id": "deck-fasteners",
+        "source": {
+          "path": "assembly-drawings/A/parts/deck-fasteners.scad",
+          "sha256": "7deb029c559bffcf8a61025fc286b0be4125cce3c0e4a8c5c288d7d6a3e3147a",
+          "bytes": 28428
+        },
+        "mesh": {
+          "path": "assembly-drawings/A/parts/deck-fasteners.stl",
+          "sha256": "652c52883040f944d8e82c28aacbe0ce7444f8c7b56352db10d7fa9a459c33cd",
+          "bytes": 48084,
+          "triangles": 960
+        }
+      },
+      {
+        "id": "deck-webs",
+        "source": {
+          "path": "assembly-drawings/A/parts/deck-webs.scad",
+          "sha256": "ddb3a0fd4fe3ac4cf2cd27c2a5815fe271f687479763071a56f70ebe21cf7bc3",
+          "bytes": 29097
+        },
+        "mesh": {
+          "path": "assembly-drawings/A/parts/deck-webs.stl",
+          "sha256": "cfc1d3cbaee1c6c435a709cee588b49051fc7a0f2c9a389b771b966acb695265",
+          "bytes": 704584,
+          "triangles": 14090
+        }
+      },
+      {
+        "id": "deck-boards",
+        "source": {
+          "path": "assembly-drawings/A/parts/deck-boards.scad",
+          "sha256": "81c016e22b14315f0668f88605470e899104d9e8aa54ecc0ca487c0cfbb0f937",
+          "bytes": 28360
+        },
+        "mesh": {
+          "path": "assembly-drawings/A/parts/deck-boards.stl",
+          "sha256": "8d8032f970c7e6b74fee5f0350149af27ebdcf8fd1979c1b04513345bb510d03",
+          "bytes": 1884,
+          "triangles": 36
+        }
+      },
+      {
+        "id": "rem-latches",
+        "source": {
+          "path": "A/reentry_module.scad",
+          "sha256": "7492ac8f956623acbb7a6d2997c81d3a70c4e04be210403dedd5745dba72caf5",
+          "bytes": 8620
+        },
+        "scope": "Native source is available; no verified individual mesh in this release."
+      },
+      {
+        "id": "rem-frame",
+        "source": {
+          "path": "A/reentry_module.scad",
+          "sha256": "7492ac8f956623acbb7a6d2997c81d3a70c4e04be210403dedd5745dba72caf5",
+          "bytes": 8620
+        },
+        "scope": "Native source is available; no verified individual mesh in this release."
+      },
+      {
+        "id": "rem-avionics",
+        "source": {
+          "path": "A/reentry_module.scad",
+          "sha256": "7492ac8f956623acbb7a6d2997c81d3a70c4e04be210403dedd5745dba72caf5",
+          "bytes": 8620
+        },
+        "scope": "Native source is available; no verified individual mesh in this release."
+      },
+      {
+        "id": "rem-camera",
+        "source": {
+          "path": "A/reentry_module.scad",
+          "sha256": "7492ac8f956623acbb7a6d2997c81d3a70c4e04be210403dedd5745dba72caf5",
+          "bytes": 8620
+        },
+        "scope": "Native source is available; no verified individual mesh in this release."
+      },
+      {
+        "id": "rem-tank-support",
+        "source": {
+          "path": "A/reentry_module.scad",
+          "sha256": "7492ac8f956623acbb7a6d2997c81d3a70c4e04be210403dedd5745dba72caf5",
+          "bytes": 8620
+        },
+        "scope": "Native source is available; no verified individual mesh in this release."
+      }
+    ],
+    "B": [
+      {
+        "id": "tps",
+        "source": {
+          "path": "mission-drawings/B/parts/tps.scad",
+          "sha256": "90b8862a7fb1dad77d35af8f3d2a33ab32791f08febfc1521f92ced866315bcf",
+          "bytes": 27989
+        },
+        "mesh": {
+          "path": "mission-drawings/B/parts/tps.stl",
+          "sha256": "deb35ecf5e6451a57d134da5d27762acd80e4ed1ca9341c3475506dd58aa901a",
+          "bytes": 61684,
+          "triangles": 1232
+        }
+      },
+      {
+        "id": "shell-half-1",
+        "source": {
+          "path": "mission-drawings/B/parts/shell-half-1.scad",
+          "sha256": "217166c0c08fc08e681e8e16f0ad5e642b4d4eb5c79c5e91a0d3af1806764a82",
+          "bytes": 27988
+        },
+        "mesh": {
+          "path": "mission-drawings/B/parts/shell-half-1.stl",
+          "sha256": "adb322dae655e2b01c8857cd325177e19de5af67e953a83063741ac7e9a3e864",
+          "bytes": 168584,
+          "triangles": 3370
+        }
+      },
+      {
+        "id": "shell-half-2",
+        "source": {
+          "path": "mission-drawings/B/parts/shell-half-2.scad",
+          "sha256": "9f91b95461bdbf72125f99ef7c56ce8c34c9606f144f92079920f97380bfc235",
+          "bytes": 27988
+        },
+        "mesh": {
+          "path": "mission-drawings/B/parts/shell-half-2.stl",
+          "sha256": "12b582448a77a79531a5074ed86a570ca9562f92d82078aade4f48cdab73dc57",
+          "bytes": 168584,
+          "triangles": 3370
+        }
+      },
+      {
+        "id": "seat-ring",
+        "source": {
+          "path": "mission-drawings/B/parts/seat-ring.scad",
+          "sha256": "d91943d4905b1ae5a14d7658b41c0f58a025e7ac16f867a2fec94ced195c83e8",
+          "bytes": 27994
+        },
+        "mesh": {
+          "path": "mission-drawings/B/parts/seat-ring.stl",
+          "sha256": "a17deda0cf01e7bcb7995b0aee29d879085ebf4792a05e52fb943da01e3fa0a4",
+          "bytes": 266484,
+          "triangles": 5328
+        }
+      },
+      {
+        "id": "stowed-carrier",
+        "source": {
+          "path": "mission-drawings/B/parts/stowed-carrier.scad",
+          "sha256": "91419f6a6a654fb5f12e1faef7a5c455196f4466d0115c3d012a214af62c9b97",
+          "bytes": 27995
+        },
+        "mesh": {
+          "path": "mission-drawings/B/parts/stowed-carrier.stl",
+          "sha256": "0be3f833bb5dffb9fdae0f05579b837df9670c3a0e835472a4a09b2683ff1831",
+          "bytes": 974284,
+          "triangles": 19484
+        }
+      },
+      {
+        "id": "backshell-assembly",
+        "source": {
+          "path": "mission-drawings/B/parts/backshell-assembly.scad",
+          "sha256": "feee68097e31547958412ebf9fef339bc27f0a3c10912822ab9b3e047d54dee3",
+          "bytes": 27996
+        },
+        "mesh": {
+          "path": "mission-drawings/B/parts/backshell-assembly.stl",
+          "sha256": "30e5ee981f1024dcf973167c3dea642aeba2b1d513e34f30ac6172cf1ebfd451",
+          "bytes": 336884,
+          "triangles": 6736
+        }
+      },
+      {
+        "id": "roof",
+        "source": {
+          "path": "mission-drawings/B/parts/roof.scad",
+          "sha256": "68461bcc69028687b28032bd6e94f75fab4df30237b27be88a237f080ef14b7b",
+          "bytes": 8177
+        },
+        "mesh": {
+          "path": "mission-drawings/B/parts/roof.stl",
+          "sha256": "eb30a7a6705805fd25cec853c6e21cbfa237c314337bc6eb5d5695f15290b330",
+          "bytes": 277784,
+          "triangles": 5554
+        }
+      },
+      {
+        "id": "release-bay",
+        "source": {
+          "path": "mission-drawings/B/parts/release-bay.scad",
+          "sha256": "aae39c5f7a1ec6e471b8981fd934ae78af5ec12c833b4990c20df2bb34a01d72",
+          "bytes": 8176
+        },
+        "mesh": {
+          "path": "mission-drawings/B/parts/release-bay.stl",
+          "sha256": "1cf0592b683c5e11ab6749fa4dbdead5b398a12ae2c64d602b4ded04a6475245",
+          "bytes": 85484,
+          "triangles": 1708
+        }
+      },
+      {
+        "id": "integrated-top",
+        "source": {
+          "path": "mission-drawings/B/parts/integrated-top.scad",
+          "sha256": "55ed9a890db55b7d6b8b5b2b22230f39b7cbc2bd78d87b899b728c499073a58c",
+          "bytes": 8179
+        },
+        "mesh": {
+          "path": "mission-drawings/B/parts/integrated-top.stl",
+          "sha256": "13c23b3da6fcfbe9b2aa0aa1113084d8da473c9abaf90c90633d5fda7f2c1750",
+          "bytes": 361484,
+          "triangles": 7228
+        }
+      },
+      {
+        "id": "mortar",
+        "source": {
+          "path": "mission-drawings/B/parts/mortar.scad",
+          "sha256": "539ca5c5d87121032e1d9892bfece37954eb50b7d02876257ca2db8df56cb3e7",
+          "bytes": 5817
+        },
+        "mesh": {
+          "path": "mission-drawings/B/parts/mortar.stl",
+          "sha256": "86ebb1ff91832aa207b4c034afd6f6e99217d65fb37ae31fe54c7b9e0d4a6736",
+          "bytes": 314884,
+          "triangles": 6296
+        }
+      },
+      {
+        "id": "latch-receptacles",
+        "source": {
+          "path": "mission-drawings/B/parts/latch-receptacles.scad",
+          "sha256": "f0c0bff799288cfcd865cc1a74f1a905f13986baf60c32b4a5a6ef2724c05689",
+          "bytes": 5814
+        },
+        "mesh": {
+          "path": "mission-drawings/B/parts/latch-receptacles.stl",
+          "sha256": "32d68ce91c426f7f6d38cc4befc73164b99a8977c53a09599ec1c9b5c7fb7de6",
+          "bytes": 313884,
+          "triangles": 6276
+        }
+      },
+      {
+        "id": "sabot",
+        "source": {
+          "path": "mission-drawings/B/parts/sabot.scad",
+          "sha256": "57f03295b3b3d7bda377e0239af4a459fdcf6a17341ae12eb51bd492a07a1ada",
+          "bytes": 5815
+        },
+        "mesh": {
+          "path": "mission-drawings/B/parts/sabot.stl",
+          "sha256": "f7bc0fe2e4b8e85669ea19601a038f7cfe4eeb72e5e8c1c12f4c8ce01bfef905",
+          "bytes": 271284,
+          "triangles": 5424
+        }
+      },
+      {
+        "id": "carrier-canopy",
+        "source": {
+          "path": "mission-drawings/B/parts/carrier-canopy.scad",
+          "sha256": "df90e569122c288d32aa6d2ff550b6a030a4667a629dd746113cd7f386782b77",
+          "bytes": 5818
+        },
+        "mesh": {
+          "path": "mission-drawings/B/parts/carrier-canopy.stl",
+          "sha256": "77ad3ae805c2907a5e248e440bf987d6258406f113246ccff4cc4b7ffea9cc92",
+          "bytes": 345684,
+          "triangles": 6912
+        }
+      },
+      {
+        "id": "deck-base",
+        "source": {
+          "path": "assembly-drawings/B/parts/deck-base.scad",
+          "sha256": "542bde901b8c46908e860e6ceb02016ce9eeb52cff22183516d8fed381a99c84",
+          "bytes": 28789
+        },
+        "mesh": {
+          "path": "assembly-drawings/B/parts/deck-base.stl",
+          "sha256": "a7e43780a1aacf995f5974921c1c0a2620d0b240b9fe54a4187331db449def9e",
+          "bytes": 1232684,
+          "triangles": 24652
+        }
+      },
+      {
+        "id": "deck-carrier-seat",
+        "source": {
+          "path": "assembly-drawings/B/parts/deck-carrier-seat.scad",
+          "sha256": "1daaa3a6b2c40ae245613901a8b225e4ebb9fd95e9cb60f8110cc31ca88571e7",
+          "bytes": 28831
+        },
+        "mesh": {
+          "path": "assembly-drawings/B/parts/deck-carrier-seat.stl",
+          "sha256": "12b310c64f5d7672c08add48f0f3501ee6e6ed20631f7766be441deb701ede39",
+          "bytes": 66284,
+          "triangles": 1324
+        }
+      },
+      {
+        "id": "deck-shelf",
+        "source": {
+          "path": "assembly-drawings/B/parts/deck-shelf.scad",
+          "sha256": "753ca2d3df2e86bf54d211a80868f8b5f096d6147620ae46026604bbfe95d15c",
+          "bytes": 28504
+        },
+        "mesh": {
+          "path": "assembly-drawings/B/parts/deck-shelf.stl",
+          "sha256": "77ffd58ee40ef5244f1bdd73b7a9dfa9c8d7c37513f9c76240c08f7b95e790b2",
+          "bytes": 55284,
+          "triangles": 1104
+        }
+      },
+      {
+        "id": "deck-fasteners",
+        "source": {
+          "path": "assembly-drawings/B/parts/deck-fasteners.scad",
+          "sha256": "cd7dae02045518f01d913675e84904e498ad3f6d7b47c0a97cd62aa4c98f775d",
+          "bytes": 28480
+        },
+        "mesh": {
+          "path": "assembly-drawings/B/parts/deck-fasteners.stl",
+          "sha256": "7ecadd1e04dde0103ef29b24d33f1f87f528e35a4196543476bb76b3ef0765f4",
+          "bytes": 48084,
+          "triangles": 960
+        }
+      },
+      {
+        "id": "deck-webs",
+        "source": {
+          "path": "assembly-drawings/B/parts/deck-webs.scad",
+          "sha256": "a61e1090175cbac35d28ff7d3eec65978787d73aa205fd47b31a850ed66cd064",
+          "bytes": 29149
+        },
+        "mesh": {
+          "path": "assembly-drawings/B/parts/deck-webs.stl",
+          "sha256": "e66b5f674f3c1001a4a9fe4f86e842f64ca6a38190bb13a0820dd00a2ee0e7f4",
+          "bytes": 660584,
+          "triangles": 13210
+        }
+      },
+      {
+        "id": "deck-boards",
+        "source": {
+          "path": "assembly-drawings/B/parts/deck-boards.scad",
+          "sha256": "03de3d92a8bc63c9727ead80bdb3b8df8f4a7ff5fc0baa69795fed5fcf7addb3",
+          "bytes": 28412
+        },
+        "mesh": {
+          "path": "assembly-drawings/B/parts/deck-boards.stl",
+          "sha256": "e4cf77d95f7f3050cebe708675cb00d255a97edd878f91cda573fd993e343b20",
+          "bytes": 1884,
+          "triangles": 36
+        }
+      },
+      {
+        "id": "carrier-shrouds",
+        "source": {
+          "path": "B/mortar_cutaway.scad",
+          "sha256": "d13c3138692479c99e6ab7ab8b6c555c0728be46718ef5ccdd87fbae10011e3d",
+          "bytes": 6376
+        },
+        "scope": "Native source is available; no verified individual mesh in this release."
+      },
+      {
+        "id": "rem-latches",
+        "source": {
+          "path": "B/reentry_module.scad",
+          "sha256": "8c411eb237dff0233ac663fb223b8caf50388725ccd7355b35db1dd03a36ae5c",
+          "bytes": 8631
+        },
+        "scope": "Native source is available; no verified individual mesh in this release."
+      },
+      {
+        "id": "rem-frame",
+        "source": {
+          "path": "B/reentry_module.scad",
+          "sha256": "8c411eb237dff0233ac663fb223b8caf50388725ccd7355b35db1dd03a36ae5c",
+          "bytes": 8631
+        },
+        "scope": "Native source is available; no verified individual mesh in this release."
+      },
+      {
+        "id": "rem-avionics",
+        "source": {
+          "path": "B/reentry_module.scad",
+          "sha256": "8c411eb237dff0233ac663fb223b8caf50388725ccd7355b35db1dd03a36ae5c",
+          "bytes": 8631
+        },
+        "scope": "Native source is available; no verified individual mesh in this release."
+      },
+      {
+        "id": "rem-camera",
+        "source": {
+          "path": "B/reentry_module.scad",
+          "sha256": "8c411eb237dff0233ac663fb223b8caf50388725ccd7355b35db1dd03a36ae5c",
+          "bytes": 8631
+        },
+        "scope": "Native source is available; no verified individual mesh in this release."
+      },
+      {
+        "id": "rem-tank-support",
+        "source": {
+          "path": "B/reentry_module.scad",
+          "sha256": "8c411eb237dff0233ac663fb223b8caf50388725ccd7355b35db1dd03a36ae5c",
+          "bytes": 8631
+        },
+        "scope": "Native source is available; no verified individual mesh in this release."
+      }
+    ]
+  },
+  "deckParts": {
+    "A": [
+      {
+        "id": "deck-base",
+        "source": {
+          "path": "assembly-drawings/A/parts/deck-base.scad",
+          "sha256": "d9127f5536dda2fe45384de75acc4e64c7ca24c237d6dc38ae4ee44de578ccc7",
+          "bytes": 28737
+        },
+        "mesh": {
+          "path": "assembly-drawings/A/parts/deck-base.stl",
+          "sha256": "e8fd08c3dacc80d7837a45ffdc6988f30ec79574ee8576b9edf1e40243badf3c",
+          "bytes": 687884,
+          "triangles": 13756
+        }
+      },
+      {
+        "id": "deck-carrier-seat",
+        "source": {
+          "path": "assembly-drawings/A/parts/deck-carrier-seat.scad",
+          "sha256": "af7d52b735d672660967c857d68b6c8267c51f576bd92589706441c9e8e3efd4",
+          "bytes": 28779
+        },
+        "mesh": {
+          "path": "assembly-drawings/A/parts/deck-carrier-seat.stl",
+          "sha256": "e5270c3d06667716af14cd4a35ece95c33bfa90a0599ea7210912bdf25cbf2f1",
+          "bytes": 66284,
+          "triangles": 1324
+        }
+      },
+      {
+        "id": "deck-shelf",
+        "source": {
+          "path": "assembly-drawings/A/parts/deck-shelf.scad",
+          "sha256": "e9b667c475de12614f427736dd12414e74843cb58c053300f5095dae1e0dac60",
+          "bytes": 28452
+        },
+        "mesh": {
+          "path": "assembly-drawings/A/parts/deck-shelf.stl",
+          "sha256": "b44960d1375cc950ae981b483c2b92eefb20e6b4d88c4d544c901f1952c9a013",
+          "bytes": 55284,
+          "triangles": 1104
+        }
+      },
+      {
+        "id": "deck-fasteners",
+        "source": {
+          "path": "assembly-drawings/A/parts/deck-fasteners.scad",
+          "sha256": "7deb029c559bffcf8a61025fc286b0be4125cce3c0e4a8c5c288d7d6a3e3147a",
+          "bytes": 28428
+        },
+        "mesh": {
+          "path": "assembly-drawings/A/parts/deck-fasteners.stl",
+          "sha256": "652c52883040f944d8e82c28aacbe0ce7444f8c7b56352db10d7fa9a459c33cd",
+          "bytes": 48084,
+          "triangles": 960
+        }
+      },
+      {
+        "id": "deck-webs",
+        "source": {
+          "path": "assembly-drawings/A/parts/deck-webs.scad",
+          "sha256": "ddb3a0fd4fe3ac4cf2cd27c2a5815fe271f687479763071a56f70ebe21cf7bc3",
+          "bytes": 29097
+        },
+        "mesh": {
+          "path": "assembly-drawings/A/parts/deck-webs.stl",
+          "sha256": "cfc1d3cbaee1c6c435a709cee588b49051fc7a0f2c9a389b771b966acb695265",
+          "bytes": 704584,
+          "triangles": 14090
+        }
+      },
+      {
+        "id": "deck-boards",
+        "source": {
+          "path": "assembly-drawings/A/parts/deck-boards.scad",
+          "sha256": "81c016e22b14315f0668f88605470e899104d9e8aa54ecc0ca487c0cfbb0f937",
+          "bytes": 28360
+        },
+        "mesh": {
+          "path": "assembly-drawings/A/parts/deck-boards.stl",
+          "sha256": "8d8032f970c7e6b74fee5f0350149af27ebdcf8fd1979c1b04513345bb510d03",
+          "bytes": 1884,
+          "triangles": 36
+        }
+      }
+    ],
+    "B": [
+      {
+        "id": "deck-base",
+        "source": {
+          "path": "assembly-drawings/B/parts/deck-base.scad",
+          "sha256": "542bde901b8c46908e860e6ceb02016ce9eeb52cff22183516d8fed381a99c84",
+          "bytes": 28789
+        },
+        "mesh": {
+          "path": "assembly-drawings/B/parts/deck-base.stl",
+          "sha256": "a7e43780a1aacf995f5974921c1c0a2620d0b240b9fe54a4187331db449def9e",
+          "bytes": 1232684,
+          "triangles": 24652
+        }
+      },
+      {
+        "id": "deck-carrier-seat",
+        "source": {
+          "path": "assembly-drawings/B/parts/deck-carrier-seat.scad",
+          "sha256": "1daaa3a6b2c40ae245613901a8b225e4ebb9fd95e9cb60f8110cc31ca88571e7",
+          "bytes": 28831
+        },
+        "mesh": {
+          "path": "assembly-drawings/B/parts/deck-carrier-seat.stl",
+          "sha256": "12b310c64f5d7672c08add48f0f3501ee6e6ed20631f7766be441deb701ede39",
+          "bytes": 66284,
+          "triangles": 1324
+        }
+      },
+      {
+        "id": "deck-shelf",
+        "source": {
+          "path": "assembly-drawings/B/parts/deck-shelf.scad",
+          "sha256": "753ca2d3df2e86bf54d211a80868f8b5f096d6147620ae46026604bbfe95d15c",
+          "bytes": 28504
+        },
+        "mesh": {
+          "path": "assembly-drawings/B/parts/deck-shelf.stl",
+          "sha256": "77ffd58ee40ef5244f1bdd73b7a9dfa9c8d7c37513f9c76240c08f7b95e790b2",
+          "bytes": 55284,
+          "triangles": 1104
+        }
+      },
+      {
+        "id": "deck-fasteners",
+        "source": {
+          "path": "assembly-drawings/B/parts/deck-fasteners.scad",
+          "sha256": "cd7dae02045518f01d913675e84904e498ad3f6d7b47c0a97cd62aa4c98f775d",
+          "bytes": 28480
+        },
+        "mesh": {
+          "path": "assembly-drawings/B/parts/deck-fasteners.stl",
+          "sha256": "7ecadd1e04dde0103ef29b24d33f1f87f528e35a4196543476bb76b3ef0765f4",
+          "bytes": 48084,
+          "triangles": 960
+        }
+      },
+      {
+        "id": "deck-webs",
+        "source": {
+          "path": "assembly-drawings/B/parts/deck-webs.scad",
+          "sha256": "a61e1090175cbac35d28ff7d3eec65978787d73aa205fd47b31a850ed66cd064",
+          "bytes": 29149
+        },
+        "mesh": {
+          "path": "assembly-drawings/B/parts/deck-webs.stl",
+          "sha256": "e66b5f674f3c1001a4a9fe4f86e842f64ca6a38190bb13a0820dd00a2ee0e7f4",
+          "bytes": 660584,
+          "triangles": 13210
+        }
+      },
+      {
+        "id": "deck-boards",
+        "source": {
+          "path": "assembly-drawings/B/parts/deck-boards.scad",
+          "sha256": "03de3d92a8bc63c9727ead80bdb3b8df8f4a7ff5fc0baa69795fed5fcf7addb3",
+          "bytes": 28412
+        },
+        "mesh": {
+          "path": "assembly-drawings/B/parts/deck-boards.stl",
+          "sha256": "e4cf77d95f7f3050cebe708675cb00d255a97edd878f91cda573fd993e343b20",
+          "bytes": 1884,
+          "triangles": 36
+        }
+      }
+    ]
+  },
+  "drawings": [
+    {
+      "path": "assembly-drawings/mission-and-electronics.pdf",
+      "sha256": "7609f4b79cf4e71b5f6f9d262811cb9cfb1828ef5a324247286cfb76a081c729",
+      "bytes": 6050
+    },
+    {
+      "path": "probe-drawings/probe-electrical.pdf",
+      "sha256": "7e005dab4c341c55fc5717e5de6314b50ad73e3674c1b04e43ca1ef6d7f3a84f",
+      "bytes": 18563
+    },
+    {
+      "path": "probe-drawings/probe-kinematics.pdf",
+      "sha256": "ecdb0c32c175741cfe5605ecdafb7e252b4d4edaa61e49346ceacabe1335b673",
+      "bytes": 26267
+    },
+    {
+      "path": "probe-drawings/probe-first-results-timeline.pdf",
+      "sha256": "bd3ed1112102fb12dbcd8b0a06b53c8129dfe2a56592142aaba80736753b2dfe",
+      "bytes": 7203
+    },
+    {
+      "path": "probe-drawings/probe-three-view-sheets.pdf",
+      "sha256": "e7bdca9c28723b013d52c950c83e8f93f886187a0618a2f7529d4a0787f7fd7f",
+      "bytes": 1308740
+    },
+    {
+      "path": "mission-drawings/A/mission-component-views.pdf",
+      "sha256": "f1b4d2f16457cce5ffe99930896575b5286293108d1f93b57687e11a63818c37",
+      "bytes": 758439
+    },
+    {
+      "path": "mission-drawings/B/mission-component-views.pdf",
+      "sha256": "b1fa4a6374312e5888a8ef6cd43fd7c352246bd16305416e0d94e253de80d6ab",
+      "bytes": 501241
+    }
+  ],
+  "scope": "Verified file identity and mesh inventory. STL retains modeled geometry only; material properties, wiring pinouts, threads and tolerances not present in source are not implied. Multipart or cutaway review assemblies are not fabrication solids."
+}

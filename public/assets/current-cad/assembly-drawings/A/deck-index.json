@@ -1,0 +1,56 @@
+[
+  {
+    "id": "deck-base",
+    "title": "Honeycomb heat-shield interface",
+    "description": "Conical underside with all native hexagonal pockets. Do not substitute a solid cone for this interface.",
+    "source": "parts/deck-base.scad",
+    "page": 1,
+    "drawingDetail": "visible-hidden",
+    "mesh": "parts/deck-base.stl"
+  },
+  {
+    "id": "deck-carrier-seat",
+    "title": "Carrier floor and recessed seat",
+    "description": "Central floor, hexagonal openings and integral depression wall with side apertures.",
+    "source": "parts/deck-carrier-seat.scad",
+    "page": 2,
+    "drawingDetail": "visible-hidden",
+    "mesh": "parts/deck-carrier-seat.stl"
+  },
+  {
+    "id": "deck-shelf",
+    "title": "Outer avionics shelf",
+    "description": "Native annular ring and triangular reliefs. Predicted outer envelope only; no part tolerances selected.",
+    "source": "parts/deck-shelf.scad",
+    "page": 3,
+    "drawingDetail": "visible-hidden",
+    "mesh": "parts/deck-shelf.stl"
+  },
+  {
+    "id": "deck-fasteners",
+    "title": "Inclined shell attachment bosses",
+    "description": "All repeated model bosses and clearance holes at their installed orientation.",
+    "source": "parts/deck-fasteners.scad",
+    "page": 4,
+    "drawingDetail": "visible-hidden",
+    "mesh": "parts/deck-fasteners.stl"
+  },
+  {
+    "id": "deck-webs",
+    "title": "Heat-shield reinforcement web",
+    "description": "Existing triangulated support struts joining the inner cone to the carrier floor and outer shelf.",
+    "source": "parts/deck-webs.scad",
+    "page": 5,
+    "drawingDetail": "visible-hidden",
+    "mesh": "parts/deck-webs.stl"
+  },
+  {
+    "id": "deck-boards",
+    "title": "Aeroshell avionics board envelopes",
+    "description": "The three installed board footprints as modeled, not PCB manufacturing data.",
+    "source": "parts/deck-boards.scad",
+    "page": 6,
+    "drawingDetail": "visible-hidden",
+    "mesh": "parts/deck-boards.stl"
+  }
+]

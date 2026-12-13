@@ -1,0 +1,87 @@
+[
+  {
+    "id": "capsule",
+    "name": "Capsule assembly",
+    "note": "Heat shield, backshell, top ring, detailed internal deck and stowed carrier. Detached reentry module indexed separately.",
+    "source": "capsule-entry-assembly.scad",
+    "sourceSha256": "f772af815a4b36238470419cd1de8da1f6a20eb72eec80879392d2982472c225",
+    "fullSource": "../../B/capsule.scad",
+    "meshNote": "Multipart 1:1 entry assembly; not a fused or print-ready mesh.",
+    "mesh": "capsule-entry-assembly.stl",
+    "meshSha256": "3004a1de899a7887aeb536240caa167ebe311fcc58e9bf6cea5a6f891d4fd59e",
+    "drawing": "capsule-three-view.pdf",
+    "preview": "three-view-capsule.svg",
+    "drawingDetail": "visible-hidden"
+  },
+  {
+    "id": "carrier",
+    "name": "Carrier and release assembly",
+    "note": "Roof, avionics and representative release station. See the installed carrier sheet for the complete three-/seven-probe pack.",
+    "source": "../../B/carrier_release.scad",
+    "sourceSha256": "b6dc797790f77808abaeda6b62a29b7816c8f507e1d4b8b08586a5c33784d909",
+    "mesh": "../../B/carrier_release.stl",
+    "meshSha256": "cabed80fd8d5519f977fbeec08ecb27b1bc37e4b9aadc2b67f6409e926a81186",
+    "drawing": "carrier-three-view.pdf",
+    "preview": "three-view-carrier.svg",
+    "drawingDetail": "visible-hidden"
+  },
+  {
+    "id": "mortar",
+    "name": "Parachute mortar assembly",
+    "note": "Review cutaway of housing, flange and deployment pack. A cutaway is not a printable assembly.",
+    "source": "../../B/mortar_cutaway.scad",
+    "sourceSha256": "d13c3138692479c99e6ab7ab8b6c555c0728be46718ef5ccdd87fbae10011e3d",
+    "mesh": "../../B/mortar_cutaway.stl",
+    "meshSha256": "b2f2063a1291a5319fae2de5943b5f69ad22319fe1d5f7a4aba7f8011ad3afba",
+    "drawing": "mortar-three-view.pdf",
+    "preview": "three-view-mortar.svg",
+    "drawingDetail": "visible-hidden",
+    "closedSource": "mortar-assembled.scad"
+  },
+  {
+    "id": "probe",
+    "name": "Probe assembly",
+    "note": "Seated probe cutaway preserves the master animation layout. The companion section PDF explains the moving mechanisms.",
+    "source": "../../B/probe.scad",
+    "sourceSha256": "a042bcbdfb63a628ecbad1aeb834431efdfeb523e34f64878bbc30dc8cb33d81",
+    "mesh": "../../B/probe.stl",
+    "meshSha256": "dbdedc7af21dc279f6bf3766d863feac6a39e4bd765ea533513e435131da7b14",
+    "drawing": "probe-three-view.pdf",
+    "preview": "three-view-probe.svg",
+    "drawingDetail": "visible-hidden",
+    "closedSource": "../A/probe-assembled.scad",
+    "closedMesh": "../A/probe-assembled.stl"
+  },
+  {
+    "id": "carousel",
+    "name": "Carousel assembly",
+    "note": "Fourteen preloaded vessels, separate bottom piezos, and one empty parking slot. Service frame solid is a separate release.",
+    "source": "carousel_assembly.scad",
+    "sourceSha256": "410ca55871eaeb05570ea2b078fe3f750b4e8427547b333ac1510b5e51ab018e",
+    "mesh": "carousel_assembly.stl",
+    "meshSha256": "b3f78ca038ee5f9e50cbb62dfe19ed6f7c638e6c6d7e35f6d2a3aac06653efe8",
+    "drawing": "carousel-three-view.pdf",
+    "preview": "three-view-carousel.svg",
+    "drawingDetail": "visible-hidden"
+  },
+  {
+    "id": "head",
+    "name": "Probe head assembly",
+    "note": "Top-hat crown, antenna groove, chute and shrouds, battery bay and dry avionics; the removable crown print is listed separately.",
+    "source": "head_assembly.scad",
+    "sourceSha256": "5aa2542357d6cb4172cc958af226c80fd12d7edc9ce1f4d295ea7813f58a6f00",
+    "mesh": "head_assembly.stl",
+    "meshSha256": "683f1ca9e085ecbcc01585469eae14980980f0d7c9b258ef32f04192a333a872",
+    "drawing": "head-three-view.pdf",
+    "preview": "three-view-head.svg",
+    "drawingDetail": "visible-hidden"
+  },
+  {
+    "id": "reentry-module",
+    "name": "Detached reentry module",
+    "note": "Installed concept structure and avionics envelopes, not a flight-qualified assembly or procurement model.",
+    "source": "../../B/reentry_module.scad",
+    "sourceSha256": "8c411eb237dff0233ac663fb223b8caf50388725ccd7355b35db1dd03a36ae5c",
+    "unavailable": "Full assembly STL not verified. Open the original source and separately released component sheets below."
+  }
+]
