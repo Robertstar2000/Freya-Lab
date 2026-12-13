@@ -123,12 +123,15 @@ function paintScienceFrame(ctx: CanvasRenderingContext2D, progress: number, prob
           for(let j=0;j<23;j++){
             const u=t.grainTravel*1.55-j*.037;
             if(u<0||u>1)continue;
-            const px=ox+Math.sin(u*62+j*.6)*(4+j%3),py=tip+(oy-tip)*u;
+            const halfBore=render.points.boreLeft
+              ? Math.abs(point('boreRight')[0]-point('boreLeft')[0])*.43:5;
+            const px=ox+Math.sin(u*62+j*.6)*halfBore,py=tip+(oy-tip)*u;
             ellipse(px,py,1.15+(j%3)*.38,1.15+(j%3)*.38,j%3===0?'#eeb578':'#c27c49');
           }
         }
         text(`↓ ${Math.round(t.depthMm)} / 40 mm AUGER FEED`,49,169,15,gold,true);
         text('↑ REGOLITH ON THE FLIGHTS',350,198,12,teal,true);
+        mark('tubeWall','FIXED TUBE · FRONT CUT AWAY',357,295,gold);
         text('↻ CLOCKWISE FROM ABOVE',49,196,12,teal,true);
         text('TRAVEL AND GRAIN PATH ILLUSTRATED',49,406,10,'#d2e6ef',true);
         mark('augerOutlet','FIXED SCRAPER ABOVE',386,166);
@@ -148,6 +151,7 @@ function paintScienceFrame(ctx: CanvasRenderingContext2D, progress: number, prob
         mark('flightTop',spinning?'↻ AUGER · CW FROM ABOVE':'AUGER',51,164);
         mark('shield','CLOSE-FIT COLLECTION SHIELD',295,170,gold);
         mark('outlet','45° CHUTE TO VIAL',389,343,gold);
+        mark('tubeWall','FIXED TUBE · SECTION',52,258);
         const [ix,iy]=point('inlet'),[ox,oy]=point('outlet'),[dx,dy]=point('drop'),
           [ux,uy]=point('augerLow'),[hx,hy]=point('flightTop'),[sx,sy]=point('catch');
         if(spinning&&render.points.catch){
@@ -252,7 +256,7 @@ function paintScienceFrame(ctx: CanvasRenderingContext2D, progress: number, prob
       text(`AUGER DOWN ${Math.round(fallbackStroke)} / 40 mm`,418,399,11,teal,true);
       for(let n=0;n<15;n++){const y=223+((1-motion)*213+n*23)%180;ellipse(303+Math.sin(n*3+motion*11)*9,y,2.6,2.6,gold);}
       text('CENTERLINE AUGER',45,336,14,gold,true);line([[184,332],[268,332]],gold,1.2);
-      text('FIXED LOAD SLEEVE',45,362,12,muted,true);line([[177,358],[275,358]],muted,1.1);
+      text('FIXED TUBE · CUTAWAY',45,362,12,muted,true);line([[177,358],[275,358]],muted,1.1);
     }
     if(cue==='auger'||cue==='fill'||cue==='settle'||cue==='weigh'||cue==='index'){
       // Fixed to the housing, above the vial rim. Material only moves while a vial is parked.

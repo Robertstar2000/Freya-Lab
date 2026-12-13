@@ -2,7 +2,7 @@ import { receivesMarsRegolith, SOL_HOURS, VIALS, VIAL_STEP_DEG, DOSE_UPSTREAM_DE
 
 export const GROUND_SCIENCE_CUES = {
   lift: ['Lift top & unseal', 'Raise the common top to open the independently sealed sterile vials.'],
-  auger: ['Lower the auger and lift regolith', 'The rotating auger advances up to 40 mm below the nose. Its flights lift grains toward the fixed scraper; the surrounding sleeve stays still.'],
+  auger: ['Lower the auger and lift regolith', 'The front of the fixed tube is cut away to show the flights carrying grains up to the scraper. The auger advances up to 40 mm below the nose.'],
   fill: ['Vibrate the scraper during dosing', 'Grains rise past the inlet, shake loose onto the shield, and slide down the 45° chute into one parked vial.'],
   settle: ['Stop motor and settle', 'Switch off the scraper vibrator and hold the rotor still. Wait for vibration to settle before using the bottom piezo.'],
   weigh: ['Weigh by resonance', 'Read the bottom piezo against the dry tare. Stop dosing at the calibrated mass limit; preserve headspace.'],

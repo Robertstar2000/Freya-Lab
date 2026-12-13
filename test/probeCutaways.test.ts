@@ -45,3 +45,16 @@ test('feed close-up aligns the rotating layer and shows the fall from above the 
  for(const name of ['feed-rotor-0','feed-rotor-1','feed-rotor-2','feed-rotor-3'])
   assert.deepEqual(frames[name],frames.feed);
 });
+
+test('the lift cutaway shows the fixed tube continuously from the nose to the feed shield',()=>{
+ const {frames}=JSON.parse(readFileSync('public/assets/probe-cutaways/manifest.json','utf-8'));
+ const {tubeFoot,tubeWall,tubeMouth,boreLeft,boreRight,augerOutlet,nose}=frames['auger-section'];
+ assert.ok(tubeMouth[1]<tubeWall[1] && tubeWall[1]<tubeFoot[1] && tubeFoot[1]<nose[1]);
+ assert.ok(Math.abs(tubeMouth[1]-augerOutlet[1])<.02);
+ assert.ok(Math.abs(boreLeft[0]-boreRight[0])>.015);
+ assert.ok(Math.abs((boreLeft[0]+boreRight[0])/2-augerOutlet[0])<.005);
+ assert.deepEqual(frames['auger-preview'].tubeWall,tubeWall);
+ assert.ok(frames.feed.tubeWall[1]>frames.feed.shield[1]);
+ for(const rotation of [0,1,2,3])
+  assert.deepEqual(frames['feed-rotor-'+rotation].tubeWall,frames.feed.tubeWall);
+});

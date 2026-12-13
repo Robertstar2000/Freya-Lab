@@ -26,6 +26,16 @@ intersection(){
   translate([-55,-55,60]) cube([110,54,172]);
 }
 fixed_scraper(); integrated_wiper();
+// Rear half of the source-native upper bridge: ties the sleeve zone into the shell.
+intersection(){
+  upper_load_bridge();
+  translate([-55,-55,rim_z+14]) cube([110,55,25]);
+}
+'''
+sleeve='''intersection(){
+  load_sleeve();
+  translate([-12,-13,nose_z+2]) cube([24,13,scraper_floor(scraper_x0)-nose_z+2.6]);
+}
 '''
 def mesh(d,name,body):
  spec=d/(name+'.scad')
@@ -34,19 +44,21 @@ def mesh(d,name,body):
         check=True,capture_output=True,timeout=160)
 with tempfile.TemporaryDirectory(prefix='freya-section-') as temp:
  d=Path(temp)
- with ThreadPoolExecutor(max_workers=2) as w:
-  list(w.map(lambda p: mesh(d,*p),[('section',fixed),('shaft','shaft_only();')]))
+ with ThreadPoolExecutor(max_workers=3) as w:
+  list(w.map(lambda p: mesh(d,*p),[('section',fixed),('sleeve',sleeve),('shaft','shaft_only();')]))
  renderer=root/'scripts/render-probe-cutaways.blender.py'
  prefix=renderer.read_text().split('objects={k:stl')[0]
- helper=renderer.read_text().split('def look(o,target):')[1].split('frames={}')[0].replace(" objects['lid'].location.z=lift\n", '')
- (d/'layers.py').write_text(prefix+'objects={k:stl(k,m) for k,m in {"section":drive,"shaft":steel}.items()}\n'+'def look(o,target):'+helper+"""
+ helper=renderer.read_text().split('def look(o,target):')[1].split('frames={}')[0].replace(" if 'lid' in objects: objects['lid'].location.z=lift\n", '')
+ (d/'layers.py').write_text(prefix+'objects={k:stl(k,m) for k,m in {"section":drive,"sleeve":sleeveBlue,"shaft":steel}.items()}\n'+'def look(o,target):'+helper+"""
 scene.cycles.samples=24
 target=(0,0,132)
-offset=(95,640,0)
-scale=602
+offset=(35,640,0)
+scale=566
 marks={'augerOutlet':(0,0,220),'nose':(0,0,0),'maxTip':(0,0,-40),
-       'augerLow':(0,0,47),'hat':(-41,0,255)}
-frames={'auger-section':setup('auger-section',['section'],target,offset,scale,0,marks)}
+       'augerLow':(0,0,47),'hat':(-41,0,255),
+       'tubeFoot':(-8.95,0,48),'tubeWall':(-8.95,0,128),'tubeMouth':(-8.95,0,219),
+       'boreLeft':(-5.6,0,128),'boreRight':(5.6,0,128)}
+frames={'auger-section':setup('auger-section',['section','sleeve'],target,offset,scale,0,marks)}
 scene.render.film_transparent=True
 background.hide_render=True
 scene.render.image_settings.color_mode='RGBA'
@@ -74,5 +86,8 @@ for k in range(4):
  frames['auger-preview']=points
  for k in frames:
   sp.run(['convert',str(d/(k+'.png')),'-strip','-quality','91',str(out/(k+'.webp'))],check=True)
+ # Re-read here so a feed-only render completed during this job is preserved.
+ data=json.loads(manifest.read_text())
+ assert data['scadSha256']==sha256(raw).hexdigest()
  data['frames'].update(frames)
  manifest.write_text(json.dumps(data,indent=2)+'\n')

@@ -65,7 +65,7 @@ export function MasterProbeAnimation(){
  return <div className="space-y-4">
   <header className={panel}><div className="text-xs font-bold text-sky-700">PENETRATION & GROUND OPERATIONS · {VIAL_COUNT}-VIAL BASELINE</div>
    <h2 className="text-2xl font-bold">FREYA probe operations animation</h2>
-   <p>See the probe enter the regolith, then watch the auger descend and lift grains above the scraper inlet. Watch them fall onto the sloped collection shield and shake down the 45° chute into one vial. The live carousel map tracks which vial is at the fixed scraper.</p>
+   <p>See the probe enter the regolith, then watch the auger descend and lift grains inside the fixed tube, shown in cutaway, to the scraper inlet. Watch them fall onto the sloped collection shield and shake down the 45° chute into one vial. The live carousel map tracks which vial is at the fixed scraper.</p>
   </header>
   <div className="overflow-hidden rounded-xl bg-slate-950"><canvas className="block h-auto w-full aspect-[960/520]" ref={canvasRef} width={1920} height={1040}
       role="img" aria-label={`Probe operations: ${title}`} /></div>

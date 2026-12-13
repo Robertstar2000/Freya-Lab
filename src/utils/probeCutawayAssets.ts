@@ -32,7 +32,7 @@ let preload:Promise<boolean>|undefined;
 export function preloadProbeCutaways():Promise<boolean>{
   if(typeof Image==='undefined') return Promise.resolve(false);
   return preload??=(async()=>{
-    const manifest=fetch(PROBE_CUTAWAY_DIR+'manifest.json?layers=close-fit-shield').then(r=>r.ok?r.json():null)
+    const manifest=fetch(PROBE_CUTAWAY_DIR+'manifest.json?layers=sectioned-auger-tube').then(r=>r.ok?r.json():null)
       .then(m=>{positions=m?.frames??{};}).catch(()=>{});
     const files=PROBE_CUTAWAY_KEYS.map(name=>new Promise<void>(resolve=>{
       const image=new Image();
