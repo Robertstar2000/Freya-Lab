@@ -12,3 +12,10 @@ test('auger rotates eight turns for one millimeter, and advances forty millimete
  assert.match(masterProbeScad({...state,probeKinematicState:'full_depth'}),/auger_tip_z=-40/);
  assert.match(masterProbeScad(state),/auger_output_turns_per_mm=8/);
 });
+
+test('clockwise from the lid advances through positive-angle artwork in reverse order',async()=>{
+ const {augerLiftFrame,AUGER_LIFT_TURN_SIGN}=await import('../src/physics/augerFeed');
+ assert.equal(AUGER_LIFT_TURN_SIGN,-1);
+ assert.deepEqual(augerLiftFrame(.125),{current:0,next:3,blend:.5});
+ assert.deepEqual([0,.25,.5,.75,1].map(turn=>augerLiftFrame(turn).current),[0,3,2,1,0]);
+});

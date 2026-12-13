@@ -1,3 +1,4 @@
+import { augerLiftFrame } from '../physics/augerFeed';
 import { DEMO_RELAY_WINDOWS, describeGroundScience, groundScienceCaption, augerCutawayMotion, groundScienceDissolve } from '../physics/groundSciencePlayback';
 import { VIALS, VIAL_COUNT, CAROUSEL_SLOT_COUNT, WIPER_TRAIL_DEG, VIAL_STEP_DEG, VIAL_WORKING_CC, VIAL_WALL_GAP_MM, receivesMarsRegolith } from '../physics/masterPressureAssay';
 import {AUGER_CUTAWAY_FRAMES, FEED_ROTOR_FRAMES, getProbeCutaway, selectProbeCutaway} from './probeCutawayAssets';
@@ -102,9 +103,9 @@ function paintScienceFrame(ctx: CanvasRenderingContext2D, progress: number, prob
         const t=augerCutawayMotion(motion,40), [cx,tip0]=point('nose'), [,tipMax]=point('maxTip'),
           [ox,oy]=point('augerOutlet'), [lx,ly]=point('augerLow');
         const tip=tip0+(tipMax-tip0)*t.depthFraction;
-        const rotation=t.visibleTurn*4, snap=Math.floor(rotation);
-        const layer=getProbeCutaway(AUGER_CUTAWAY_FRAMES[snap%4]);
-        const next=getProbeCutaway(AUGER_CUTAWAY_FRAMES[(snap+1)%4]);
+        const spin=augerLiftFrame(t.visibleTurn,AUGER_CUTAWAY_FRAMES.length);
+        const layer=getProbeCutaway(AUGER_CUTAWAY_FRAMES[spin.current]);
+        const next=getProbeCutaway(AUGER_CUTAWAY_FRAMES[spin.next]);
         // The front-facing portion of the fixed structure is cut away. Only the
         // shaft rotates; its lower end emerges progressively, up to 40 mm.
         const soil=ctx.createLinearGradient(0,tip0+1,0,ay+ah);
@@ -114,7 +115,7 @@ function paintScienceFrame(ctx: CanvasRenderingContext2D, progress: number, prob
         if(layer&&render.points.nose){
           ctx.save();ctx.beginPath();ctx.rect(ax,ay,aw,Math.max(0,tip-ay));ctx.clip();
           ctx.drawImage(layer.image,ax,ay,aw,ah);
-          if(next){ctx.globalAlpha=rotation-snap;ctx.drawImage(next.image,ax,ay,aw,ah);}
+          if(next){ctx.globalAlpha=spin.blend;ctx.drawImage(next.image,ax,ay,aw,ah);}
           ctx.restore();
           line([[cx-4,tip],[cx+4,tip]],'#eecea3',1.4);
           arrow(cx-28,tip0-8,cx-28,tip+3,gold);
@@ -128,24 +129,24 @@ function paintScienceFrame(ctx: CanvasRenderingContext2D, progress: number, prob
         }
         text(`↓ ${Math.round(t.depthMm)} / 40 mm AUGER FEED`,49,169,15,gold,true);
         text('↑ REGOLITH ON THE FLIGHTS',350,198,12,teal,true);
+        text('↻ CLOCKWISE FROM ABOVE',49,196,12,teal,true);
         text('TRAVEL AND GRAIN PATH ILLUSTRATED',49,406,10,'#d2e6ef',true);
         mark('augerOutlet','FIXED SCRAPER ABOVE',386,166);
       } else if(cutKey==='feed'){
         const spinning=cue==='fill'&&f.scraperVibrating;
-        const base=getProbeCutaway('feed-base');
-        const turn=(motion*4)%1*4, pose=Math.floor(turn);
-        const first=getProbeCutaway(FEED_ROTOR_FRAMES[pose]);
-        const second=getProbeCutaway(FEED_ROTOR_FRAMES[(pose+1)%4]);
-        if(spinning&&base&&first&&second){
-          ctx.drawImage(base.image,ax,ay,aw,ah);
-          ctx.globalAlpha=1;ctx.drawImage(first.image,ax,ay,aw,ah);
-          ctx.globalAlpha=turn-pose;ctx.drawImage(second.image,ax,ay,aw,ah);
+        const spin=augerLiftFrame(motion*4,FEED_ROTOR_FRAMES.length);
+        const first=getProbeCutaway(FEED_ROTOR_FRAMES[spin.current]);
+        const second=getProbeCutaway(FEED_ROTOR_FRAMES[spin.next]);
+        if(spinning&&first&&second){
+          // Whole, depth-correct poses: the near lip stays in front of the rotating flight.
+          ctx.drawImage(first.image,ax,ay,aw,ah);
+          ctx.globalAlpha=spin.blend;ctx.drawImage(second.image,ax,ay,aw,ah);
           ctx.globalAlpha=1;ctx.fillStyle=dim;ctx.fillRect(ax,ay,aw,ah);
           text(filmTitle[cue],49,125,14,ink,true);
           text('CAD GEOMETRY  ·  ILLUSTRATIVE FINISH AND MOTION',48,438,11,'#cfe2ef',true);
         }
-        mark('flightTop','ROTATING AUGER',51,164);
-        mark('shield','SLOPED COLLECTION SHIELD',295,170,gold);
+        mark('flightTop',spinning?'↻ AUGER · CW FROM ABOVE':'AUGER',51,164);
+        mark('shield','CLOSE-FIT COLLECTION SHIELD',295,170,gold);
         mark('outlet','45° CHUTE TO VIAL',389,343,gold);
         const [ix,iy]=point('inlet'),[ox,oy]=point('outlet'),[dx,dy]=point('drop'),
           [ux,uy]=point('augerLow'),[hx,hy]=point('flightTop'),[sx,sy]=point('catch');

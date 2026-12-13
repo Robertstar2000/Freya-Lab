@@ -9,7 +9,7 @@ export const MASTER_PROBE = {
   vialOuterRadius: 21, vialWall: 0.4, airGap: 1, rotorOD: 44, rotorBore: 20,
   shellWall: 10, sleeveOD: 18, sleeveID: 12, driveBottom: 68, driveTop: 90,
   crownBayDiameterMm: 88, crownRecessDepthMm: 17,
-  scraperDatum: 206, scraperSlopeDeg: 45, scraperInletMm: 5.2, scraperOutletMm: 19.5, scraperShieldBoreMm: 11.2, scraperShieldRadiusMm: 7.9, scraperErmDiameterMm: 6, scraperErmThicknessMm: 2.5,
+  scraperDatum: 206, scraperSlopeDeg: 45, scraperInletMm: 5.2, scraperOutletMm: 19.5, scraperShieldBoreMm: 10.5, scraperShieldRadiusMm: 7.9, scraperErmDiameterMm: 6, scraperErmThicknessMm: 2.5,
 } as const;
 export const MASTER_PROBE_VISUAL_MAP = [
   { label: 'Composite shell and penetration head', detail: 'The steel nose retains its intake, piloted load seat, four axial bolt bores and three radial fins. The joint shoulder transfers load in bearing before the retainers. Twelve external shoulder gussets at 30° tie the lower shell into the top hat; they are clocked 15° off both seams. The 10 mm composite shell, rib roots and load spreaders still require impact qualification.' },
@@ -17,7 +17,7 @@ export const MASTER_PROBE_VISUAL_MAP = [
   { label: 'Direct-drive carousel mini stepper', detail: 'A concentric annular mini stepper turns the supported rotor directly, with no reduction gear. Its Ø40 mm motor envelope, 3-point mount and bearing stack fit the 68–90 mm allocation on paper. Motor availability, indexing torque and cold clearances are open.' },
   { label: 'Fourteen wedge-shaped 4 cc working vials', detail: 'Fifteen 24° stations, including one tool parking bay. Fourteen 98 mm wedge cavities retain 0.4 mm independent walls and a 1 mm clear gap. Native model gross is about 4.55 cc, or about 0.55 cc headspace at a 4 cc working charge.' },
   { label: 'Individual lids, MEMS and sonic transducers', detail: 'Fourteen lid pods each depict a seal land, PCB and MEMS package. The carriage uses a rim and bosses rather than a solid plate. The piezo beneath every floor estimates mass by resonance during filling and mixes after resealing.' },
-  { label: 'Fixed scraper/wiper and notched lift ring', detail: 'A stationary sloped collection shield seats around the rotating center auger without contact. Regolith rises past the inlet, shakes off the flights, and falls onto the shield, which directs it down the 45° chute to the open vial. The flexible blade trails it by 7° clockwise. A +5° dosing offset puts the blade in the gap while weighing. After the final clockwise pass, park the empty station under the 24° cover relief; fourteen lids close together. Seal force and cleaning are unverified.' },
+  { label: 'Fixed scraper/wiper and notched lift ring', detail: 'A stationary sloped collection shield closely follows the flight tips around the rotating center auger, with a Ø10.5 mm bore and about 0.2 mm nominal radial clearance. Regolith rises past the inlet, shakes off the flights, and falls onto the shield, which directs it down the 45° chute to the open vial. The flexible blade trails it by 7° clockwise. A +5° dosing offset puts the blade in the gap while weighing. After the final clockwise pass, park the empty station under the 24° cover relief; fourteen lids close together. Seal force and cleaning are unverified.' },
   { label: 'Avionics and separate auger motor', detail: 'The controller mounts to the aft bay wall; separate computer and radio packages mount opposite it. The cassette houses two transverse C-size primary-cell envelopes in a 60 × 57 × 33 mm bay. No optional capacitor is allocated in this design. The separate auger mini stepper still rotates and advances the auger: 8 turns/mm, 40 mm below the head. Full coupling travel is not yet validated.' },
   { label: 'Recessed top-hat deployment bay', detail: 'The Ø100 mm crown has a nominal Ø88 mm bay recessed 17 mm. A central folded parachute, two lateral shroud bundles and one piano-wire antenna stowed in a perimeter groove remain below the rim. A carrier-roof breakaway line pulls the coil upright after probe release; a separate line extracts the parachute. Packed volume, deployment and RF remain unverified.' },
 ] as const;
@@ -281,12 +281,16 @@ module nose_and_auger(){
     translate([lower_od/2+5.7,0,nose_z+.5]) screw_head(2.65,1);
   sampler_rotor();
 }
+// OpenSCAD negative twist makes the modeled flight advance in +azimuth as Z
+// increases. Negative shaft rotation (CW seen from +Z) lifts at fixed azimuth.
+auger_flight_twist_deg_per_mm=-17;
+function auger_flight_radius()=norm([auger_d*.50,.55]);
 module sampler_rotor(phase=0){
   // Reuse the installed shaft/flight geometry, not a second auger model.
   color("#adb6b8") rotate([0,0,phase]){
     translate([0,0,auger_tip_z]) cylinder(d=auger_d*.54,h=shoulder_z+23-auger_tip_z);
     flight_h=scraper_floor(scraper_x0)+4-auger_tip_z;
-    translate([0,0,auger_tip_z+1]) linear_extrude(height=flight_h,twist=-flight_h*17,slices=ceil(flight_h*.72))
+    translate([0,0,auger_tip_z+1]) linear_extrude(height=flight_h,twist=flight_h*auger_flight_twist_deg_per_mm,slices=ceil(flight_h*.72))
       translate([auger_d*.20,-.85]) polygon([[0,0],[auger_d*.30,.25],[auger_d*.30,1.4],[0,1.7]]);
   }
 }
@@ -745,6 +749,10 @@ else if(view=="legacy_fail") intersection(){full_lid_sweep(); tools_for_closing(
 else if(view=="park_clearance") intersection(){full_lid_sweep(.5); tools_for_closing();}
 else if(view=="tool_rotor_clearance") intersection(){fixed_scraper();annular_volume_vials(dose_clock);}
 else if(view=="auger_tool_clearance") intersection(){nose_and_auger();tools_for_closing();}
+else if(view=="auger_swept_tool_clearance") intersection(){
+  tools_for_closing();
+  translate([0,0,rim_z-1]) cylinder(r=auger_flight_radius()+.15,h=35,$fn=104);
+}
 else if(view=="shield_collar_clearance") intersection(){load_sleeve();scraper_collection_shield();}
 else if(view=="dose_clearance") intersection(){integrated_wiper();annular_volume_vials(dose_clock);}
 else if(view=="dose_cavity"||view=="dose_cavity_low"||view=="dose_cavity_high") difference(){

@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
+import math
 import struct
 import subprocess
 import tempfile
@@ -30,8 +31,34 @@ with tempfile.TemporaryDirectory() as tmp:
     assert start > 5 and 19 < end < 20
     assert abs((za-zb)-(end-start)) < 1e-4, 'Expected 45 degrees down toward the vial'
     print(f'Native chute floor: {end-start:.2f} mm radial run, {za-zb:.2f} mm drop')
+    bore = float(re.search(r'^scraper_shield_bore=([.\d]+);',raw,re.M)[1])
+    segments = int(re.search(r'^\$fn=(\d+);',raw,re.M)[1])
+    min_radial = bore/2*math.cos(math.pi/segments)-math.hypot(5,.55)
+    assert .19 < min_radial < .23, min_radial
+    print(f'Shield Ø{bore:g}: minimum modeled radial gap {min_radial:.3f} mm')
+    # Measure the helix sign from native mesh vertices near its outer edge
+    # at successive Z slices; do not assume OpenSCAD twist uses the right-hand rule.
+    rotor_src=directory/'rotor.scad'
+    rotor_src.write_text(defs + 'sampler_rotor();\n')
+    rotor_mesh=directory/'rotor.stl'
+    subprocess.run(['openscad','--hardwarnings','--export-format','binstl','-o',str(rotor_mesh),str(rotor_src)],
+                   check=True,capture_output=True)
+    slices={}
+    for row in struct.iter_unpack('<12fH',rotor_mesh.read_bytes()[84:]):
+        for i in (3,6,9):
+            x,y,z=row[i:i+3]
+            if math.hypot(x,y)>4.96 and 209<z<225:
+                slices.setdefault(z,set()).add(math.atan2(y,x))
+    section=list(sorted(slices.items()))
+    assert len(section)>=5
+    def center(angles):
+        return math.atan2(sum(math.sin(a) for a in angles),sum(math.cos(a) for a in angles))
+    for (z0,angles0),(z1,angles1) in zip(section,section[1:]):
+        delta=(center(angles1)-center(angles0)+math.pi)%(2*math.pi)-math.pi
+        assert abs(math.degrees(delta)/(z1-z0)-17)<.03
+    print('Native helix increases +17° per mm in Z: clockwise shaft rotation lifts.')
     cases = ['park_clearance','dose_clearance','dose_cavity','dose_cavity_low',
-             'dose_cavity_high','tool_rotor_clearance','auger_tool_clearance','full_stroke','shield_collar_clearance']
+             'dose_cavity_high','tool_rotor_clearance','auger_tool_clearance','full_stroke','auger_swept_tool_clearance','shield_collar_clearance']
     def check(case):
         args = ['-D','view="auger_tool_clearance"','-D','auger_tip_z=-40'] if case=='full_stroke' else ['-D',f'view="{case}"']
         trap = directory/f'{case}.stl'

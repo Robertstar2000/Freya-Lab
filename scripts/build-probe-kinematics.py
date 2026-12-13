@@ -250,15 +250,15 @@ rect(x+84,y+101,28,102,'#ffffff')
 ln(x+98,y+97,x+98,y+245,teal,3)
 for k in range(9):
     ln(x+86,y+107+k*15,x+110,y+116+k*15,teal,1.6)
-arc_arrow(x+98,y+210,20,20,275)
+arc_arrow(x+98,y+210,20,275,20)
 arrow(x+57,y+114,x+57,y+188,orange)
-tag(x+19,y+254,'AUGER TURNS')
+tag(x+19,y+254,'AUGER: CW FROM ABOVE')
 # Stationary curved back lip is shown in section, with a clear bore around
 # the rotor and the near-side lip cut away to expose the handoff.
 poly([(x+70,y+239),(x+77,y+237),(x+85,y+228),(x+85,y+222),(x+74,y+225)],'#b8733b')
 poly([(x+110,y+226),(x+121,y+224),(x+121,y+228),(x+110,y+233)],'#d6a46f')
 arrow(x+107,y+251,x+118,y+233,orange,1.25)
-tag(x+270,y+260,'SLOPED COLLECTION SHIELD',orange)
+tag(x+270,y+260,'CLOSE-FIT SHIELD: Ø10.5 MM',orange)
 ln(x+264,y+257,x+122,y+233,muted,.8)
 poly([(x+110,y+226),(x+186,y+150),(x+186,y+157),(x+110,y+233)],'#b8733b')
 ln(x+141,y+203,x+175,y+222,muted,2.5)

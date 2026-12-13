@@ -104,8 +104,8 @@ add('radio-board','Probe radio board and mounts','23 × 23 mm concept board enve
 add('external-gusset','Integral triangular shoulder rib detail','Reference feature, not a discrete part. Six ribs print with each shell half; 4 mm typical web and 32 mm drop.','shoulder_gusset();')
 add('reinforced-shoulder','Top-hat shoulder with all twelve gussets','Source-native shoulder band. Gussets stay within Ø100 mm and sit 15 degrees off the two shell seams; no impact qualification.','reinforced_shouldering();')
 
-add('scraper-rotor','Scraper, auger rotor and receiving vial','Installed relationship: Ø11.2 mm shield bore around the Ø10 mm nominal auger, 45° chute and one vial mouth at +5° dose dwell.','fixed_scraper(); integrated_tool_web(); integrated_wiper(); intersection(){sampler_rotor();translate([-7,-7,rim_z-18]) cube([14,14,50]);} intersection(){rotate([0,0,dose_clock]) translate([0,0,vial_z]) vial();translate([-25,-25,rim_z-12]) cube([50,50,13]);}')
-add('scraper-shield','Sloped collection shield and chute handoff','Cut from the same fixed-scraper model: the Ø11.2 mm center bore clears the rotor, and the sloped catch surface opens toward the chute.','scraper_collection_shield();')
+add('scraper-rotor','Scraper, auger rotor and receiving vial','Installed relationship: Ø10.5 mm shield bore around the Ø10 mm nominal auger, 45° chute and one vial mouth at +5° dose dwell.','fixed_scraper(); integrated_tool_web(); integrated_wiper(); intersection(){sampler_rotor();translate([-7,-7,rim_z-18]) cube([14,14,50]);} intersection(){rotate([0,0,dose_clock]) translate([0,0,vial_z]) vial();translate([-25,-25,rim_z-12]) cube([50,50,13]);}')
+add('scraper-shield','Sloped collection shield and chute handoff','Cut from the same fixed-scraper model: the Ø10.5 mm center bore clears the rotor, and the sloped catch surface opens toward the chute.','scraper_collection_shield();')
 
 # Fixed axes expressed as OpenSCAD rotations before native projection.
 VIEWS=('FRONT / FROM +Y','RIGHT / FROM +X','TOP / FROM +Z')

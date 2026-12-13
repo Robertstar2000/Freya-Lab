@@ -1,5 +1,5 @@
 {
-  "sourceSha256": "cebb312ccc4bb050c70728a8596054c00e6843f2ed55d636b18d41d4eae255bc",
+  "sourceSha256": "28e5a4829c7dbe7509c8cdf97484a73248b3e1b3a586f54b9162a937d0fcd24f",
   "pdf": "probe-three-view-sheets.pdf",
   "drawings": [
     {
@@ -370,14 +370,14 @@
       "id": "scraper-rotor",
       "title": "Scraper, auger rotor and receiving vial",
       "page": 53,
-      "description": "Installed relationship: Ø11.2 mm shield bore around the Ø10 mm nominal auger, 45° chute and one vial mouth at +5° dose dwell.",
+      "description": "Installed relationship: Ø10.5 mm shield bore around the Ø10 mm nominal auger, 45° chute and one vial mouth at +5° dose dwell.",
       "svg": "three-view-scraper-rotor.svg"
     },
     {
       "id": "scraper-shield",
       "title": "Sloped collection shield and chute handoff",
       "page": 54,
-      "description": "Cut from the same fixed-scraper model: the Ø11.2 mm center bore clears the rotor, and the sloped catch surface opens toward the chute.",
+      "description": "Cut from the same fixed-scraper model: the Ø10.5 mm center bore clears the rotor, and the sloped catch surface opens toward the chute.",
       "svg": "three-view-scraper-shield.svg"
     }
   ]

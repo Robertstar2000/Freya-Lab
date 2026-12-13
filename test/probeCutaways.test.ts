@@ -42,6 +42,6 @@ test('feed close-up aligns the rotating layer and shows the fall from above the 
  assert.ok(flightTop[1]<shieldCatch[1] && shieldCatch[1]<inlet[1]);
  assert.ok(inlet[1]<outlet[1] && outlet[1]<drop[1]);
  assert.ok(inlet[0]<outlet[0]);
- for(const name of ['feed-base','feed-rotor-0','feed-rotor-1','feed-rotor-2','feed-rotor-3'])
+ for(const name of ['feed-rotor-0','feed-rotor-1','feed-rotor-2','feed-rotor-3'])
   assert.deepEqual(frames[name],frames.feed);
 });

@@ -21,7 +21,7 @@ scraper_z=206; // underside at the outlet
 scraper_slope=45; // degrees below horizontal, moving radially outward
 scraper_x0=5.2;
 scraper_x1=19.5;
-scraper_shield_bore=11.2;
+scraper_shield_bore=10.5;
 scraper_shield_r=7.9;
 function scraper_floor(x)=scraper_z+(scraper_x1-x)*tan(scraper_slope);
 
@@ -223,12 +223,16 @@ module nose_and_auger(){
     translate([lower_od/2+5.7,0,nose_z+.5]) screw_head(2.65,1);
   sampler_rotor();
 }
+// OpenSCAD negative twist makes the modeled flight advance in +azimuth as Z
+// increases. Negative shaft rotation (CW seen from +Z) lifts at fixed azimuth.
+auger_flight_twist_deg_per_mm=-17;
+function auger_flight_radius()=norm([auger_d*.50,.55]);
 module sampler_rotor(phase=0){
   // Reuse the installed shaft/flight geometry, not a second auger model.
   color("#adb6b8") rotate([0,0,phase]){
     translate([0,0,auger_tip_z]) cylinder(d=auger_d*.54,h=shoulder_z+23-auger_tip_z);
     flight_h=scraper_floor(scraper_x0)+4-auger_tip_z;
-    translate([0,0,auger_tip_z+1]) linear_extrude(height=flight_h,twist=-flight_h*17,slices=ceil(flight_h*.72))
+    translate([0,0,auger_tip_z+1]) linear_extrude(height=flight_h,twist=flight_h*auger_flight_twist_deg_per_mm,slices=ceil(flight_h*.72))
       translate([auger_d*.20,-.85]) polygon([[0,0],[auger_d*.30,.25],[auger_d*.30,1.4],[0,1.7]]);
   }
 }
@@ -688,6 +692,10 @@ else if(view=="legacy_fail") intersection(){full_lid_sweep(); tools_for_closing(
 else if(view=="park_clearance") intersection(){full_lid_sweep(.5); tools_for_closing();}
 else if(view=="tool_rotor_clearance") intersection(){fixed_scraper();annular_volume_vials(dose_clock);}
 else if(view=="auger_tool_clearance") intersection(){nose_and_auger();tools_for_closing();}
+else if(view=="auger_swept_tool_clearance") intersection(){
+  tools_for_closing();
+  translate([0,0,rim_z-1]) cylinder(r=auger_flight_radius()+.15,h=35,$fn=104);
+}
 else if(view=="shield_collar_clearance") intersection(){load_sleeve();scraper_collection_shield();}
 else if(view=="dose_clearance") intersection(){integrated_wiper();annular_volume_vials(dose_clock);}
 else if(view=="dose_cavity"||view=="dose_cavity_low"||view=="dose_cavity_high") difference(){

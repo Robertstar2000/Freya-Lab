@@ -391,7 +391,7 @@ def main():
     process=subprocess.run(['openscad','--version'],capture_output=True,text=True,check=True);engine=(process.stdout+process.stderr).strip()
     records={'engine':engine,'baseline':'15-slot carousel, auger collection shield, two-cell power bay and reinforced top hat','designNotes':[
         {'title':'Seated sample collection shield',
-         'reason':'A nonrotating sloped shield with a nominal Ø11.2 mm bore catches material shed above the chute. The relieved flange and chute handoff are nominal geometry only; soil transfer and flange strength remain unverified.'},
+         'reason':'A nonrotating sloped shield with a nominal Ø10.5 mm bore catches material shed above the chute. The relieved flange and chute handoff are nominal geometry only; soil transfer and flange strength remain unverified.'},
         {'title':'Twelve external shoulder gussets',
          'reason':'Six curved triangular webs are integral to each clamshell print, at 30° pitch and 15° off the seams; they connect the lower shell to the top hat within the nominal Ø100 mm exterior. This is a conceptual load path, not verified penetration survival.'},
         {'title':'Dedicated two-cell primary battery envelope',

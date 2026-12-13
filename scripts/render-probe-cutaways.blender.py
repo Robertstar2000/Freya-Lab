@@ -11,7 +11,7 @@ wd=Path(sys.argv[sys.argv.index('--')+1])
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
 scene.render.engine='CYCLES'
-scene.cycles.samples=40
+scene.cycles.samples=22
 scene.cycles.use_denoising=False
 scene.cycles.max_bounces=6
 scene.render.image_settings.file_format='PNG'
@@ -99,23 +99,16 @@ feed_target=(7,0,209)
 feed_eye=(35,-155,78)
 feed_scale=60
 feed_marks={'augerLow':(4.0,-1.5,194),'flightTop':(4.4,-.8,224.5),
-           'shield':(-5.0,-4,223.9),'catch':(4.9,-4.1,221.95),
+           'shield':(-5.0,-4,223.9),'catch':(4.7,-3.8,222.05),
            'inlet':(6.65,0,220.05),'outlet':(19.18,0,207.6),'drop':(19.18,0,200.7),
            'motor':(16.1,-2.7,219.9)}
 frames['feed']=setup('feed',['feedVial','tool','feedRotor'],feed_target,feed_eye,feed_scale,0,feed_marks)
-frames['feed-base']=setup('feed-base',['feedVial','tool'],feed_target,feed_eye,feed_scale,0,feed_marks)
-scene.render.film_transparent=True
-background.hide_render=True
-scene.render.image_settings.color_mode='RGBA'
-scene.cycles.samples=20
 for j in range(4):
  name=f'feed-rotor-{j}'
  objects['feedRotor'].rotation_euler.z=pi*j/2
- frames[name]=setup(name,['feedRotor'],feed_target,feed_eye,feed_scale,0,feed_marks)
-scene.render.film_transparent=False
-scene.render.image_settings.color_mode='RGB'
-scene.cycles.samples=40
-background.hide_render=False
+ # Keep the shield in the depth buffer for all four photos so that the
+ # near rim never disappears behind the rotating flight.
+ frames[name]=setup(name,['feedVial','tool','feedRotor'],feed_target,feed_eye,feed_scale,0,feed_marks)
 frames['park']=setup('park',['home','tool','auger'],(0,0,199),(20,46,330),76,0,
              {'wiper':(17,-2.08,204),'home':(17,0,200)})
 # Two enlarged views of the exact sensor assemblies. Turn the dry-side vial
