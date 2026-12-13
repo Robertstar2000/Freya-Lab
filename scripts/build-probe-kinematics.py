@@ -27,6 +27,10 @@ lead=datum('auger_axial_lead_mm_per_rev')
 assert abs(turns*lead-1)<1e-9
 lift=datum('seal_lift')
 scraper=datum('scraper_z')
+slope=datum('scraper_slope')
+x0,x1=(datum(k) for k in ('scraper_x0','scraper_x1'))
+assert slope==45
+run=x1-x0
 step=360/slots
 output=cad/'probe-drawings'
 output.mkdir(exist_ok=True)
@@ -75,7 +79,7 @@ rect(0,H-103,W,103,navy)
 label(31,H-29,'FREYA  /  PROBE ENGINEERING  /  MOTION STUDY  K-01',10.8,True,'#9de3e0')
 label(31,H-62,'Probe kinematics and operating sequence',30,True,'#ffffff')
 label(31,H-84,'Common A/B probe geometry  •  14 wedge stations  •  Nominal design datums in mm',11.5,False,'#c3dbe3')
-label(W-212,H-30,'DECEMBER 12 BASELINE',10.5,True,'#ffffff')
+label(W-212,H-30,'DECEMBER 13 BASELINE',10.5,True,'#ffffff')
 label(W-212,H-49,'CONCEPT  /  NOT FOR FABRICATION',9.2,True,'#c3dbe3')
 
 x0=31; panel_y=183; panel_h=537; w=254; gap=12
@@ -101,7 +105,7 @@ def shell(cx):
     for s in (-1,1):
         rect(cx+s*15-4.7,zz(base),9.4,zz(rim)-zz(base),amber,orange,2)
         rect(cx+s*15-3.6,zz(base)-2,7.2,2,teal,None,1)
-    rect(cx+7,zz(scraper)+1,24,2.2,orange)
+    ln(cx+x0*sc,zz(scraper+run),cx+x1*sc,zz(scraper),orange,2)
 
 def moving(cx,feed,lid):
     z=zz(-feed)
@@ -198,7 +202,7 @@ rect(0,H-101,W,101,navy)
 label(31,H-29,'FREYA  /  PROBE ENGINEERING  /  MOTION DETAIL  K-02',10.8,True,'#9de3e0')
 label(31,H-62,'Scrape, fill, wipe and seal',30,True,'#ffffff')
 label(31,H-83,'15 slots / 14 vials  •  Sequence and relative motion  •  Local views, not to scale',11.5,False,'#c3dbe3')
-label(W-212,H-30,'DECEMBER 12 BASELINE',10.5,True,'#ffffff')
+label(W-212,H-30,'DECEMBER 13 BASELINE',10.5,True,'#ffffff')
 label(W-212,H-49,'CONCEPT  /  NOT FOR FABRICATION',9.2,True,'#c3dbe3')
 
 def lines(x,y,text,w,size=10,color=grey,line_height=14):
@@ -239,7 +243,7 @@ def tag(x,y,s,c=teal):
 
 # A: only auger and grains move; chute and sleeve are stationary.
 tile(xL,yu,'A','Scrape at the fixed outlet','Section through the auger centerline and fill station.',
-     'The fixed scraper strips dry regolith from the auger. The eccentric-weight motor pulses beneath a raised scraper tab, above the lid path, to assist flow into one parked vial.')
+     'A fixed 45° chute slopes down from the auger to the parked vial. The eccentric motor pulses beneath a raised tab to assist flow.')
 x=xL;y=yu
 rect(x+70,y+97,56,107,pale,linec,3)
 rect(x+84,y+101,28,102,'#ffffff')
@@ -249,25 +253,28 @@ for k in range(6):
 arc_arrow(x+98,y+210,20,20,275)
 arrow(x+57,y+114,x+57,y+188,orange)
 tag(x+19,y+235,'AUGER TURNS')
-rect(x+107,y+178,105,8,'#b8733b',None,2)
-ln(x+132,y+186,x+132,y+215,muted,2.5)
-ln(x+132,y+215,x+174,y+222,muted,2.5)
+poly([(x+110,y+226),(x+186,y+150),(x+186,y+157),(x+110,y+233)],'#b8733b')
+ln(x+141,y+203,x+175,y+222,muted,2.5)
+ln(x+110,y+226,x+157,y+226,muted,.6,(2,2))
+p.setStrokeColor(HexColor(muted));p.setLineWidth(.65)
+p.arc(x+80,y+196,x+140,y+256,-45,45)
 rect(x+154,y+205,24,14,teal,None,4)
 circ(x+166,y+212,4,'#b9ded8');circ(x+168,y+213,2,'#e1a353')
 for dx in (-1,1):
     o=x+166+dx*15
     ln(o,y+206,o+dx*4,y+210,teal,1.2);ln(o+dx*4,y+210,o,y+214,teal,1.2)
-for a,b in [(111,189),(130,191),(151,189),(171,188),(192,189),(205,188),(215,168),(215,148)]:particle(x+a,y+b)
-arrow(x+122,y+201,x+211,y+201,orange,1.3)
-arrow(x+219,y+179,x+219,y+143,orange,1.3)
-vial(x+194,y+77,59,62,True,True)
-tag(x+270,y+200,'FIXED SCRAPER + FLAT CHUTE',orange)
-ln(x+264,y+197,x+186,y+182,muted,.8)
+for a,b in [(117,231),(128,220),(142,206),(155,193),(167,181),(179,169),(186,151),(186,144)]:particle(x+a,y+b)
+arrow(x+126,y+231,x+184,y+173,orange,1.3)
+arrow(x+186,y+149,x+186,y+140,orange,1.3)
+vial(x+158,y+77,59,62,True,True)
+tag(x+270,y+200,f'FIXED CHUTE: {slope:.0f}° DOWN',orange)
+label(x+270,y+182,f'{run:.1f} mm run / {run:.1f} mm drop',10,False,grey)
+ln(x+264,y+197,x+199,y+165,muted,.8)
 tag(x+270,y+232,'MOTOR BENEATH RAISED TAB',teal)
 ln(x+264,y+227,x+176,y+216,muted,.8)
 tag(x+270,y+129,'OPEN VIAL AT THE FILL STATION')
 tag(x+270,y+110,'ROTOR PARKED')
-ln(x+263,y+124,x+253,y+124,muted,.8)
+ln(x+263,y+124,x+217,y+124,muted,.8)
 
 # B: size-control flow stops before carousel advances, neighboring vials remain undosed.
 tile(xR,yu,'B','Fill and check mass','Section through one sample vial and its neighbors.',
@@ -275,7 +282,7 @@ tile(xR,yu,'B','Fill and check mass','Section through one sample vial and its ne
 x=xR;y=yu
 for i in range(3):
     vial(x+32+i*84,y+99,65,87,i==1,i==1)
-rect(x+110,y+217,78,6,orange,None,2)
+ln(x+114,y+251,x+148,y+217,orange,5)
 arrow(x+148,y+213,x+148,y+190,orange,2)
 for a,b in [(139,208),(145,198),(154,204),(153,190)]:
     particle(x+a,y+b,1.9)

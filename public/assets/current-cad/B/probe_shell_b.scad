@@ -17,7 +17,12 @@ vial_floor=1.6;
 vial_z=102.4;
 vial_h=vial_depth+vial_floor;
 rim_z=vial_z+vial_h;
-scraper_z=206;
+scraper_z=206; // underside at the outlet
+scraper_slope=45; // degrees below horizontal, moving radially outward
+scraper_x0=5.2;
+scraper_x1=19.5;
+function scraper_floor(x)=scraper_z+(scraper_x1-x)*tan(scraper_slope);
+
 seal_lift=12; // [0:20]
 length=298;
 // Crown packaging datum. Chute and antenna packs stay below the top plane.
@@ -216,7 +221,8 @@ module nose_and_auger(){
     translate([lower_od/2+5.7,0,nose_z+.5]) screw_head(2.65,1);
   color("#adb6b8") {
     translate([0,0,auger_tip_z]) cylinder(d=auger_d*.54,h=shoulder_z+23-auger_tip_z);
-    flight_h=rim_z+5-auger_tip_z;
+    // Continue the helix through the inboard lip with the same twist per mm.
+    flight_h=scraper_floor(scraper_x0)+4-auger_tip_z;
     translate([0,0,auger_tip_z+1]) linear_extrude(height=flight_h,twist=-flight_h*17,slices=ceil(flight_h*.72))
       translate([auger_d*.20,-.85]) polygon([[0,0],[auger_d*.30,.25],[auger_d*.30,1.4],[0,1.7]]);
   }
@@ -239,7 +245,11 @@ module load_sleeve(inspect=false){
   }
   color("#8496a2") difference(){
     translate([0,0,rim_z-3.2]) ring(sleeve_od,sleeve_id,scraper_z+15-(rim_z-3.2));
-    translate([0,-4.5,rim_z-2]) cube([12,9,8.8]);
+    // Sloped feed window opens toward the 45 degree chute; the collar retains
+    // its outer material below the window and around the remaining circumference.
+    chute_strip(0,12,-2.05,4.10,-1.0,5.4);
+    // Open the discharge throat above the end of the helix.
+    translate([0,-2.05,scraper_floor(scraper_x0)-.85]) cube([6.2,4.10,7.35]);
   }
   color("#8496a2") translate([0,0,shoulder_z-6]) ring(24,12,5.3);
 }
@@ -320,9 +330,9 @@ module scraper_erm(){
   motor_z=rim_z+17.7;
   translate([15.9,0,motor_z]) scraper_erm_envelope();
   color("#76959e") union(){
-    translate([8.55,-.8,scraper_z+.55]) cube([.85,1.6,11.5]);
+    translate([9.24,1.18,scraper_floor(9.24)+.25]) cube([.55,.58,4.2]);
     hull(){
-      translate([8.75,-.8,rim_z+15.45]) cube([.65,1.6,.50]);
+      translate([9.35,1.19,scraper_floor(9.35)+2.3]) cube([.46,.55,.50]);
       translate([14.1,-1.18,motor_z+2.29]) cube([3.65,2.36,.78]);
     }
   }
@@ -556,17 +566,17 @@ module parking_wedge(h,half_angle=12){
   linear_extrude(height=h)
     polygon([[0,0],[30,-30*tan(half_angle)],[30,30*tan(half_angle)]]);
 }
+// Extrude the radial X/Z profile along Y. The two planar edges share the 45° slope.
+module chute_strip(x0,x1,y,w,base,thickness){
+  translate([0,y+w,0]) rotate([90,0,0]) linear_extrude(height=w)
+    polygon([[x0,scraper_floor(x0)+base],[x1,scraper_floor(x1)+base],
+             [x1,scraper_floor(x1)+base+thickness],[x0,scraper_floor(x0)+base+thickness]]);
+}
 module fixed_scraper(){
-lx=-27;
-ly=-9;
-lz=shoulder_z+8;
-color("#c6a367") translate([5,-1.46,scraper_z]) cube([14.5,2.92,1.05]);
-for(y=[-1.68,1.07]) color("#b58a48") translate([8,y,scraper_z+.78]) cube([11.3,.61,1.4]);
-scraper_erm();
-  // Fixed turnout cheeks narrow only the terminal aperture to 2.50 mm
-  // so the outlet stays above the slightly upstream-offset vial.
-  for(y=[-1.68,1.25]) color("#b58a48")
-    translate([18.2,y,scraper_z+.99]) cube([1.3,.43,1.19]);
+  color("#c6a367") chute_strip(scraper_x0,scraper_x1,-1.46,2.92,0,1.05);
+  for(y=[-1.68,1.07]) color("#b58a48") chute_strip(8,19.3,y,.61,.78,1.4);
+  for(y=[-1.68,1.25]) color("#b58a48") chute_strip(18.2,scraper_x1,y,.43,.99,1.19);
+  scraper_erm();
 }
 module reference_brush(){
 lx=-27;
@@ -591,7 +601,7 @@ module integrated_wiper(){ rotate([0,0,wiper_clock]) wiper_blade(); }
 module integrated_tool_web(){
   // Fixed attach web to the underside of the scraper. Groove, actuator or slide is not needed.
   color("#728695") hull(){
-    translate([10.65,-.64,rim_z+3.95]) cube([1.40,.64,1.14]);
+    translate([10.65,-1.44,scraper_floor(10.65)-.77]) cube([1.40,.45,.94]);
     rotate([0,0,wiper_clock]) translate([10.65,-.39,rim_z+2.32]) cube([1.40,.78,.35]);
   }
 }
@@ -632,6 +642,8 @@ else if(view=="shoulder") reinforced_shouldering();
 else if(view=="cavity") cavity();
 else if(view=="legacy_fail") intersection(){full_lid_sweep(); tools_for_closing(legacy=true);}
 else if(view=="park_clearance") intersection(){full_lid_sweep(.5); tools_for_closing();}
+else if(view=="tool_rotor_clearance") intersection(){fixed_scraper();annular_volume_vials(dose_clock);}
+else if(view=="auger_tool_clearance") intersection(){nose_and_auger();tools_for_closing();}
 else if(view=="dose_clearance") intersection(){integrated_wiper();annular_volume_vials(dose_clock);}
 else if(view=="dose_cavity"||view=="dose_cavity_low"||view=="dose_cavity_high") difference(){
   intersection(){drop_corridor();translate([0,0,rim_z-.30]) cylinder(r=22,h=.31);}

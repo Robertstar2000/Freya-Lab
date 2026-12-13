@@ -95,18 +95,18 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
     }
     if(cue==='auger'||cue==='fill'||cue==='settle'||cue==='weigh'||cue==='index'){
       // Fixed to the housing, above the vial rim. Material only moves while a vial is parked.
-      line([[302,235],[353,235]],cue==='fill'?gold:'#caa578',4);
-      line([[317,235],[317,217],[338,213]],muted,1.8);
+      line([[302,204],[353,255]],cue==='fill'?gold:'#caa578',4);
+      line([[317,219],[317,211],[338,213]],muted,1.8);
     }
     if(cue==='fill'||cue==='settle'||cue==='weigh'||cue==='index'){
       if(f.scraperVibrating){
         for(let n=0;n<8;n++){
           const u=(motion+n*.143)%1;
           const x=u<.5?303+50*(u/.5):353;
-          const y=u<.5?231:235+73*((u-.5)/.5);
+          const y=u<.5?200+51*(u/.5):251+57*((u-.5)/.5);
           ellipse(x,y,2.5,2.5,gold);
         }
-        text('FIXED SCRAPER',411,249,13,gold,true);line([[405,244],[350,244]],gold,1);
+        text('45° SCRAPER CHUTE',411,249,13,gold,true);line([[405,244],[350,252]],gold,1);
         ellipse(332,218,7,3,teal);
         for(const d of [-1,1]) line([[332+d*9,214],[332+d*13,218],[332+d*10,222]],teal,1.3);
         text('VIBRATOR PULSING',407,271,11,teal,true);
@@ -124,7 +124,7 @@ export function drawGroundScienceScene(ctx: CanvasRenderingContext2D, progress: 
     if(cue==='index'){
       arrow(242,390,376,390,teal);
       text(`${VIAL_STEP_DEG.toFixed(0)}° CW STEP · DOSING OFF`,228,417,13,teal,true);
-      text('FIXED SCRAPER',411,249,13,gold,true);line([[405,244],[350,244]],gold,1);
+      text('45° SCRAPER CHUTE',411,249,13,gold,true);line([[405,244],[350,252]],gold,1);
     }
     if(cue==='brush'){
       line([[402,237],[363,237],[365,249],[404,249]],gold,3);

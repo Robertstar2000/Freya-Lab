@@ -61,9 +61,9 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     verification:'Measure chute-stabilized impact, hardware survival and actual acquisition depth across representative terrain.',
   },{
     id:'P-02',group:'Probe & sampling',scope:'2029 precursor',
-    requirement:'Use the same mini stepper to rotate and advance the center auger inside the stationary structural sleeve. Target 8 auger revolutions per mm of axial descent and a maximum 40 mm stroke below the head (0.125 mm/rev; 320 turns end to end). Fit an enclosed eccentric-weight vibration motor beneath the fixed scraper to assist dry transfer to the parked vial. No-regolith controls shall bypass dosing and vibration.',
-    source:'December 10 pitch, slide 8; December 12 owner-specified auger feed',
-    evidence:'OpenSCAD records the nominal rate and stroke; the torque-transfer, feed, clearance and sample delivery at full extension are not validated.',
+    requirement:'Use the same mini stepper to rotate and advance the center auger inside the stationary structural sleeve. Target 8 auger revolutions per mm of axial descent and a maximum 40 mm stroke below the head (0.125 mm/rev; 320 turns end to end). Slope the fixed chute 45° below horizontal from the central auger to the vial opening. Fit an enclosed eccentric-weight vibration motor beneath the fixed scraper to assist dry transfer to the parked vial. No-regolith controls shall bypass dosing and vibration.',
+    source:'December 10 pitch, slide 8; December 12 auger feed and December 13 scraper angle',
+    evidence:'OpenSCAD records the nominal rate, stroke and 45° feed floor; the torque-transfer, feed, clearance and sample delivery at full extension are not validated.',
     verification:'Measure travel over 320 turns. Verify coupling and stops, then test assisted flow, bridging and carryover with coarse and fines-rich Mars simulants at Mars gravity.',
   },{
     id:'P-03',group:'Probe & sampling',scope:'2029 precursor',

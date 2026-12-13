@@ -81,7 +81,7 @@ item(413,144,334,'UNCHANGED', 'Fourteen piezos and lid MEMS, the 40 mm / 320-tur
 p.showPage()
 head(2,'A fixed blade follows the scraper','Test the compliant blade first; keep the brush as the comparator. No retracting actuator.')
 table([
- ('DOSE / WEIGH','Viewed from above, park the receiving vial +5° upstream of the scraper. The wiper is 7° clockwise downstream, so it sits in the gap off both rims. The modeled 2.50 mm terminal chute outlet remains within the cavity at nominal and ±0.35° example stop errors; do not infer a demonstrated flow rate.'),
+ ('DOSE / WEIGH','Viewed from above, park the receiving vial +5° upstream of the scraper. The wiper is 7° clockwise downstream, so it sits in the gap off both rims. The fixed chute slopes 45° down from the auger. Its 2.50 mm outlet remains over the cavity at nominal and ±0.35° example stop errors; do not infer a demonstrated flow rate.'),
  ('ADVANCE / WIPE','Pulse the scraper ERM only while dosing. Stop and settle before bottom-piezo resonance readout. Then advance 24° clockwise. The fixed blade sweeps the departing rim. After the last dose or tare, do a final clockwise pass with the lid held up and vibration off.'),
  ('HOME / SEAL / MIX','Confirm empty home 00 beneath the scraper and wiper, then lower the common cover once. Release isolated media only after closing and mix each vial independently. A wiper is not a seal.'),
  ('WHY TRY A BLADE?','A flexible edge can lift larger grit without bristles; it can also redeposit dust, abrade a seal land or raise indexing torque. Fit a low-preload replaceable prototype and test a debris capture geometry that does not dump into open wells or the rotor running clearance.'),

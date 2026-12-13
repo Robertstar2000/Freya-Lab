@@ -18,6 +18,7 @@ test('December 12 design matches fourteen indexed wedge vials',()=>{
  assert.ok(Math.abs(getMasterProbeGeometry({...createDefaultScad('A'),carouselIndex:13}).vialCenters[13].y-16*Math.sin(5*Math.PI/180))<1e-12);
  assert.equal(MASTER_PROBE_VISUAL_MAP.length,8);
  assert.equal(g.crownRecessDepthMm,17);assert.equal(g.crownBayDiameterMm,88);
+ assert.equal(g.scraperSlopeDeg,45);assert.equal((g.scraperOutletMm-g.scraperInletMm).toFixed(1),'14.3');
 });
 test('static and state-driven OpenSCAD downloads emit the same current probe model',()=>{
  const state=createDefaultState('A'); const sim=runFreyaSimulation(state);

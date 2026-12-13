@@ -18,8 +18,8 @@ export const SANDSTONE_SENSITIVITY = [40, PRESSURE_ASSAY_REFERENCE.speedMps, 60]
 export const PRESSURE_ASSAY_TRADES = [
   {
     title: 'Vibration-assisted transfer at the fixed scraper',
-    selected: 'Add an enclosed eccentric rotating mass (ERM) motor to the underside of a raised tab on the fixed scraper, above the lid path. The 6 × 2.5 mm motor envelope is a packaging candidate, not a selected flight part. Pulse only with a sample vial parked; switch off and wait for the vibration to settle before checking the dose with the bottom piezo.',
-    trade: 'Vibration can assist flow without lifting the scraper or steepening the entire chute. Fines may still bridge or cling, and a motor can couple into the vial, seals and sensitive resonance measurement. It adds mass, power and a post-impact retention requirement.',
+    selected: 'Use a fixed 45° downward chute from the center auger to the vial opening. Mount the enclosed eccentric rotating mass (ERM) motor beneath its raised tab, above the lid path. The 6 × 2.5 mm motor envelope is a packaging candidate, not a selected flight part. Pulse only with a sample vial parked; switch off and wait for the vibration to settle before checking the dose with the bottom piezo.',
+    trade: 'The 45° slope lets gravity assist transfer. Vibration remains available during dosing; neither guarantees flow at Mars gravity. Fines may still bridge or cling, and a motor can couple into the vial, seals and sensitive resonance measurement. It adds mass, power and a post-impact retention requirement.',
     verify: 'Check swept clearance with the closed and lifted lids; test flow, carryover, cold starting, post-impact retention, and settling time with coarse and fines-rich Mars simulants at Mars gravity. Do not index an unconfirmed sample dose.',
   },{
     title: 'Single-ring wedge carousel',

@@ -48,7 +48,7 @@ export function ProbeDrawingLibrary() {
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <article className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
         <h3 className="font-bold text-slate-950">Probe kinematic drawing</h3>
-        <p className="text-sm text-slate-700">Follow the auger’s 40 mm descent and 24° clockwise index on sheet 1. Sheet 2 shows the fixed scraper’s underside vibrator, single-vial filling, motor-off settling before weighing, the fixed trailing wiper, and slot-00 closure.</p>
+        <p className="text-sm text-slate-700">Follow the auger’s 40 mm descent and 24° clockwise index on sheet 1. Sheet 2 shows the 45° scraper chute, underside vibrator, single-vial filling, motor-off settling before weighing, the fixed trailing wiper, and slot-00 closure.</p>
         <div className="flex flex-wrap gap-2">
           <a className={style} href={base + 'probe-kinematics.pdf#page=1'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open motion drawing (PDF)</a>
           <a className={style} href={base + 'probe-kinematics.pdf#page=2'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open scraper, fill, wipe and seal (PDF)</a>

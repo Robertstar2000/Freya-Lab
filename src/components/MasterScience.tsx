@@ -103,7 +103,7 @@ export function MasterPressureSimulation(){
  const resetSequence=()=>{setPlaying(false);setAutoPrep(false);setHours(0);setPrep(createInteractivePrep())};
  const statusText:Record<typeof prep.stage,[string,string,string]>={
   lift:['Lift the top and unseal','The common top lifts off the individual sterile vial rims.','Lift top and unseal'],
-  auger:['Raise regolith through the center','The center auger rotates inside a fixed load-bearing sleeve and raises regolith to the fixed scraper at the top.','Deliver regolith to scraper'],
+  auger:['Raise regolith through the center','The center auger rotates inside a fixed load-bearing sleeve and raises regolith to the fixed scraper at the top. The chute leads down at 45° to the vial.','Deliver regolith to scraper'],
   fill:['Position one vial under the fixed scraper',!acceptsMarsSample?'This provisional control receives no Mars regolith. Check its precharged or blank state against its own tare.':hasDose?'Pulse the scraper motor to assist a demonstration dose into the parked vial. Flow achieved in hardware is not assumed.':'No additional dose is allowed at the demo target or mass cutoff. A resonance readout is still needed. ',hasDose?'Pulse motor and dose vial':'Proceed to resonance check'],
   settle:['Stop motor and settle','The scraper motor is off. Hold the rotor still and let residual vibration settle before reading resonance. The demo wait is not a flight timing requirement.','Confirm settled'],
   weigh:['Check mass by resonance','Read the bottom piezo against the dry tare. For a dosed vial, repeat below the demonstration setpoint and stop before indexing; for an undosed control, check its own tare.','Measure mass by resonance'],
