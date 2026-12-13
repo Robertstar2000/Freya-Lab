@@ -243,16 +243,23 @@ def tag(x,y,s,c=teal):
 
 # A: only auger and grains move; chute and sleeve are stationary.
 tile(xL,yu,'A','Scrape at the fixed outlet','Section through the auger centerline and fill station.',
-     'A fixed 45° chute slopes down from the auger to the parked vial. The eccentric motor pulses beneath a raised tab to assist flow.')
+     'Regolith rises past the chute inlet, shakes off the auger flights and falls onto the stationary shield. The shield feeds the 45° chute and the parked vial.')
 x=xL;y=yu
 rect(x+70,y+97,56,107,pale,linec,3)
 rect(x+84,y+101,28,102,'#ffffff')
-ln(x+98,y+97,x+98,y+215,teal,3)
-for k in range(6):
+ln(x+98,y+97,x+98,y+245,teal,3)
+for k in range(9):
     ln(x+86,y+107+k*15,x+110,y+116+k*15,teal,1.6)
 arc_arrow(x+98,y+210,20,20,275)
 arrow(x+57,y+114,x+57,y+188,orange)
-tag(x+19,y+235,'AUGER TURNS')
+tag(x+19,y+254,'AUGER TURNS')
+# Stationary curved back lip is shown in section, with a clear bore around
+# the rotor and the near-side lip cut away to expose the handoff.
+poly([(x+70,y+239),(x+77,y+237),(x+85,y+228),(x+85,y+222),(x+74,y+225)],'#b8733b')
+poly([(x+110,y+226),(x+121,y+224),(x+121,y+228),(x+110,y+233)],'#d6a46f')
+arrow(x+107,y+251,x+118,y+233,orange,1.25)
+tag(x+270,y+260,'SLOPED COLLECTION SHIELD',orange)
+ln(x+264,y+257,x+122,y+233,muted,.8)
 poly([(x+110,y+226),(x+186,y+150),(x+186,y+157),(x+110,y+233)],'#b8733b')
 ln(x+141,y+203,x+175,y+222,muted,2.5)
 ln(x+110,y+226,x+157,y+226,muted,.6,(2,2))

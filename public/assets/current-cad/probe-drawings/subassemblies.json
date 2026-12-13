@@ -1,5 +1,5 @@
 {
-  "sourceSha256": "d1bdf76e9ef6e414b53767d12a6db6c7362b7ea4d2eb4eab689da0d276be022f",
+  "sourceSha256": "cebb312ccc4bb050c70728a8596054c00e6843f2ed55d636b18d41d4eae255bc",
   "pdf": "probe-three-view-sheets.pdf",
   "drawings": [
     {
@@ -55,14 +55,14 @@
       "id": "feed-collar",
       "title": "Slotted outlet collar",
       "page": 8,
-      "description": "Fixed sleeve outlet window relieved for the 45-degree feed floor. Strength at the reduced section is unverified.",
+      "description": "Outlet window for the 45° chute; the upper sleeve flange has a separate shallow seat and keyed exit.",
       "svg": "three-view-feed-collar.svg"
     },
     {
       "id": "sleeve-flange",
       "title": "Upper sleeve flange",
       "page": 9,
-      "description": "Nominal annular flange at the upper end of the fixed sleeve.",
+      "description": "Nominal annular flange with relieved shield seat and keyed chute exit. Local load capacity is not qualified.",
       "svg": "three-view-sleeve-flange.svg"
     },
     {
@@ -216,7 +216,7 @@
       "id": "scraper",
       "title": "Integrated fixed scraper and wiper head",
       "page": 31,
-      "description": "45 degrees down from the auger to the vial. The chute, ERM mount and fixed blade share the empty parking sector.",
+      "description": "Fixed sloped collection shield encircles the auger bore and hands off to the 45° chute. ERM mount and trailing wiper shown.",
       "svg": "three-view-scraper.svg"
     },
     {
@@ -365,6 +365,20 @@
       "page": 52,
       "description": "Source-native shoulder band. Gussets stay within Ø100 mm and sit 15 degrees off the two shell seams; no impact qualification.",
       "svg": "three-view-reinforced-shoulder.svg"
+    },
+    {
+      "id": "scraper-rotor",
+      "title": "Scraper, auger rotor and receiving vial",
+      "page": 53,
+      "description": "Installed relationship: Ø11.2 mm shield bore around the Ø10 mm nominal auger, 45° chute and one vial mouth at +5° dose dwell.",
+      "svg": "three-view-scraper-rotor.svg"
+    },
+    {
+      "id": "scraper-shield",
+      "title": "Sloped collection shield and chute handoff",
+      "page": 54,
+      "description": "Cut from the same fixed-scraper model: the Ø11.2 mm center bore clears the rotor, and the sloped catch surface opens toward the chute.",
+      "svg": "three-view-scraper-shield.svg"
     }
   ]
 }

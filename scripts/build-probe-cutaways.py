@@ -28,6 +28,8 @@ objects={
  'dose':'rotor();',
  'lid':'lifted_seal(0);',
  'tool':'fixed_scraper(); integrated_tool_web(); integrated_wiper();',
+ 'feedRotor':'intersection(){sampler_rotor();translate([-7,-7,rim_z-16]) cube([14,14,43]);}',
+ 'feedVial':'rotate([0,0,dose_clock]) translate([0,0,vial_z]) vial();',
  'vial':'intersection(){ vial(); translate([0,-5,-1]) cube([24,10,7]); }',
  'piezo':'bottom_piezo();',
  'pod':'translate([0,0,vial_h+4]) lid_pod();',

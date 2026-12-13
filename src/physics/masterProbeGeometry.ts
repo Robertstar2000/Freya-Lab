@@ -9,7 +9,7 @@ export const MASTER_PROBE = {
   vialOuterRadius: 21, vialWall: 0.4, airGap: 1, rotorOD: 44, rotorBore: 20,
   shellWall: 10, sleeveOD: 18, sleeveID: 12, driveBottom: 68, driveTop: 90,
   crownBayDiameterMm: 88, crownRecessDepthMm: 17,
-  scraperDatum: 206, scraperSlopeDeg: 45, scraperInletMm: 5.2, scraperOutletMm: 19.5, scraperErmDiameterMm: 6, scraperErmThicknessMm: 2.5,
+  scraperDatum: 206, scraperSlopeDeg: 45, scraperInletMm: 5.2, scraperOutletMm: 19.5, scraperShieldBoreMm: 11.2, scraperShieldRadiusMm: 7.9, scraperErmDiameterMm: 6, scraperErmThicknessMm: 2.5,
 } as const;
 export const MASTER_PROBE_VISUAL_MAP = [
   { label: 'Composite shell and penetration head', detail: 'The steel nose retains its intake, piloted load seat, four axial bolt bores and three radial fins. The joint shoulder transfers load in bearing before the retainers. Twelve external shoulder gussets at 30° tie the lower shell into the top hat; they are clocked 15° off both seams. The 10 mm composite shell, rib roots and load spreaders still require impact qualification.' },
@@ -17,7 +17,7 @@ export const MASTER_PROBE_VISUAL_MAP = [
   { label: 'Direct-drive carousel mini stepper', detail: 'A concentric annular mini stepper turns the supported rotor directly, with no reduction gear. Its Ø40 mm motor envelope, 3-point mount and bearing stack fit the 68–90 mm allocation on paper. Motor availability, indexing torque and cold clearances are open.' },
   { label: 'Fourteen wedge-shaped 4 cc working vials', detail: 'Fifteen 24° stations, including one tool parking bay. Fourteen 98 mm wedge cavities retain 0.4 mm independent walls and a 1 mm clear gap. Native model gross is about 4.55 cc, or about 0.55 cc headspace at a 4 cc working charge.' },
   { label: 'Individual lids, MEMS and sonic transducers', detail: 'Fourteen lid pods each depict a seal land, PCB and MEMS package. The carriage uses a rim and bosses rather than a solid plate. The piezo beneath every floor estimates mass by resonance during filling and mixes after resealing.' },
-  { label: 'Fixed scraper/wiper and notched lift ring', detail: 'The fixed chute slopes 45° below horizontal from the central auger toward the vial. The flexible blade trails it by 7° clockwise. A +5° dosing offset puts the blade in the gap while weighing. After the final clockwise pass, park the empty station under the 24° cover relief; fourteen lids close together. Seal force and cleaning are unverified.' },
+  { label: 'Fixed scraper/wiper and notched lift ring', detail: 'A stationary sloped collection shield seats around the rotating center auger without contact. Regolith rises past the inlet, shakes off the flights, and falls onto the shield, which directs it down the 45° chute to the open vial. The flexible blade trails it by 7° clockwise. A +5° dosing offset puts the blade in the gap while weighing. After the final clockwise pass, park the empty station under the 24° cover relief; fourteen lids close together. Seal force and cleaning are unverified.' },
   { label: 'Avionics and separate auger motor', detail: 'The controller mounts to the aft bay wall; separate computer and radio packages mount opposite it. The cassette houses two transverse C-size primary-cell envelopes in a 60 × 57 × 33 mm bay. No optional capacitor is allocated in this design. The separate auger mini stepper still rotates and advances the auger: 8 turns/mm, 40 mm below the head. Full coupling travel is not yet validated.' },
   { label: 'Recessed top-hat deployment bay', detail: 'The Ø100 mm crown has a nominal Ø88 mm bay recessed 17 mm. A central folded parachute, two lateral shroud bundles and one piano-wire antenna stowed in a perimeter groove remain below the rim. A carrier-roof breakaway line pulls the coil upright after probe release; a separate line extracts the parachute. Packed volume, deployment and RF remain unverified.' },
 ] as const;
@@ -61,7 +61,7 @@ export function masterProbeScad(scad: ScadGeometryParams, detail = false, parked
 // Prototype fixed blade wiper; no validation of cleaning, seal leakage or control protection.
 // Closed assay lid notch is separate from the unchanged top-hat parachute and antenna recess.
 $fn=52;
-view="${detail ? 'mechanisms' : 'section'}"; // [section,assembled,mechanisms,carousel,open_lid,vial_detail,plan,crown,crown_empty,breakaway,power,battery,battery_cradle,power_envelope,shoulder,cavity,legacy_fail,park_clearance,dose_clearance,dose_cavity,dose_cavity_low,dose_cavity_high]
+view="${detail ? 'mechanisms' : 'section'}"; // [section,assembled,mechanisms,carousel,open_lid,vial_detail,plan,crown,crown_empty,breakaway,power,battery,battery_cradle,power_envelope,shoulder,scraper_feed,cavity,legacy_fail,park_clearance,dose_clearance,dose_cavity,dose_cavity_low,dose_cavity_high]
 vial_count=${g.count};
 station_count=${g.slotCount};
 index_position=${parked ? 0 : g.rotorStation}; // [0:14]
@@ -79,6 +79,8 @@ scraper_z=${g.scraperZ}; // underside at the outlet
 scraper_slope=${g.scraperSlopeDeg}; // degrees below horizontal, moving radially outward
 scraper_x0=${g.scraperInletMm};
 scraper_x1=${g.scraperOutletMm};
+scraper_shield_bore=${g.scraperShieldBoreMm};
+scraper_shield_r=${g.scraperShieldRadiusMm};
 function scraper_floor(x)=scraper_z+(scraper_x1-x)*tan(scraper_slope);
 
 seal_lift=${g.sealLift}; // [0:20]
@@ -277,9 +279,12 @@ module nose_and_auger(){
   }
   for(a=[0:120:240]) rotate([0,0,a])
     translate([lower_od/2+5.7,0,nose_z+.5]) screw_head(2.65,1);
-  color("#adb6b8") {
+  sampler_rotor();
+}
+module sampler_rotor(phase=0){
+  // Reuse the installed shaft/flight geometry, not a second auger model.
+  color("#adb6b8") rotate([0,0,phase]){
     translate([0,0,auger_tip_z]) cylinder(d=auger_d*.54,h=shoulder_z+23-auger_tip_z);
-    // Continue the helix through the inboard lip with the same twist per mm.
     flight_h=scraper_floor(scraper_x0)+4-auger_tip_z;
     translate([0,0,auger_tip_z+1]) linear_extrude(height=flight_h,twist=-flight_h*17,slices=ceil(flight_h*.72))
       translate([auger_d*.20,-.85]) polygon([[0,0],[auger_d*.30,.25],[auger_d*.30,1.4],[0,1.7]]);
@@ -309,7 +314,14 @@ module load_sleeve(inspect=false){
     // Open the discharge throat above the end of the helix.
     translate([0,-2.05,scraper_floor(scraper_x0)-.85]) cube([6.2,4.10,7.35]);
   }
-  color("#8496a2") translate([0,0,shoulder_z-6]) ring(24,12,5.3);
+  color("#8496a2") difference(){
+    translate([0,0,shoulder_z-6]) ring(24,12,5.3);
+    // Upper flange has a shallow circular seat and a narrow keyed exit;
+    // the remaining annulus is retained. Load capacity at the relief is open.
+    translate([0,0,scraper_floor(scraper_x0)+.61]) cylinder(r=scraper_shield_r+.22,h=6.5);
+    chute_strip(0,12,-2.05,4.10,-1.0,5.4);
+    translate([0,-1.25,scraper_floor(scraper_x0)-.72]) cube([8.1,2.5,7.35]);
+  }
 }
 // Skeletal load bridge: open sight lines over the sensor ring. No strength credit
 // is assigned to unverified ribs, joints or the reduced section around the outlet.
@@ -630,7 +642,39 @@ module chute_strip(x0,x1,y,w,base,thickness){
     polygon([[x0,scraper_floor(x0)+base],[x1,scraper_floor(x1)+base],
              [x1,scraper_floor(x1)+base+thickness],[x0,scraper_floor(x0)+base+thickness]]);
 }
+// Integral saddle above the fixed outlet collar. Its open throat tapers into
+// the unchanged chute; neither the shield nor its bore rotates with the auger.
+module scraper_collection_shield(){
+  z=scraper_floor(scraper_x0);
+  function deck(x)=z+1.27+(scraper_x0-x)*.22;
+  color("#c6a367") difference(){
+    union(){
+      intersection(){
+        translate([0,0,z+.75]) cylinder(r=scraper_shield_r,h=6.5);
+        translate([0,8,0]) rotate([90,0,0]) linear_extrude(height=16)
+          polygon([[-8,deck(-8)-.42],[8,deck(8)-.42],[8,deck(8)+.36],[-8,deck(-8)+.36]]);
+        // Wide catchment around the rotor; funnel sides converge on the chute.
+        translate([0,0,z]) linear_extrude(height=6.5)
+          polygon([[-8,-8],[.8,-8],[7.9,-1.05],[7.9,1.05],[.8,8],[-8,8]]);
+      }
+      // Rear/side upstand, highest behind the auger, leaving the mouth open.
+      intersection(){
+        translate([0,0,z]) ring(scraper_shield_r*2,14.42,7.2);
+        translate([0,8,0]) rotate([90,0,0]) linear_extrude(height=16)
+          polygon([[-8,deck(-8)-.22],[.9,deck(.9)-.22],[.9,deck(.9)+1.2],[-8,deck(-8)+2.45]]);
+        translate([0,0,z]) linear_extrude(height=7.3)
+          polygon([[-8,-8],[.45,-7.9],[1.1,-7.65],[1.1,7.65],[.45,7.9],[-8,8]]);
+      }
+      // Short angled handoff overlaps both the catch deck and chute root.
+      translate([0,1.05,0]) rotate([90,0,0]) linear_extrude(height=2.1)
+        polygon([[5.2,z+.40],[7.8,scraper_floor(7.8)+.56],[7.8,scraper_floor(7.8)+1.12],
+                 [6.3,deck(6.3)+.18],[5.2,deck(5.2)+.12]]);
+    }
+    translate([0,0,z-.5]) cylinder(d=scraper_shield_bore,h=9);
+  }
+}
 module fixed_scraper(){
+  scraper_collection_shield();
   color("#c6a367") chute_strip(scraper_x0,scraper_x1,-1.46,2.92,0,1.05);
   for(y=[-1.68,1.07]) color("#b58a48") chute_strip(8,19.3,y,.61,.78,1.4);
   for(y=[-1.68,1.25]) color("#b58a48") chute_strip(18.2,scraper_x1,y,.43,.99,1.19);
@@ -701,6 +745,7 @@ else if(view=="legacy_fail") intersection(){full_lid_sweep(); tools_for_closing(
 else if(view=="park_clearance") intersection(){full_lid_sweep(.5); tools_for_closing();}
 else if(view=="tool_rotor_clearance") intersection(){fixed_scraper();annular_volume_vials(dose_clock);}
 else if(view=="auger_tool_clearance") intersection(){nose_and_auger();tools_for_closing();}
+else if(view=="shield_collar_clearance") intersection(){load_sleeve();scraper_collection_shield();}
 else if(view=="dose_clearance") intersection(){integrated_wiper();annular_volume_vials(dose_clock);}
 else if(view=="dose_cavity"||view=="dose_cavity_low"||view=="dose_cavity_high") difference(){
   intersection(){drop_corridor();translate([0,0,rim_z-.30]) cylinder(r=22,h=.31);}
@@ -712,6 +757,11 @@ else if(view=="crown") crown_stowage();
 else if(view=="crown_empty") crown_tray();
 else if(view=="breakaway") carrier_breakaway();
 else if(view=="mechanisms") probe_stack(true);
+else if(view=="scraper_feed") {
+  fixed_scraper(); integrated_tool_web(); integrated_wiper();
+  intersection(){sampler_rotor();translate([-7,-7,rim_z-17]) cube([14,14,49]);}
+  rotate([0,0,dose_clock]) translate([0,0,vial_z]) vial();
+}
 else if(view=="open_lid") { rotor(); lifted_seal(12); sample_tools(); }
 else if(view=="vial_detail") {
   vial(); bottom_piezo(); translate([0,0,vial_h+12]) lid_pod();

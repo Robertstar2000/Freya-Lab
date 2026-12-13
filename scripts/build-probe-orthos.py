@@ -55,8 +55,8 @@ add('nose-retainers','Fin retainer heads','Three repeated screw-head envelopes; 
 add('auger','Center auger','Nominal inspection position. The commanded 40 mm stroke is on the motion sheet; threads and stroke engagement are not modeled.',select('nose_and_auger',2))
 add('sleeve','Fixed load sleeve','Intact nominal sleeve, not the sectioned display used for the assembly cutaway.',LS(0))
 add('nose-seat','Piloted compression seat','Model includes the four axial counterbores and stepped load-bearing interfaces.',LS(1))
-add('feed-collar','Slotted outlet collar','Fixed sleeve outlet window relieved for the 45-degree feed floor. Strength at the reduced section is unverified.',LS(2))
-add('sleeve-flange','Upper sleeve flange','Nominal annular flange at the upper end of the fixed sleeve.',LS(3))
+add('feed-collar','Slotted outlet collar','Outlet window for the 45° chute; the upper sleeve flange has a separate shallow seat and keyed exit.',LS(2))
+add('sleeve-flange','Upper sleeve flange','Nominal annular flange with relieved shield seat and keyed chute exit. Local load capacity is not qualified.',LS(3))
 add('load-bridge','Ribbed upper load bridge','Saddle, ribs and three counterbored mounting bosses. The model does not establish strength.', 'upper_load_bridge();')
 add('drive-mounts','Carousel stepper flange and mount','Lower and upper fixed flanges, including their native bolt-circle profiles.',select('drive_and_bearings',2,7))
 add('annular-stepper','Annular carousel stepper envelope','Fixed stator model and repeated exterior blocks. A motor part number has not been selected.',select('drive_and_bearings',3,4))
@@ -78,7 +78,7 @@ add('lift-guides','Lid lift guides and bearing blocks','Repeated guide rods and 
 add('lid-mount','Lid stepper mounting bracket','Offset two-hole bracket with center screw passage.',L(4))
 add('lid-stepper','Lid mini stepper envelope','Ø12 direct-drive motor envelope. No selected motor or torque qualification.',L(5))
 add('lid-screw','Lid lead screw and follower','Native lead-screw and follower envelopes; actual thread shape is not modeled.',L(6,7,8))
-add('scraper','Integrated fixed scraper and wiper head','45 degrees down from the auger to the vial. The chute, ERM mount and fixed blade share the empty parking sector.','fixed_scraper(); integrated_tool_web(); integrated_wiper();')
+add('scraper','Integrated fixed scraper and wiper head','Fixed sloped collection shield encircles the auger bore and hands off to the 45° chute. ERM mount and trailing wiper shown.','fixed_scraper(); integrated_tool_web(); integrated_wiper();')
 add('scraper-erm','Scraper eccentric-weight motor and mount','6 × 2.5 mm nominal coin motor envelope with eccentric marker and raised, captive underside mount; selection and travel clearance unverified.','scraper_erm();')
 add('wiper','Compliant rim wiper envelope','One fixed blade 7 degrees clockwise after the scraper. No retracting actuator; stiffness is unverified.','integrated_wiper();')
 add('pcb','Probe controller board','Controller board on the aft side of the cassette, with four mount bores and header envelopes.',AV(2,5,6,7,8))
@@ -103,6 +103,9 @@ add('radio-board','Probe radio board and mounts','23 × 23 mm concept board enve
 
 add('external-gusset','Integral triangular shoulder rib detail','Reference feature, not a discrete part. Six ribs print with each shell half; 4 mm typical web and 32 mm drop.','shoulder_gusset();')
 add('reinforced-shoulder','Top-hat shoulder with all twelve gussets','Source-native shoulder band. Gussets stay within Ø100 mm and sit 15 degrees off the two shell seams; no impact qualification.','reinforced_shouldering();')
+
+add('scraper-rotor','Scraper, auger rotor and receiving vial','Installed relationship: Ø11.2 mm shield bore around the Ø10 mm nominal auger, 45° chute and one vial mouth at +5° dose dwell.','fixed_scraper(); integrated_tool_web(); integrated_wiper(); intersection(){sampler_rotor();translate([-7,-7,rim_z-18]) cube([14,14,50]);} intersection(){rotate([0,0,dose_clock]) translate([0,0,vial_z]) vial();translate([-25,-25,rim_z-12]) cube([50,50,13]);}')
+add('scraper-shield','Sloped collection shield and chute handoff','Cut from the same fixed-scraper model: the Ø11.2 mm center bore clears the rotor, and the sloped catch surface opens toward the chute.','scraper_collection_shield();')
 
 # Fixed axes expressed as OpenSCAD rotations before native projection.
 VIEWS=('FRONT / FROM +Y','RIGHT / FROM +X','TOP / FROM +Z')

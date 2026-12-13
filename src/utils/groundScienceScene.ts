@@ -1,6 +1,6 @@
 import { DEMO_RELAY_WINDOWS, describeGroundScience, groundScienceCaption, augerCutawayMotion, groundScienceDissolve } from '../physics/groundSciencePlayback';
 import { VIALS, VIAL_COUNT, CAROUSEL_SLOT_COUNT, WIPER_TRAIL_DEG, VIAL_STEP_DEG, VIAL_WORKING_CC, VIAL_WALL_GAP_MM, receivesMarsRegolith } from '../physics/masterPressureAssay';
-import {AUGER_CUTAWAY_FRAMES, getProbeCutaway, selectProbeCutaway} from './probeCutawayAssets';
+import {AUGER_CUTAWAY_FRAMES, FEED_ROTOR_FRAMES, getProbeCutaway, selectProbeCutaway} from './probeCutawayAssets';
 import { MASTER_PROBE } from '../physics/masterProbeGeometry';
 
 // Prior frames are composited as a single opaque raster, so captions and dust
@@ -131,22 +131,39 @@ function paintScienceFrame(ctx: CanvasRenderingContext2D, progress: number, prob
         text('TRAVEL AND GRAIN PATH ILLUSTRATED',49,406,10,'#d2e6ef',true);
         mark('augerOutlet','FIXED SCRAPER ABOVE',386,166);
       } else if(cutKey==='feed'){
-        mark('outlet','45° DOWN TO VIAL',390,253,gold);
-        const [ix,iy]=point('inlet'),[ox,oy]=point('outlet'),[dx,dy]=point('drop'),[ux,uy]=point('augerLow');
-        if(cue==='fill'&&f.scraperVibrating&&render.points.inlet){
-          mark('motor','VIBRATOR ON',65,192);
-          for(let j=0;j<30;j++){
-            // First grains rise on the flight, then shed at the fixed lip, rattle
-            // down the chute, and finally drop into the single parked vial.
+        const spinning=cue==='fill'&&f.scraperVibrating;
+        const base=getProbeCutaway('feed-base');
+        const turn=(motion*4)%1*4, pose=Math.floor(turn);
+        const first=getProbeCutaway(FEED_ROTOR_FRAMES[pose]);
+        const second=getProbeCutaway(FEED_ROTOR_FRAMES[(pose+1)%4]);
+        if(spinning&&base&&first&&second){
+          ctx.drawImage(base.image,ax,ay,aw,ah);
+          ctx.globalAlpha=1;ctx.drawImage(first.image,ax,ay,aw,ah);
+          ctx.globalAlpha=turn-pose;ctx.drawImage(second.image,ax,ay,aw,ah);
+          ctx.globalAlpha=1;ctx.fillStyle=dim;ctx.fillRect(ax,ay,aw,ah);
+          text(filmTitle[cue],49,125,14,ink,true);
+          text('CAD GEOMETRY  ·  ILLUSTRATIVE FINISH AND MOTION',48,438,11,'#cfe2ef',true);
+        }
+        mark('flightTop','ROTATING AUGER',51,164);
+        mark('shield','SLOPED COLLECTION SHIELD',295,170,gold);
+        mark('outlet','45° CHUTE TO VIAL',389,343,gold);
+        const [ix,iy]=point('inlet'),[ox,oy]=point('outlet'),[dx,dy]=point('drop'),
+          [ux,uy]=point('augerLow'),[hx,hy]=point('flightTop'),[sx,sy]=point('catch');
+        if(spinning&&render.points.catch){
+          mark('motor','VIBRATOR ON',386,220);
+          const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
+          for(let j=0;j<32;j++){
             const q=(motion*2+j*.061)%1;
-            const lift=clampUnit(q/.31), slide=clampUnit((q-.31)/.51), fall=clampUnit((q-.82)/.18);
-            const h=(j%4)*.48 + .42;
-            const x=q<.31 ? ux+(ix-ux)*lift+Math.sin(lift*15+j)*3
-                          : q<.82 ? ix+(ox-ix)*slide : ox+(dx-ox)*fall;
-            const y=q<.31 ? uy+(iy-uy)*lift
-                          : q<.82 ? iy+(oy-iy)*slide-3 : oy+(dy-oy)*fall-2;
-            const jitter=q>.31&&q<.82?Math.sin(motion*125+j*3)*(1.6+j%3):0;
-            ellipse(x+(j%5-2)*.82,y+jitter,h,h,j%4===0?'#f2c47d':'#c78950');
+            // Rise above the chute, shed from a turning flight, hit the shield,
+            // then flow through its throat and down the ramp into the parked vial.
+            const rise=clampUnit(q/.28), shed=clampUnit((q-.28)/.19),
+              guide=clampUnit((q-.47)/.15), slide=clampUnit((q-.62)/.23), drop=clampUnit((q-.85)/.15);
+            const x=q<.28?mix(ux,hx,rise)+Math.sin(rise*17+j)*2
+              :q<.47?mix(hx,sx,shed):q<.62?mix(sx,ix,guide):q<.85?mix(ix,ox,slide):mix(ox,dx,drop);
+            const y=q<.28?mix(uy,hy,rise):q<.47?mix(hy,sy,shed*shed)-2*Math.sin(shed*Math.PI)
+              :q<.62?mix(sy,iy,guide):q<.85?mix(iy,oy,slide):mix(oy,dy,drop);
+            const h=1.05+(j%4)*.48, jitter=q>=.47&&q<.85?Math.sin(motion*125+j*3)*1.4:0;
+            ellipse(x+(j%5-2)*.61,y+jitter-1.5,h,h,j%4===0?'#ffd19a':'#d29662');
           }
           if(render.points.motor){
             const [mx,my]=point('motor'),u=(motion*12)%1;

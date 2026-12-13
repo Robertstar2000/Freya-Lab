@@ -12,6 +12,7 @@ The current A/B probe has 14 assay vials, 15 physical slots, and a fixed clockwi
 | Old round vials, geared carrier-release illustration, lab-on-chip | Not reinstated; they conflict with or are superseded by the active baseline. |
 | Capsule and carrier appearance references | Current native component views expose the heat shield, clamshell halves, mating ring, deck, representative carrier latch hardware and mortar parts already modeled. These are not fabricated-part release sheets. |
 | Old eight-cell rack image, extra electronic housings and wiring, propulsion artwork | Not copied as specifications. Part count, routing, materials, and interfaces cannot be recovered reliably from illustrations. Schematic interfaces and CAD envelopes remain distinct. |
+| Sloped auger collection shield | The stationary catch surface seats around the rotor with a nominal Ø11.2 mm bore. The trough narrows into the 45° chute. The relieved collar was checked in CAD; Mars-regolith flow, tolerances and flange strength remain open. |
 | Fixed wiper and slot-00 lid relief | Nominal full-stroke clearance with the integrated tool and empty parking bay. Leakage, independent control protection, final wiper material, cleaning and torque remain open. |
 | Isolated medium path and rotating piezo interconnect | Open, not represented by guessed hardware. |
 | Complete capsule and detached reentry assembly STL and all fabricated part sheets | Not released. Config-specific native component views do not replace assembly validation or a complete controlled parts register. |

@@ -14,7 +14,7 @@ export const ASSAY_STEPS = [
  ['Penetrate & acquire','Begin the illustrated post-impact sequence only if the probe survives and can access suitable regolith.'],
  ['Lift top & unseal','Lift the common top to open the fourteen individually sealed sterile vials.'],
  ['Raise regolith','The auger runs through the center of the carousel and raises regolith to the top.'],
- ['Vibrate the scraper during dosing','The underside eccentric-weight motor pulses while an open sample vial is parked. The two added controls bypass Mars regolith dosing.'],
+ ['Vibrate the scraper during dosing','Above the inlet, the auger sheds grains onto the fixed collection shield. The underside eccentric-weight motor pulses to help guide them down the 45° chute into one parked vial. The two added controls bypass Mars regolith dosing.'],
  ['Stop motor and settle','Switch the scraper motor off and hold the carousel still before reading the piezo.'],
  ['Weigh by resonance','The bottom piezo measures dry regolith against the locked dry tare. Stop dosing at the calibrated mass limit; check the two undosed controls against their own tared state.'],
  ['Index the next vial',`Only then turn the carousel ${VIAL_STEP_DEG.toFixed(0)}° clockwise to the next vial beneath the fixed scraper. Check all fourteen stations.`],

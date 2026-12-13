@@ -50,7 +50,7 @@ def stl(key,mat):
  o=bpy.context.object;o.name=key;o.data.materials.append(mat)
  return o
 objects={k:stl(k,m) for k,m in {'shell':shell,'auger':steel,'drive':drive,'crown':tan,'avionics':board,
- 'home':vmat,'dose':vmat,'lid':topmetal,'tool':brass,'vial':vmat,'piezo':piezo,'pod':topmetal}.items()}
+ 'feedRotor':steel,'feedVial':vmat,'home':vmat,'dose':vmat,'lid':topmetal,'tool':brass,'vial':vmat,'piezo':piezo,'pod':topmetal}.items()}
 def look(o,target):
  o.rotation_euler=(Vector(target)-o.location).to_track_quat('-Z','Y').to_euler()
 
@@ -93,9 +93,29 @@ for k in range(5):
  lift=k*3
  frames[f'lid-{k}']=setup(f'lid-{k}',['home','lid','tool','auger'],(1,0,206),(85,190,103),95,lift,
              {'lid':(15.53,6.91,204+lift),'rim':(12,13.4,202),'auger':(0,0,222)})
-frames['feed']=setup('feed',['dose','lid','tool','auger'],(6,0,206),(64,230,123),77,12,
-             {'inlet':(5.2,0,221.35),'outlet':(19.5,0,207.05),'drop':(19.5,0,201),'augerLow':(4,1,180),
-              'motor':(15.9,0,220.8)})
+# The installed rotor and scraper sit in the same orthographic camera as the
+# single parked vial. Omit neighboring hardware from this inspection view.
+feed_target=(7,0,209)
+feed_eye=(35,-155,78)
+feed_scale=60
+feed_marks={'augerLow':(4.0,-1.5,194),'flightTop':(4.4,-.8,224.5),
+           'shield':(-5.0,-4,223.9),'catch':(4.9,-4.1,221.95),
+           'inlet':(6.65,0,220.05),'outlet':(19.18,0,207.6),'drop':(19.18,0,200.7),
+           'motor':(16.1,-2.7,219.9)}
+frames['feed']=setup('feed',['feedVial','tool','feedRotor'],feed_target,feed_eye,feed_scale,0,feed_marks)
+frames['feed-base']=setup('feed-base',['feedVial','tool'],feed_target,feed_eye,feed_scale,0,feed_marks)
+scene.render.film_transparent=True
+background.hide_render=True
+scene.render.image_settings.color_mode='RGBA'
+scene.cycles.samples=20
+for j in range(4):
+ name=f'feed-rotor-{j}'
+ objects['feedRotor'].rotation_euler.z=pi*j/2
+ frames[name]=setup(name,['feedRotor'],feed_target,feed_eye,feed_scale,0,feed_marks)
+scene.render.film_transparent=False
+scene.render.image_settings.color_mode='RGB'
+scene.cycles.samples=40
+background.hide_render=False
 frames['park']=setup('park',['home','tool','auger'],(0,0,199),(20,46,330),76,0,
              {'wiper':(17,-2.08,204),'home':(17,0,200)})
 # Two enlarged views of the exact sensor assemblies. Turn the dry-side vial

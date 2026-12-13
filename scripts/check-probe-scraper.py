@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert abs((za-zb)-(end-start)) < 1e-4, 'Expected 45 degrees down toward the vial'
     print(f'Native chute floor: {end-start:.2f} mm radial run, {za-zb:.2f} mm drop')
     cases = ['park_clearance','dose_clearance','dose_cavity','dose_cavity_low',
-             'dose_cavity_high','tool_rotor_clearance','auger_tool_clearance','full_stroke']
+             'dose_cavity_high','tool_rotor_clearance','auger_tool_clearance','full_stroke','shield_collar_clearance']
     def check(case):
         args = ['-D','view="auger_tool_clearance"','-D','auger_tip_z=-40'] if case=='full_stroke' else ['-D',f'view="{case}"']
         trap = directory/f'{case}.stl'

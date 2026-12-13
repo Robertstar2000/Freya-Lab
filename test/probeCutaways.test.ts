@@ -34,3 +34,14 @@ test('published renders match the current A/B OpenSCAD source and all camera lan
    }
  }
 });
+
+test('feed close-up aligns the rotating layer and shows the fall from above the inlet into the vial',()=>{
+ const {frames}=JSON.parse(readFileSync('public/assets/probe-cutaways/manifest.json','utf-8'));
+ const {augerLow,flightTop,catch:shieldCatch,inlet,outlet,drop}=frames.feed;
+ assert.ok(augerLow[1]>flightTop[1]);
+ assert.ok(flightTop[1]<shieldCatch[1] && shieldCatch[1]<inlet[1]);
+ assert.ok(inlet[1]<outlet[1] && outlet[1]<drop[1]);
+ assert.ok(inlet[0]<outlet[0]);
+ for(const name of ['feed-base','feed-rotor-0','feed-rotor-1','feed-rotor-2','feed-rotor-3'])
+  assert.deepEqual(frames[name],frames.feed);
+});

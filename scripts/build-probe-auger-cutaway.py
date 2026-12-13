@@ -17,10 +17,9 @@ data=json.loads(manifest.read_text())
 assert data['scadSha256']==sha256(raw).hexdigest()
 defs=raw.decode().split('if(view=="plan")')[0]
 a=defs.index('module nose_and_auger(){')
-b=defs.index('  color("#adb6b8") {',a)
-c=defs.index('module load_sleeve',b)
+b=defs.index('  sampler_rotor();',a)
 nose=defs[a:b].replace('nose_and_auger','nose_only')+'}\n'
-shaft='module shaft_only(){\n'+defs[b:c]
+shaft='module shaft_only(){sampler_rotor();}\n'
 fixed='''nose_only(); shell_half(-1); crown_stowage(); upper_power_hardware();
 intersection(){
   union(){drive_and_bearings(true); rotor(); lifted_seal(12);}
