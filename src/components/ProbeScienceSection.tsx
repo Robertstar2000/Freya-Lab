@@ -14,7 +14,7 @@ export function ProbeScienceSection(){
     <ul className="list-disc space-y-2 pl-5 text-sm">
      <li>{g.length} mm model length, Ø{g.upperOD} mm top hat, Ø{g.lowerOD} mm barrel. The tapered nose and three fixed fins enter the ground first.</li>
      <li>The same stepper rotates and advances the auger inside its fixed structural sleeve: 8 turns/mm and 40 mm maximum descent below the head. Transfer to the fixed scraper across that travel still needs verification. An eccentric-weight motor pulses under the fixed scraper to assist transfer into the parked vial. The motor switches off and the scraper settles before the bottom piezo checks the dose and permits indexing.</li>
-     <li>Fourteen wedge vials, each with 4.0 cc working capacity and a 1 mm clear gap to adjacent vials. Brush the rims, reseal, release stored medium and mix one sealed vial at a time with its bottom piezo.</li>
+     <li>Fourteen wedge vials, each with 4.0 cc working capacity and a 1 mm clear gap to adjacent vials. Load the assigned contents, seal and sterilize before flight. After dosing and weighing, wipe the rims, reseal and vibration-mix one vial at a time with its bottom piezo.</li>
      <li>One MEMS pressure sensor per lid tracks pressure; record temperature alongside it. Summary packets queue for available relay windows.</li>
     </ul>
    </div>

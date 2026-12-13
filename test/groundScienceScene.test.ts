@@ -26,15 +26,19 @@ test('shared mission/standalone canvas depicts fourteen double-wall wedge cells 
   assert.ok(labels.includes('AUGER'));
 });
 
-test('canvas and delivered film use a no-dose caption for either proposed control and show post-seal release',()=>{
+test('canvas and delivered film use a no-dose caption for either proposed control and go directly from seal to mixing with the preload',()=>{
   for(const station of [VIAL_COUNT-2,VIAL_COUNT-1]){
     const fill=paint(FILL_START+(station+.25)*(FILL_END-FILL_START)/VIAL_COUNT);
     assert.ok(fill.labels.includes('Bypass Mars regolith dose'));
     assert.ok(fill.labels.some(label=>label.startsWith(`VIAL ${station+1} OF ${VIAL_COUNT}`)));
   }
-  const postSeal=paint(GROUND_SCIENCE_JUMPS.find(c=>c.id==='medium')!.fraction);
-  assert.ok(postSeal.labels.includes('Release isolated medium'));
-  assert.ok(postSeal.labels.includes('LID MEMS'));
+  const postSeal=paint(GROUND_SCIENCE_JUMPS.find(c=>c.id==='mix')!.fraction);
+  assert.ok(postSeal.labels.includes('Vibration-mix each sealed vial'));
+  assert.ok(postSeal.labels.includes('PREFLIGHT MEDIUM IN VIAL'));
+  const logging=paint(GROUND_SCIENCE_JUMPS.find(c=>c.id==='pressure')!.fraction);
+  assert.ok(logging.labels.includes('Log pressure and temperature'));
+  assert.ok(logging.labels.some(t=>t.startsWith('Demo logged temperature:')));
+
 });
 
 test('canvas shows scraper vibration during the dose and motor-off settling before weighing',()=>{

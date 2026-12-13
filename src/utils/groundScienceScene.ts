@@ -95,7 +95,7 @@ function paintScienceFrame(ctx: CanvasRenderingContext2D, progress: number, prob
         fill:'ACTIVE DOSE STATION  /  45° FEED',settle:'FIXED CHUTE  /  MOTOR OFF',
         weigh:'BOTTOM PIEZO  /  RESONANCE',index:'CAROUSEL  /  CLOCKWISE INDEX',
         brush:'EMPTY HOME BAY  /  FIXED RIM WIPER',close:'COMMON LID  /  CLOSE TO SEAL',
-        medium:'SEALED WEDGE VIAL  /  MEDIUM RELEASE',mix:'BOTTOM PIEZO  /  SONIC MIXING',
+        mix:'SEALED VIAL  /  PIEZO VIBRATION MIXING',
       };
       text(filmTitle[cue]??'PROBE CUTAWAY',49,125,14,ink,true);
       text('CAD GEOMETRY  ·  ILLUSTRATIVE FINISH AND MOTION',48,438,11,'#cfe2ef',true);
@@ -184,6 +184,7 @@ function paintScienceFrame(ctx: CanvasRenderingContext2D, progress: number, prob
         mark('mems','LID MEMS',405,322);
         mark('piezo','BOTTOM PIEZO',50,342);
         text('ENLARGED DRY-SIDE AND LID DETAILS',49,406,11,'#d2e6ef',true);
+        if(cue==='mix')text('MIXING WITH PREFLIGHT MEDIUM',49,383,12,teal,true);
         if((cue==='mix'||cue==='weigh')&&render.points.piezo){
           const [x,y]=point('piezo');
           for(let j=0;j<3;j++){
@@ -192,18 +193,17 @@ function paintScienceFrame(ctx: CanvasRenderingContext2D, progress: number, prob
           }
           ctx.globalAlpha=1;
         }
-        if(cue==='medium')text('MEDIUM PATH NOT YET MODELED',49,387,12,gold,true);
       } else if(cutKey.startsWith('lid-')){
         mark('lid','COMMON COVER',397,216);
         mark('rim','VIAL RIM',72,295);
+        if(cue==='lift')text('MEDIUM PRELOADED BEFORE FLIGHT',49,388,12,teal,true);
       }
       ctx.restore();
     } else {
     // Schematic axial section of the current wedge cassette. Two opposite samples
     // are visible here; the plan view displays the complete annulus.
-    const lid=cue==='lift'?motion:cue==='close'?1-motion:cue==='mix'||cue==='medium'?0:1;
+    const lid=cue==='lift'?motion:cue==='close'?1-motion:cue==='mix'?0:1;
     const controlVial=vial!==null&&!receivesMarsRegolith(vial);
-    const mediumVisible=cue==='mix'?1:cue==='medium'?motion:0;
     const shell=ctx.createLinearGradient(165,0,418,0);shell.addColorStop(0,'#31495a');shell.addColorStop(.52,'#1b3447');shell.addColorStop(1,'#334955');
     ctx.beginPath();[[170,124],[435,124],[435,207],[403,229],[403,386],[339,431],[267,431],[202,386],[202,229],[170,207]].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=shell;ctx.fill();ctx.strokeStyle='#6f8e9d';ctx.lineWidth=2;ctx.stroke();
     box(192,133,221,66,'#153040','#38677b',8);
@@ -222,13 +222,14 @@ function paintScienceFrame(ctx: CanvasRenderingContext2D, progress: number, prob
     const stageVial=vial??0;
     for(const [j,x] of [233,333].entries()){
       const active=j===1&&(cue==='fill'||cue==='settle'||cue==='weigh'||cue==='mix'||cue==='brush');
-      const loaded=cue==='brush'||cue==='close'||cue==='medium'||cue==='mix'||cue==='index'||((cue==='fill'||cue==='settle'||cue==='weigh')&&(j===1||stageVial>0));
+      const loaded=cue==='brush'||cue==='close'||cue==='mix'||cue==='index'||((cue==='fill'||cue==='settle'||cue==='weigh')&&(j===1||stageVial>0));
       const amount=!loaded||(active&&controlVial)?0:active&&f.fillGuard?f.fillGuard.netMassFraction*43:43;
       box(x,259,40,103,'#13263b',active?gold:'#88a9b9',3);
       line([[x+3,264],[x+3,357],[x+36,357],[x+36,264]],active?'#a5754a':'#59788b',1);
-      if(mediumVisible>0)box(x+5,355-mediumVisible*46,30,mediumVisible*46,'#245e63',undefined,4);
+      // Medium was preloaded even during the initial approach to filling.
+      box(x+5,325,30,30,'#247777',undefined,4);
       if(amount>0){
-        box(x+5,355-amount,30,amount,mediumVisible?'#786651':'#a9683b',undefined,4);
+        box(x+5,355-amount,30,amount,cue==='mix'?'#786651':'#a9683b',undefined,4);
         line([[x+6,355-amount],[x+33,355-amount]],'#e3a56c',1.6);
       }
       line([[x+6,282],[x+32,282]],'#768690',1);
@@ -241,11 +242,7 @@ function paintScienceFrame(ctx: CanvasRenderingContext2D, progress: number, prob
         for(let n=0;n<3;n++)line([[x+8,370+n*3],[x+30,370+n*3]],teal,1);
       }
     }
-    if(cue==='medium'){
-      text('POST-SEAL MEDIUM',409,285,12,teal,true);
-      line([[404,281],[374,281],[353,264]],teal,1.4);
-      text('LID MEMS',410,259,12,teal,true);line([[405,255],[360,251]],teal,1.3);
-    }
+    if(cue==='lift'||cue==='mix')text('PREFLIGHT MEDIUM IN VIAL',45,383,12,teal,true);
     if(cue==='lift'||cue==='close'){
       const lift=cue==='lift';arrow(155,lift?264:213,155,lift?213:264);text(lift?'OPEN':'SEAL',82,240,14,teal,true);
       line([[213,244-35*lid],[410,244-35*lid]],'#b4c7d1',5);
@@ -321,7 +318,7 @@ function paintScienceFrame(ctx: CanvasRenderingContext2D, progress: number, prob
       // CAD azimuth increases counterclockwise; canvas positive azimuth is clockwise.
       const a=(f.carouselRotationDeg-(i+1)*VIAL_STEP_DEG)*Math.PI/180, labelRadius=MASTER_PROBE.pitchRadius*scale;
       const x=cx+labelRadius*Math.cos(a),y=cy+labelRadius*Math.sin(a);
-      const isActive=i===active, done=cue==='brush'||cue==='close'||cue==='medium'||cue==='mix'||(vial!==null&&i<=vial&&cue==='index')||(vial!==null&&i<vial&&(cue==='fill'||cue==='settle'||cue==='weigh'));
+      const isActive=i===active, done=cue==='brush'||cue==='close'||cue==='mix'||(vial!==null&&i<=vial&&cue==='index')||(vial!==null&&i<vial&&(cue==='fill'||cue==='settle'||cue==='weigh'));
       const {vialInnerRadius:ri,vialOuterRadius:ro,vialWall}=MASTER_PROBE;
       const gap=VIAL_WALL_GAP_MM/2;
       wedge(a,ri,ro,gap,isActive?'#ffe1a9':'#7194a4');
@@ -358,7 +355,7 @@ function paintScienceFrame(ctx: CanvasRenderingContext2D, progress: number, prob
       const legs=[[121,215,258,224],[353,224,425,221]];
       legs.forEach(([x,y,a,b],i)=>{arrow(x,y,a,b,teal);const u=packet*2-i;if(u>=0&&u<=1)ellipse(x+(a-x)*u,y+(b-y)*u,5,5,'#ffe5ad');});
       text('MARS PROBE',94,407,14,gold,true);text('RELAY ORBITER',233,266,14,ink,true);text('EARTH / DSN',434,299,14,teal,true);
-      text('BUFFERED PRESSURE SUMMARY',103,148,19,ink,true);
+      text('BUFFERED PRESSURE + TEMPERATURE',103,148,19,ink,true);
       text('Readings still being logged while the packet is relayed.',66,436,13,muted);
     } else {
       text('MEMS PRESSURE TREND',60,144,20,ink,true);
@@ -374,6 +371,7 @@ function paintScienceFrame(ctx: CanvasRenderingContext2D, progress: number, prob
     text(opened?`WINDOW ${f.relayWindow+1} OPEN`:'RELAY CLOSED  ·  BUFFERING',617,228,19,opened?teal:gold,true);
     text(`Time since landing: ${(f.elapsedSec/3600).toFixed(1)} h`,618,267,14,ink,true);
     text(`Summaries sent: ${f.sent} of ${DEMO_RELAY_WINDOWS.length}`,618,293,14,ink,true);
+    text(`Demo logged temperature: ${(271+1.2*Math.sin(6*monitor)).toFixed(1)} K`,618,314,13,ink,true);
     text('ONE-SOL WINDOW DEMONSTRATION',616,337,11,muted,true);
     box(618,352,287,14,'#254256',undefined,4);
     DEMO_RELAY_WINDOWS.forEach(([a,b])=>box(618+287*a,352,287*(b-a),14,'#239587',undefined,2));

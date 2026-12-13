@@ -20,7 +20,7 @@ test('current requirements have durable IDs and open evidence gates, without sup
   assert.match(req.find(r=>r.id==='P-05')!.evidence,/not a qualification result/);
   assert.match(req.find(r=>r.id==='S-04')!.requirement,/14 individually closing lid pods/);
   assert.match(req.find(r=>r.id==='S-02')!.requirement,/During filling.*resonance/);
-  assert.match(req.find(r=>r.id==='S-03')!.requirement,/After all vials have been sealed/);
+  assert.match(req.find(r=>r.id==='S-03')!.requirement,/After all vials have been resealed/);
   assert.match(req.find(r=>r.id==='S-06')!.requirement,/flight computer as the master.*14 lid MEMS sensors.*14 rotor piezos.*battery and\/or supercapacitor power/);
 });
 test('configuration B does not inherit A probe mass or pressure-payload allocation',()=>{

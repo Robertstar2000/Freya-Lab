@@ -1,15 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DEMO_RELAY_WINDOWS,demoFillGuard,describeGroundScience,groundScienceCaption,FILL_START,FILL_END,GROUND_SCIENCE_JUMPS,MIX_START,MONITOR_START} from '../src/physics/groundSciencePlayback';
+import {DEMO_RELAY_WINDOWS,demoFillGuard,describeGroundScience,groundScienceCaption,AUGER_LIFT_START,CLOSE_START,FILL_START,FILL_END,GROUND_SCIENCE_RETAINED_FRACTION,GROUND_SCIENCE_JUMPS,MIX_START,MONITOR_START} from '../src/physics/groundSciencePlayback';
 import { SOL_HOURS, VIAL_COUNT, receivesMarsRegolith } from '../src/physics/masterPressureAssay';
 
 test('mission storyboard jumps show each illustrated step',()=>{
  for(const {id,fraction} of GROUND_SCIENCE_JUMPS) assert.equal(describeGroundScience(fraction).cue,id);
  assert.equal(describeGroundScience(0).cue,'lift');
- assert.equal(describeGroundScience(.15).cue,'auger');
- assert.equal(describeGroundScience(.54).cue,'brush');
- assert.equal(describeGroundScience(.63).cue,'close');
- assert.equal(describeGroundScience(.68).cue,'medium');
+ assert.equal(describeGroundScience(AUGER_LIFT_START).cue,'auger');
+ assert.equal(describeGroundScience(FILL_END).cue,'brush');
+ assert.equal(describeGroundScience(CLOSE_START).cue,'close');
+ assert.equal(describeGroundScience(MIX_START-1e-6).cue,'close');
+ assert.equal(describeGroundScience(MIX_START).cue,'mix');
+ assert.ok(!GROUND_SCIENCE_JUMPS.some(step=>/release.*medium/i.test(step.id)));
+
 });
 test('all fourteen visit each handling stage and two controls bypass Mars dosing',()=>{
  for(let vial=0;vial<VIAL_COUNT;vial++){
@@ -75,10 +78,10 @@ test('carousel only advances clockwise and aligns empty slot at common closure',
  for(let i=0;i<=10000;i++){
   const d=describeGroundScience(i/10000);
   assert.ok(d.carouselRotationDeg+1e-8>=prev);
-  if(d.cue==='close'||d.cue==='medium'||d.cue==='mix')assert.equal(d.carouselRotationDeg%360,0);
+  if(d.cue==='close'||d.cue==='mix')assert.equal(d.carouselRotationDeg%360,0);
   prev=d.carouselRotationDeg;
  }
- assert.equal(describeGroundScience(.18).carouselRotationDeg,19);
+ assert.equal(describeGroundScience(FILL_START).carouselRotationDeg,19);
 });
 
 test('the displayed auger advances down while the sign of the grain path is upward', async ()=>{
@@ -98,6 +101,6 @@ test('dissolves are deterministic and do not change the assay cue or clock', asy
  assert.equal(atEdge.outgoing,1);
  assert.equal(describeGroundScience(atEdge.previous).cue,'auger');
  assert.equal(describeGroundScience(edge).cue,'fill');
- assert.ok(Math.abs(groundScienceDissolve(edge+.0025)!.outgoing-.5)<1e-7);
- assert.equal(groundScienceDissolve(edge+.006),null);
+ assert.ok(Math.abs(groundScienceDissolve(edge+.0025/GROUND_SCIENCE_RETAINED_FRACTION)!.outgoing-.5)<1e-7);
+ assert.equal(groundScienceDissolve(edge+.006/GROUND_SCIENCE_RETAINED_FRACTION),null);
 });

@@ -8,24 +8,24 @@ const science=TIMELINE_PHASES.find(p=>p.id==='science')!;
 const {startNorm:a,endNorm:b}=science;
 const near=(actual:number,expected:number)=>assert.ok(Math.abs(actual-expected)<1e-9,`${actual} ≈ ${expected}`);
 
-test('at 1× science now takes 80 seconds, five times the previous 16 seconds',()=>{
+test('science excludes the four-second release clip without changing the rest of the mission',()=>{
   for(const rate of [.5,1,2,4]){
     near(missionPhasePlaybackRate('science',rate),rate*.1);
     near(missionPhasePlaybackRate('return',rate),rate*.2);
     for(const p of TIMELINE_PHASES.filter(phase=>!isPostPenetrationPhase(phase.id))) near(missionPhasePlaybackRate(p.id,rate),rate);
   }
   near(SCIENCE_CHAPTER_BASE_SECONDS,8);
-  near(LIVE_MISSION_PLAYBACK.scienceSeconds,80);
-  near(VIDEO_MISSION_PLAYBACK.scienceSeconds,80);
+  near(LIVE_MISSION_PLAYBACK.scienceSeconds,76);
+  near(VIDEO_MISSION_PLAYBACK.scienceSeconds,76);
   near(LIVE_MISSION_PLAYBACK.advance(.2,.48),.21);
-  near(LIVE_MISSION_PLAYBACK.advance(a,40),(a+b)/2);
+  near(LIVE_MISSION_PLAYBACK.advance(a,38),(a+b)/2);
   near(LIVE_MISSION_PLAYBACK.advance((b+1)/2,2.4),(b+1)/2+.01);
 });
 
 test('live frame steps cross both post-penetration boundaries and wrap without losing time',()=>{
   const live=LIVE_MISSION_PLAYBACK;
   const normal=LIVE_MISSION_BASE_SECONDS;
-  const scienceFractionPerSecond=(b-a)/80;
+  const scienceFractionPerSecond=(b-a)/76;
   near(live.advance(a-.001,normal*.001+.2),a+.2*scienceFractionPerSecond);
   near(live.advance(b-.001,.001/scienceFractionPerSecond+normal*.005),b+.001);
   near(live.advance(1-.001,normal*.006),.001);
@@ -34,8 +34,8 @@ test('live frame steps cross both post-penetration boundaries and wrap without l
 
 test('MP4 holds every through-impact phase at its prior runtime',()=>{
   const video=VIDEO_MISSION_PLAYBACK;
-  near(video.totalSeconds,a*VIDEO_MISSION_BASE_SECONDS+80+(1-b)*VIDEO_MISSION_BASE_SECONDS*5);
-  near(video.playbackPosition(b)-video.playbackPosition(a),80);
+  near(video.totalSeconds,a*VIDEO_MISSION_BASE_SECONDS+76+(1-b)*VIDEO_MISSION_BASE_SECONDS*5);
+  near(video.playbackPosition(b)-video.playbackPosition(a),76);
   near(video.playbackPosition(1)-video.playbackPosition(b),(1-b)*VIDEO_MISSION_BASE_SECONDS*5);
   for(const p of TIMELINE_PHASES.filter(phase=>!isPostPenetrationPhase(phase.id))){
     near(video.playbackPosition(p.endNorm)-video.playbackPosition(p.startNorm),(p.endNorm-p.startNorm)*VIDEO_MISSION_BASE_SECONDS);

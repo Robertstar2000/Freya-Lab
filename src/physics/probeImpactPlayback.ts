@@ -1,4 +1,8 @@
-export const STANDALONE_IMPACT_END = 0.14;
+import { GROUND_SCIENCE_RETAINED_FRACTION } from './groundSciencePlayback';
+
+const priorImpactShare = .14;
+export const STANDALONE_RETAINED_FRACTION = priorImpactShare+(1-priorImpactShare)*GROUND_SCIENCE_RETAINED_FRACTION;
+export const STANDALONE_IMPACT_END = priorImpactShare/STANDALONE_RETAINED_FRACTION;
 
 /** The standalone animation includes an impact illustration before its existing assay sequence. */
 export function standaloneImpactFrame(progress:number,maxDepthMm:number) {

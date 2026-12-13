@@ -125,17 +125,16 @@ export function MasterPressureSimulation(){
  useEffect(()=>{if(hours>=DEMO_PRESSURE_HOURS)setPlaying(false)},[hours]);
  const resetSequence=()=>{setPlaying(false);setAutoPrep(false);setHours(0);setPrep(createInteractivePrep())};
  const statusText:Record<typeof prep.stage,[string,string,string]>={
-  lift:['Lift the top and unseal','The common top lifts off the individual sterile vial rims.','Lift top and unseal'],
+  lift:['Lift the top and unseal','Lift the common top to begin filling. The assigned medium or control charge was loaded, sealed and sterilized before flight.','Lift top and unseal'],
   auger:['Raise regolith through the center','The center auger rotates inside a fixed load-bearing sleeve and raises regolith to the fixed scraper at the top. The stationary collection shield catches the loosened grains and guides them down the 45° chute into the vial.','Deliver regolith to scraper'],
   fill:['Position one vial under the fixed scraper',!acceptsMarsSample?'This provisional control receives no Mars regolith. Check its precharged or blank state against its own tare.':hasDose?'Pulse the scraper motor to assist a demonstration dose into the parked vial. Flow achieved in hardware is not assumed.':'No additional dose is allowed at the demo target or mass cutoff. A resonance readout is still needed. ',hasDose?'Pulse motor and dose vial':'Proceed to resonance check'],
   settle:['Stop motor and settle','The scraper motor is off. Hold the rotor still and let residual vibration settle before reading resonance. The demo wait is not a flight timing requirement.','Confirm settled'],
-  weigh:['Check mass by resonance','Read the bottom piezo against the dry tare. For a dosed vial, repeat below the demonstration setpoint and stop before indexing; for an undosed control, check its own tare.','Measure mass by resonance'],
+  weigh:['Check mass by resonance','Read the bottom piezo against the preloaded-vial tare. For a dosed vial, repeat below the demonstration setpoint and stop before indexing; for an undosed control, check its own tare.','Measure mass by resonance'],
   index:['Index to the next vial',`The completed vial stays on the carousel. Rotate ${VIAL_STEP_DEG.toFixed(0)}° clockwise to align the next vial beneath the fixed scraper.`,'Index carousel'],
   brush:['Wipe all sealing rims',`Keep the cover raised and motor off. After all ${VIAL_COUNT} mass or tare checks, complete the final clockwise pass under the fixed wiper. No-regolith controls need separate protection.`,'Wipe current rim'],
   seal:['Close and reseal',`With the final pass complete and empty slot 00 parked, lower the cover once. All ${VIAL_COUNT} vials close together with independent seals and lid pressure sensors.`,'Close and seal vials'],
-  medium:['Release isolated medium','Meter the assigned medium after resealing. Fluid routing and delivered volume are conceptual.','Release medium'],
-  mix:['Sonically mix each sealed vial','Drive the same piezo used for the mass check to mix regolith with the sample medium. Mix one vial at a time.','Mix current vial'],
-  pressure:['Monitor pressure and queue summaries','Separate MEMS pressure sensors supply the time series. The demo sends a representative summary only at the opening of a scheduled window.','Preparation complete'],
+  mix:['Vibration-mix each sealed vial','Drive the same piezo used for the mass check to mix regolith with the medium already inside. Mix one vial at a time.','Mix current vial'],
+  pressure:['Log pressure and temperature','Log pressure and temperature with timestamps. Buffer the records and send a summary at the next modeled contact.','Preparation complete'],
  };
  const [stageTitle,stageDetail,buttonText]=statusText[prep.stage];
  const rates=illustrativeRates(mode,rate,asym/100), at=(h:number)=>rates.map(r=>pressurePa(h,r,temp,volume,leak));

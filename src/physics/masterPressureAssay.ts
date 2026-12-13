@@ -12,18 +12,17 @@ export const receivesMarsRegolith = (vial: number) => VIALS[vial] !== undefined
   && VIALS[vial] !== 'Abiotic comparison' && VIALS[vial] !== 'Procedural blank';
 export const ASSAY_STEPS = [
  ['Penetrate & acquire','Begin the illustrated post-impact sequence only if the probe survives and can access suitable regolith.'],
- ['Lift top & unseal','Lift the common top to open the fourteen individually sealed sterile vials.'],
- ['Raise regolith','The auger runs through the center of the carousel and raises regolith to the top.'],
+ ['Lift top & unseal','Raise the common top to begin the filling sequence. Assigned media or control charges are already in the vials; they were loaded, sealed and sterilized before flight.'],
+ ['Raise regolith','The center auger lifts regolith to the fixed scraper.'],
  ['Vibrate the scraper during dosing','Above the inlet, the auger sheds grains onto the fixed collection shield. The underside eccentric-weight motor pulses to help guide them down the 45° chute into one parked vial. The two added controls bypass Mars regolith dosing.'],
  ['Stop motor and settle','Switch the scraper motor off and hold the carousel still before reading the piezo.'],
- ['Weigh by resonance','The bottom piezo measures dry regolith against the locked dry tare. Stop dosing at the calibrated mass limit; check the two undosed controls against their own tared state.'],
+ ['Weigh by resonance','The bottom piezo estimates added regolith mass against the locked preloaded-vial tare. Stop dosing at the calibrated mass limit; check the two undosed controls against their own tared state.'],
  ['Index the next vial',`Only then turn the carousel ${VIAL_STEP_DEG.toFixed(0)}° clockwise to the next vial beneath the fixed scraper. Check all fourteen stations.`],
  ['Wipe the seal rims','The fixed blade follows the scraper during clockwise indexing. After the last dose or tare check, with the lid up and vibrator off, make a final clockwise wiping pass. Protect the two no-regolith controls; protection hardware is not yet validated.'],
  ['Close & reseal','Park empty slot 00 in the lid relief and lower the common cover once, closing all 14 vials together with independent seals and pressure sensors.'],
- ['Release isolated medium','Meter the assigned medium into sealed vials after impact. The fluid routing and volume control are not yet validated.'],
- ['Sonically mix one vial','After sealing, switch the same piezo to sonic drive and mix the regolith and medium in each vial in turn.'],
- ['Monitor vial pressure','Use separate MEMS sensors to record vial pressure and temperature and buffer the summaries.'],
- ['Relay pressure summary to Earth','Send buffered pressure summaries when an orbiter-to-Earth relay window opens.']
+ ['Vibration-mix each sealed vial','After resealing, vibrate one vial at a time with its bottom piezo to mix the regolith and preloaded medium.'],
+ ['Log pressure and temperature','Log vial pressure and temperature with timestamps and buffer the readings.'],
+ ['Relay results toward Earth','Upload buffered results during a supported probe-to-orbiter pass; forward to Earth during an available downlink.']
 ] as const;
 export const SONIC_STAGES = ['ready', 'weighed', 'mixed', 'pressure'] as const;
 export type SonicStage = typeof SONIC_STAGES[number];

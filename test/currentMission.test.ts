@@ -10,7 +10,7 @@ test('mission page shows the governing A/B manifests and motion/readout sequence
  const s=renderToStaticMarkup(React.createElement(CurrentMissionBrief));
  for(const expected of ['CONFIG A · 2029','CONFIG B · 2031','1 × Ø0.8 m','2 × Ø1.1 m','3 per capsule · 3 total','7 per capsule · 14 total','ten cold-gas thrusters','fourteen wedge vials in fifteen 24° slots']) assert.ok(s.includes(expected),expected);
  assert.ok(s.indexOf('Weigh by resonance')<s.indexOf('Index the next vial'));
- assert.ok(s.indexOf('Close &amp; reseal')<s.indexOf('Sonically mix one vial'));
+ assert.ok(s.indexOf('Close &amp; reseal')<s.indexOf('Vibration-mix each sealed vial'));
  assert.doesNotMatch(s,/archive|historical|case studies|lab.on.chip|pathfinder/i);
 });
 

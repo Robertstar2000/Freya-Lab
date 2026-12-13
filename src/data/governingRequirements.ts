@@ -73,7 +73,7 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     verification:'Measure installed volume and headspace, terminal-chute flow, angular repeatability and contact-free resonance over thermal and post-impact tolerances. Verify no reverse index and a positive dose/advance interlock.',
   },{
     id:'P-04',group:'Probe & sampling',scope:'2029 precursor',
-    requirement:'Keep the common lid raised through dosing and the final clockwise cleaning pass. A fixed flexible blade wiper, nominally 7° clockwise downstream of the scraper, may wipe during indexing. After the last dose or tare, turn off the vibrator and complete the final wipe pass. Confirm empty slot 00 and the scraper/wiper are aligned with the common science lid relief before lowering it once to seal the 14 occupied positions. Release the assigned isolated media after all lids close and before mixing.',
+    requirement:'Keep the common lid raised through dosing and the final clockwise cleaning pass. A fixed flexible blade wiper, nominally 7° clockwise downstream of the scraper, may wipe during indexing. After the last dose or tare, turn off the vibrator and complete the final wipe pass. Confirm empty slot 00 and the scraper/wiper are aligned with the common science lid relief before lowering it once to seal the 14 occupied positions.',
     source:'December 12 clockwise carousel and seal-cleaning trade',
     evidence:'Native conservative swept-envelope checks clear the full 12 mm stroke with the blade parked. This is not evidence of sealing, blade performance, or no-regolith control protection.',
     verification:'Test lid-home interlock, C-ring stiffness and simultaneous seal compression. Measure leakage-induced pressure drift over the observation interval and require it to stay within an allocated share of the smallest reportable pressure signal. Repeat with coarse and fine simulant, cold and post-impact; check indexing torque and blade wear.',
@@ -91,7 +91,7 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     verification:'Demonstrate probe clearance before line tension, independently verify full wire/chute extraction before breakaway, and test lead angle, snagging, retention, inflation and RF. Weak-link loads, lengths and relative timing are not frozen.',
   },{
     id:'P-07',group:'Probe & sampling',scope:'2029 precursor',
-    requirement:'Use seal integrity to select the rim cleaner. Small transfers of the same dry regolith between sampled vials are a secondary risk if reagents remain isolated and net dose stays within tolerance. Independently protect the no-regolith controls and prevent transfer of exposed reagents. No claim of acceptable blank contamination is made from the shared tool alone.',
+    requirement:'Use seal integrity to select the rim cleaner. Small transfers of the same dry regolith between sampled vials are a secondary risk if net dose stays within tolerance and the transfer does not carry preloaded medium. Independently protect the no-regolith controls and prevent transfer of exposed reagents. No claim of acceptable blank contamination is made from the shared tool alone.',
     source:'Owner-selected seal priority; December 12 clockwise carousel and seal-cleaning trade',
     evidence:'The thin compliant blade is the first prototype and a brush is the comparator. No new actuator is required. The independent control protection is not yet designed.',
     verification:'Measure leakage, control contamination, reagent carryover, residual grit, blade debris and peak torque on the same rig. Validate control shielding or another independent exclusion method; do not infer protection from skipping dosing.',
@@ -103,25 +103,25 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     verification:'Check actual connector and removal clearances, shock restraint, thermal behavior, cold pulse current, installed center of gravity and mass. Heat and optional capacitor buffering are trade options, not installed hardware.',
   },{
     id:'S-01',group:'Science & assay',scope:'2029 precursor',
-    requirement:'Provide 14 individually identified assay positions and maintain sterile preloads. The demonstration allocates five matched D/L pairs (glucose, ribose, glyceraldehyde, lactate and alanine), formate, a null control, an Abiotic comparison and a Procedural blank. Composition and acceptance criteria are provisional. The precursor readout is pressure.',
+    requirement:'Provide 14 individually identified assay positions. Preload the assigned medium or control charge; seal and sterilize the vials before flight. Keep them sealed until opening for the filling sequence. The demonstration allocates five matched D/L pairs (glucose, ribose, glyceraldehyde, lactate and alanine), formate, a null control, an Abiotic comparison and a Procedural blank. Composition and acceptance criteria are provisional. The precursor readout is pressure.',
     source:'December 10 pitch, slides 3, 5 and 8; December 12 engineering allocation and provisional controls',
     evidence:'Fourteen-vial manifest and simulation mapping. Control compositions and acceptance limits remain open.',
     verification:'Verify formulation, identity, compatibility, sterility, controls and acceptance limits before qualification.',
   },{
     id:'S-02',group:'Science & assay',scope:'2029 precursor',
-    requirement:'During filling, use each vial’s bottom piezoelectric transducer to estimate added regolith mass from resonance against a dry tare. Switch off the scraper vibrator and wait for a verified settling criterion before resonance. Inhibit dosing at the calibrated limit; do not advance on an unconfirmed sample dose.',
+    requirement:'During filling, use each vial’s bottom piezoelectric transducer to estimate added regolith mass from resonance against the preloaded-vial tare. Switch off the scraper vibrator and wait for a verified settling criterion before resonance. Inhibit dosing at the calibrated limit; do not advance on an unconfirmed sample dose.',
     source:'December 10 pitch, slide 8; current mass-before-mix operating decision',
     evidence:'Science Sim illustrates the dose-to-resonance cutoff. No flight calibration is available.',
-    verification:'Calibrate using independent measured masses. Verify vibration decay, the mass-check gate, overfill protection and headspace.',
+    verification:'Calibrate against independent measured masses with the assigned preload present. Verify vibration decay, the mass-check gate, overfill protection and headspace.',
   },{
     id:'S-03',group:'Science & assay',scope:'2029 precursor',
-    requirement:'After all vials have been sealed, switch the same piezoelectric transducer from resonance readout to sonic drive and mix each vial individually.',
+    requirement:'After all vials have been resealed, vibrate each vial individually with the same piezoelectric transducer to mix the added regolith with its preloaded medium. No in-flight medium release or metering step is required.',
     source:'December 10 pitch, slide 8; current per-vial mix sequence',
     evidence:'The live operating sequence models sealed, one-vial-at-a-time mixing.',
     verification:'Verify mix repeatability, energy and heat input, carryover and independent vial containment.',
   },{
     id:'S-04',group:'Science & assay',scope:'2029 precursor',
-    requirement:'Use one MEMS pressure sensor on each of the 14 individually closing lid pods. Establish pressure baselines and separately record each sealed vial by probe and vial identity. Record or control temperature and characterize headspace volume. Target interpretable results within one Martian sol.',
+    requirement:'Use one MEMS pressure sensor on each of the 14 individually closing lid pods. Establish pressure baselines and separately record each sealed vial by probe and vial identity. Record temperature alongside pressure with timestamps, and characterize headspace volume. Target interpretable results within one Martian sol.',
     source:'December 10 pitch, slides 5 and 8',
     evidence:'Science Sim uses synthetic pressure and leakage scenarios, not observations from Mars.',
     verification:'Qualify sensitivity, drift, temperature compensation, leakage and time-series completeness in representative conditions.',
@@ -139,7 +139,7 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     verification:'Verify lid flex travel, post-impact harness continuity, rotating interface and vial channel identity, piezo drive/read isolation, computer command authority, storage protection, and carrier-to-probe handoff under open and intermittent connection.',
   },{
     id:'C-01',group:'Relay & assurance',scope:'2029 precursor',
-    requirement:'Use the single deployable piano-wire antenna defined by P-06; establish a measured link budget for that configuration. Continue logging, buffer pressure summaries when unavailable, and relay current summaries when a Mars-orbiter-to-Earth opportunity opens.',
+    requirement:'Use the single deployable piano-wire antenna defined by P-06; establish a measured link budget for that configuration. Continue logging and buffer timestamped pressure and temperature records while out of contact. Upload when a supported probe-to-orbiter link is available; forward to Earth during an available downlink.',
     source:'December 10 pitch, slide 6; current relay-window operating decision',
     evidence:'Illustrative link inputs and window playback only; no measured antenna gain, relay service, or Earth-contact schedule confirmed.',
     verification:'Qualify antenna deployment, radio link, relay partner compatibility, buffering, time tags and end-to-end delivery.',

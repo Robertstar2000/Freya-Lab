@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {PROBE_REFERENCE_MS, PROBE_ANIMATION_SPEEDS, parseProbeAnimationSpeed, probeAnimationDurationMs,
   probePlaybackFraction, probeSceneFraction, advanceProbePlayback, shouldAutoplayProbe} from '../src/physics/probePresentationTiming';
 import {AUGER_LIFT_START,FILL_START,FILL_END,VIAL_FILL_FRACTION,GROUND_SCIENCE_JUMPS,describeGroundScience} from '../src/physics/groundSciencePlayback';
-import {STANDALONE_IMPACT_END,standaloneAssayJump,standaloneAssayProgress} from '../src/physics/probeImpactPlayback';
+import {STANDALONE_IMPACT_END,STANDALONE_RETAINED_FRACTION,standaloneAssayJump,standaloneAssayProgress} from '../src/physics/probeImpactPlayback';
 import {VIAL_COUNT,receivesMarsRegolith} from '../src/physics/masterPressureAssay';
 
 const near=(a:number,b:number)=>assert.ok(Math.abs(a-b)<.00001,`${a} != ${b}`);
 const viewMs=(scene:number)=>probePlaybackFraction(scene)*probeAnimationDurationMs(50);
-const span=(start:number,end:number,stretch=1)=>near(viewMs(end)-viewMs(start),PROBE_REFERENCE_MS*(end-start)*stretch);
+const span=(start:number,end:number,stretch=1)=>near(viewMs(end)-viewMs(start),PROBE_REFERENCE_MS*STANDALONE_RETAINED_FRACTION*(end-start)*stretch);
 
 test('displayed nominal 50% inherits the former 5% pace outside the selective slowdown',()=>{
   assert.deepEqual(PROBE_ANIMATION_SPEEDS,[10,25,50,75,109]);
@@ -18,8 +18,9 @@ test('displayed nominal 50% inherits the former 5% pace outside the selective sl
   }
   assert.equal(parseProbeAnimationSpeed(null),50);
   assert.equal(parseProbeAnimationSpeed('5'),50);
-  near(probeAnimationDurationMs(50),198720.64);
+  near(probeAnimationDurationMs(50),191840.64);
   span(0,STANDALONE_IMPACT_END);
+  near(viewMs(STANDALONE_IMPACT_END),22400);
   span(STANDALONE_IMPACT_END,standaloneAssayJump(AUGER_LIFT_START));
   span(standaloneAssayJump(AUGER_LIFT_START),standaloneAssayJump(FILL_START),2);
   span(standaloneAssayJump(FILL_END),1);

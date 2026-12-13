@@ -1,4 +1,5 @@
 import { TIMELINE_PHASES } from './flightEngine';
+import { GROUND_SCIENCE_RETAINED_FRACTION } from './groundSciencePlayback';
 import type { MissionPhaseId } from '../types/freya';
 
 const PREVIOUS_SCIENCE_PLAYBACK_MULTIPLIER = 0.5;
@@ -14,7 +15,7 @@ const {startNorm: start, endNorm: end} = science;
 
 /** Display timing only: telemetry and manual scrub positions keep their original normalized phase windows. */
 export function createMissionPlayback(baseSeconds: number) {
-  const scienceSeconds = SCIENCE_CHAPTER_BASE_SECONDS / SCIENCE_PLAYBACK_MULTIPLIER;
+  const scienceSeconds = SCIENCE_CHAPTER_BASE_SECONDS * GROUND_SCIENCE_RETAINED_FRACTION / SCIENCE_PLAYBACK_MULTIPLIER;
   const scienceStartSeconds = start * baseSeconds;
   const scienceEndSeconds = scienceStartSeconds + scienceSeconds;
   const totalSeconds = scienceEndSeconds + (1 - end) * baseSeconds / POST_PENETRATION_PLAYBACK_FACTOR;

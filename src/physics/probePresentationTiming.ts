@@ -1,6 +1,6 @@
 import { AUGER_LIFT_START, FILL_END, FILL_START, VIAL_FILL_FRACTION } from './groundSciencePlayback';
 import { VIAL_COUNT } from './masterPressureAssay';
-import { standaloneAssayJump } from './probeImpactPlayback';
+import { standaloneAssayJump, STANDALONE_RETAINED_FRACTION } from './probeImpactPlayback';
 
 /** The way the old 5% setting was paced, before the selective slow-motion edit. */
 export const PROBE_REFERENCE_MS = 160_000;
@@ -45,7 +45,7 @@ export function probeSceneFraction(playbackFraction:number) {
 }
 
 export function probeAnimationDurationMs(speedPct:ProbeAnimationSpeed) {
-  return PROBE_REFERENCE_MS*timeScale*PROBE_NOMINAL_SETTING/speedPct;
+  return PROBE_REFERENCE_MS*STANDALONE_RETAINED_FRACTION*timeScale*PROBE_NOMINAL_SETTING/speedPct;
 }
 
 export function shouldAutoplayProbe(query:string) {

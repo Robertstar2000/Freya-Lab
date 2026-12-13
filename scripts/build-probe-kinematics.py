@@ -325,7 +325,7 @@ ln(x+264,y+101,bx+6,by-3,muted,.85)
 
 # D: a guided linear closure; dashed outline records the open position.
 tile(xR,yd,'D','Lower and seal','Section through two independent lid pods.',
-     'Park empty slot 00 at the lid relief, then close all 14 independent seals together. Only then release medium and mix.')
+     'Park empty slot 00 at the lid relief, then close all 14 independent seals together. Then vibration-mix the existing preload.')
 x=xR;y=yd
 for i in range(2):
     vial(x+55+i*98,y+80,66,82,i==0,i==0)

@@ -14,7 +14,7 @@ export function selectProbeCutaway(cue:string,motion=0):CutawayKey {
     case 'close': return step(1-motion);
     case 'seal': return 'lid-0';
     case 'index': case 'brush': return 'park';
-    case 'weigh': case 'mix': case 'medium': case 'pressure': case 'relay': return 'piezo';
+    case 'weigh': case 'mix': case 'pressure': case 'relay': return 'piezo';
     case 'auger': return 'auger-section';
     case 'fill': case 'settle': return 'feed';
     default: return 'probe';
@@ -32,7 +32,7 @@ let preload:Promise<boolean>|undefined;
 export function preloadProbeCutaways():Promise<boolean>{
   if(typeof Image==='undefined') return Promise.resolve(false);
   return preload??=(async()=>{
-    const manifest=fetch(PROBE_CUTAWAY_DIR+'manifest.json?layers=sectioned-auger-tube').then(r=>r.ok?r.json():null)
+    const manifest=fetch(PROBE_CUTAWAY_DIR+'manifest.json?layers=sealed-before-fill').then(r=>r.ok?r.json():null)
       .then(m=>{positions=m?.frames??{};}).catch(()=>{});
     const files=PROBE_CUTAWAY_KEYS.map(name=>new Promise<void>(resolve=>{
       const image=new Image();

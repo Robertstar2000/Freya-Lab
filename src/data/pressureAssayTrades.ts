@@ -41,16 +41,16 @@ export const PRESSURE_ASSAY_TRADES = [
   },
   {
     title: 'Seal integrity outranks incidental dry carryover',
-    selected: 'For sampled vials sharing dry regolith, small carryover before dosing isolated reagents is secondary to protecting the seal lands. Complete a final clockwise pass, align blank slot 00 with the lid relief, then seal all 14 positions together.',
+    selected: 'For sampled vials sharing dry regolith, small carryover of regolith is secondary to protecting seal lands only within the dose tolerance. Preloaded medium is already present; prevent splashes and reagent carryover. Complete a final clockwise pass, align blank slot 00 with the lid relief, then seal all 14 positions together.',
     trade: 'A leaking lid compromises pressure measurements. Grains in either no-regolith control or any transfer of exposed reagents still matter. Skipping the sample dispenser does not protect those controls from a shared wiping tool.',
     verify: 'Set a leakage-induced drift budget below the smallest reportable pressure signal over the observation interval, then test complete sealed vials. Separately challenge control protection and reagent isolation. No flight numerical acceptance value or control guard is selected.',
 
   },
   {
     title: 'Dual-mode piezo and pressure sensing',
-    selected: 'Give each vial its own dry-side bottom piezo and lid-mounted MEMS pressure sensor. While filling, use the piezoelectric transducer to estimate added mass by resonance against a dry tare. Weigh before indexing, wipe the rims, close the independent seal pods and release stored medium; then drive each piezo in turn to mix. After sealing and mixing, establish the pressure baseline and log temperature.',
+    selected: 'Give each vial its own dry-side bottom piezo and lid-mounted MEMS pressure sensor. While filling, use the piezoelectric transducer to estimate added mass by resonance against each preloaded vial’s tare. Weigh before indexing, wipe the rims and close the independent seal pods; then vibrate each vial in turn with its bottom piezo to mix its preloaded charge. After sealing and mixing, establish the pressure baseline and log temperature.',
     trade: 'Retain 14 clean gas paths and avoid carrying a full liquid column in the vials during impact. A splash barrier, seal compliance and shared electrical interface reduce exposure to loose media but add dead volume, lag and mechanical complexity.',
-    verify: 'Verify the isolation and delivery of stored medium, calibration, temperature drift, cross-talk, dead volume, seal leakage, debris tolerance, shock retention and one-sol energy margin.',
+    verify: 'Verify preload retention, splash and reagent carryover, calibration with the medium present, temperature drift, cross-talk, seal leakage, debris tolerance, shock retention and one-sol energy margin.',
   },
   {
     title: 'Nose-to-head impact load path',

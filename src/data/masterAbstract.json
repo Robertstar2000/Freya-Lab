@@ -16,7 +16,7 @@
       "title": "Chemistry and measurement",
       "paragraphs": [
         "Ten of the fourteen engineering positions illustrate five matched D/L pairs: glucose, ribose, glyceraldehyde, lactate and alanine. These molecules are candidates, not established nutrients for Mars. Opposite-handed forms within a pair test a more specific hypothesis than responses to different foods. Chiral surfaces or other asymmetric chemistry could also produce a measured difference. The other four positions illustrate formate (an achiral chemical comparison), a null control, an Abiotic comparison and a Procedural blank. Control formulations and acceptance criteria are not validated.",
-        "During fill, a bottom piezo estimates added regolith mass from its resonance shift against a dry tare, limiting the charge before indexing. The concept stores the medium separately during impact, releases it after resealing and uses the same piezo to mix the contents. A dedicated MEMS pressure sensor on each lid tracks sealed headspace pressure. Pressure is not gas identity: dissolution, wetting, mineral reactions, leaks and temperature changes can all affect it."
+        "During fill, a bottom piezo estimates added regolith mass from its resonance shift against the preloaded-vial tare, limiting the charge before indexing. Each vial is loaded with its assigned medium or control charge, sealed and sterilized before flight. Once the vials are resealed, the same piezo vibrates each vial to mix its existing contents. A dedicated lid MEMS sensor tracks sealed headspace pressure, and the computer also logs temperature. Pressure is not gas identity: dissolution, wetting, mineral reactions, leaks and temperature changes can all affect it."
       ]
     },
     {
