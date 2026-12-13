@@ -1,9 +1,10 @@
+// FREYA probe animation master (13 Dec 2026, corrected preloaded-vial cut).
 // FREYA 2029 clockwise carousel: 15 stations, 14 assay vials and one empty tool bay.
 // Concept CAD only: 98 mm cavity, 4.55 cc modeled gross, and 4.0 cc working charge per vial.
 // Prototype fixed blade wiper; no validation of cleaning, seal leakage or control protection.
 // Closed assay lid notch is separate from the unchanged top-hat parachute and antenna recess.
 $fn=52;
-view="mechanisms"; // [section,assembled,mechanisms,carousel,open_lid,vial_detail,plan,crown,crown_empty,breakaway,power,battery,battery_cradle,power_envelope,shoulder,scraper_feed,cavity,legacy_fail,park_clearance,dose_clearance,dose_cavity,dose_cavity_low,dose_cavity_high]
+view="mechanisms"; // [section,assembled,mechanisms,carousel,open_lid,vial_detail,plan,crown,crown_empty,breakaway,power,battery,battery_cradle,power_envelope,shoulder,scraper_feed,scraper_print,crown_print,carousel_frame,cavity,legacy_fail,park_clearance,dose_clearance,dose_cavity,dose_cavity_low,dose_cavity_high]
 vial_count=14;
 station_count=15;
 index_position=0; // [0:14]
@@ -98,10 +99,27 @@ module axial_bores(count,r,d,z,h,clock=0){
 module axial_foot(od,id,h,br,d=2.2,clock=0){
   difference(){ ring(od,id,h); axial_bores(3,br,d,-.12,h+.24,clock); }
 }
+// Dry-side wire routing and continuous printed carrier. The wedge vessels stay
+// separate pressure boundaries; this frame uses neither the vial walls nor the 1 mm air gaps.
+module rotor_service_frame(){
+  difference(){
+    union(){
+      for(z=[vial_z-4,vial_z+20,rim_z-8])
+        translate([0,0,z]) ring(rotor_d,z<vial_z?rotor_bore:41.8,z<vial_z?2:2.5);
+      // Four perimeter posts join the three hoops without approaching the sealed mouths.
+      for(a=[36,132,228,324]) rotate([0,0,a])
+        translate([20.83,-.53,vial_z-3.5]) cube([1.02,1.06,vial_h-3.05]);
+      occupied_stations(index_position,rotor_offset) translate([19.25,-.77,vial_z-2.16])
+        cube([1.92,1.54,1.58]);
+    }
+    occupied_stations(index_position,rotor_offset) translate([18.8,-.50,vial_z-2.8])
+      cube([2.47,1.0,2.35]);
+  }
+}
 module rotor(){
-  color("#96816a") translate([0,0,vial_z-4]) ring(rotor_d,rotor_bore,2);
+  color("#96816a") rotor_service_frame();
   for(z=[vial_z+20,rim_z-8]) {
-    color("#768993") translate([0,0,z]) ring(rotor_d,41.8,2.5);
+    // Hoop is now part of the single rotor_service_frame().
     // Short retention clips engage only the outer arc, not the inter-vial gap.
     occupied_stations(index_position,rotor_offset) color("#9ea8a8") translate([20.83,-.8,z-.45]) cube([.98,1.6,3.35]);
   }
@@ -184,10 +202,35 @@ module shell_blank(){
       translate([s*(upper_od/2-3.3),0,z]) rotate([90,0,0]) cylinder(d=2.4,h=12,center=true);
   }
 }
+// Inner-wall loom paths. Open axial grooves, with separated dry harness lanes;
+// they are behind the rotor's outer envelope and do not pass through the skin.
+module shell_loom_grooves(){
+  for(a=[-104,-76]) rotate([0,0,a])
+    translate([21.7,-1.15,nose_z+9]) cube([2.65,2.30,shoulder_z-nose_z-13]);
+}
+module shell_board_mounts(side){
+  // Board pilots in printed standoffs. Final inserts/threads depend on selected PCB.
+  xz=side<0?[for(x=[-23,23],z=[239,262])[x,z]]:
+    [for(x=[-22.6,-5.4,5.4,22.6],z=[250, (x<0?269:267)])[x,z]];
+  for(p=xz) let(x=p[0],z=p[1],y=sqrt(pow(upper_od/2-1.0,2)-x*x),face=side<0?34.75:34.50)
+    translate([x,side*face,z]) rotate([-side*90,0,0])
+      difference(){cylinder(d=5.6,h=y-face,$fn=28);
+        translate([0,0,-.04]) cylinder(d=2.2,h=min(5,y-face-.25),$fn=24);}
+}
+module shell_carousel_seat(){
+  // The printed half-ledges replace a standalone mounting adapter.
+  // The drive's matching fixed flange and replaceable bearings remain separate.
+  difference(){
+    translate([0,0,drive_bottom-2.6]) ring(47,27,2.55);
+    axial_bores(3,17.25,2.2,drive_bottom-2.71,2.83,20);
+  }
+}
 module shell_half(side){
-  intersection(){
+  difference(){intersection(){
     union(){
       color("#475460") shell_blank();
+      color("#657984") shell_board_mounts(side);
+      color("#657984") shell_carousel_seat();
       // Interior seam rails/lips sit inside the skin and stop below the crown.
       for(s=[-1,1]) {
         color("#66747a") translate([s*(upper_od/2-3.7)-1.6,-2,shoulder_z+4]) cube([3.2,4,length-shoulder_z-9]);
@@ -197,9 +240,14 @@ module shell_half(side){
     if(side<0) translate([-upper_od,-upper_od,nose_z-.1]) cube([2*upper_od,upper_od-.28,length]);
     else translate([-upper_od,.28,nose_z-.1]) cube([2*upper_od,upper_od,length]);
   }
+  shell_loom_grooves();
+  // Clearances pass through both the shell surface and the integrated edge lip.
+  for(s=[-1,1],z=[shoulder_z+9,length-9])
+     translate([s*(upper_od/2-3.3),0,z]) rotate([90,0,0]) cylinder(d=2.4,h=12,center=true);
+  }
 }
 module cutaway_shell(){
-  if (view=="assembled") { color("#475460") shell_blank(); }
+  if (view=="assembled") { shell_half(-1); shell_half(1); }
   else shell_half(-1);
   if (view!="assembled") for(s=[-1,1], z=[shoulder_z+9,length-9])
     translate([s*(upper_od/2-4.25),-.75,z]) rotate([-90,0,0]) screw_head(3.1,.8);
@@ -324,8 +372,9 @@ module auger_motor_mount(){
     translate([0,0,mz]) ring(29,9,2.25);
     axial_bores(4,11.75,2.2,mz-.12,2.5,45);
   }
+  // Three feet overlap the flange; print as one piece instead of separate spacers.
   for(a=[14,136,252]) rotate([0,0,a])
-    color("#8397a6") translate([10.6,-1.55,shoulder_z+2.15]) cube([3.2,3.1,4.05]);
+    color("#8397a6") translate([10.6,-1.55,shoulder_z+2.15]) cube([3.2,3.1,4.20]);
   translate([0,0,mz+2.15]) mini_stepper(19,12);
   color("#a2b9ba") translate([0,0,mz-2.95]) ring(8.5,5.35,5.2);
 }
@@ -338,19 +387,46 @@ module scraper_erm_envelope(){
   }
   color("#d8ad5f") translate([.85,.14,.12]) cylinder(d=2.0,h=.26,$fn=24);
 }
-module scraper_erm(){
+module scraper_erm_saddle(){
+  z=rim_z+17.7;
+  // Integral two-sided cradle. Open underside allows removal; a COTS strap or
+  // qualified bond is still needed for retention, not a separate rigid bracket.
+  translate([15.9,0,z+.55]) {
+    translate([-1.82,-3.62,2.02]) cube([3.64,7.24,.65]);
+    difference(){
+      intersection(){ring(7.7,6.22,2.48);translate([-2.47,-4,-.02]) cube([4.94,8,2.55]);}
+      translate([.65,-4.05,-.10]) cube([1.1,1.5,2.15]); // exit for motor pigtail
+    }
+  }
+}
+module scraper_erm(installed=true){
   // A captive mount couples the vibration to the feed floor, not to the vial or lid.
   // The motor and lid keep-out are packaging concepts; dynamic clearance is not verified.
   // A raised tab is integral with the fixed scraper. A motor directly below the
   // chute floor would sit in the lid-pod sweep.
   motor_z=rim_z+17.7;
-  translate([15.9,0,motor_z]) scraper_erm_envelope();
+  if(installed) translate([15.9,0,motor_z]) scraper_erm_envelope();
   color("#76959e") union(){
+    scraper_erm_saddle();
     translate([9.24,1.18,scraper_floor(9.24)+.25]) cube([.55,.58,4.2]);
     hull(){
       translate([9.35,1.19,scraper_floor(9.35)+2.3]) cube([.46,.55,.50]);
       translate([14.1,-1.18,motor_z+2.29]) cube([3.65,2.36,.78]);
     }
+  }
+}
+module lid_motor_head_foot(){
+  lx=-27;ly=-9;lz=shoulder_z+8;
+  difference(){
+    union(){
+      translate([lx-9,ly-8,lz]) cube([18,16,2.2]);
+      for(y=[-15,-3]) hull(){
+        translate([-35.8,y-.85,lz+1.9]) cube([2.4,1.7,2.1]);
+        translate([-37.0,y-1.15,crown_floor-3.3]) cube([3.15,2.30,1.2]);
+      }
+    }
+    translate([lx,ly,lz-.1]) cylinder(d=5,h=2.45,$fn=22);
+    for(s=[-1,1]) translate([lx+s*6.75,ly,lz-.1]) cylinder(d=2.2,h=2.45,$fn=22);
   }
 }
 module sample_tools(){
@@ -361,11 +437,7 @@ module sample_tools(){
   }
   // Direct mini stepper drives a lead screw; housing mounts on an offset two-hole bracket.
   lx=-27; ly=-9; lz=shoulder_z+8;
-  color("#8397a6") difference(){
-    translate([lx-9,ly-8,lz]) cube([18,16,2.2]);
-    translate([lx,ly,lz-.1]) cylinder(d=5,h=2.45,$fn=22);
-    for(s=[-1,1]) translate([lx+s*6.75,ly,lz-.1]) cylinder(d=2.2,h=2.45,$fn=22);
-  }
+  // The motor foot now prints with the service crown, not the lid.
   translate([lx,ly,lz+2.08]) mini_stepper(12,10);
   color("#aeb9bc") translate([lx,ly,rim_z+7.9]) cylinder(d=2.15,h=lz-rim_z-7.8,$fn=30);
   color("#9a7d4a") translate([lx,ly,rim_z+8.2]) ring(5.7,2.13,3.15);
@@ -389,13 +461,7 @@ module avionics_and_chute(){
     for(s=[-1,1], zz=[3,26])
       translate([s*23,board_y+1,board_z+zz]) rotate([90,0,0]) cylinder(d=2.2,h=6,$fn=24);
   }
-  for(s=[-1,1]) color("#737f8a") translate([s*23-2.45,board_y-6.1,board_z-.6]) difference(){
-    cube([4.9,1.85,30.2]);
-    for(zz=[3.6,26.6]) translate([2.45,2.1,zz]) rotate([90,0,0]) cylinder(d=2.2,h=2.5,$fn=24);
-  }
-  for(s=[-1,1], zz=[3,26]){
-    color("#a79b88") translate([s*23,board_y-1.64,board_z+zz]) rotate([90,0,0]) ring(4.4,2.4,5.22);
-  }
+  // Controller sits on integral shell-board mounts at its existing four PCB holes.
   // IC packages, related passives and two keyed header rows face the open service side.
   for(chip=[[-15,9,8,10],[3,8,13,12],[-4,20,6.7,4]])
     color("#353d40") translate([chip[0],board_y-.05,board_z+chip[1]]) cube([chip[2],1.25,chip[3]]);
@@ -469,13 +535,7 @@ module positive_bay_board(x,kind){
   color("#243f48") translate([x-5.2,y-1.5,z+8]) cube([10.4,1.58,8.1]);
   color("#c2a363") for(i=[0:6])
     translate([x-6.1+i*1.68,y-.65,z+3.5]) cube([.82,.7,1.3]);
-  color("#81929b") for(dx=[-8.6,8.6],dz=[3,bh-3])
-    translate([x+dx,y+1.46,z+dz]) rotate([-90,0,0]) ring(3.8,1.75,3.65);
-  for(dx=[-8.6,8.6]) color("#8296a3") difference(){
-    translate([x+dx-1.8,y+4.9,z+1]) cube([3.6,1.65,bh-2]);
-    for(dz=[3,bh-3]) translate([x+dx,y+6.8,z+dz]) rotate([90,0,0])
-      cylinder(d=1.8,h=2.45,$fn=22);
-  }
+  // Separate PCB envelopes, but no separate spacer strip: front-shell pilots receive the boards.
 }
 module flight_computer_bay(){ positive_bay_board(-14,"computer"); }
 module radio_bay(){ positive_bay_board(14,"radio"); }
@@ -513,6 +573,7 @@ module crown_tray(){
   color("#576875") difference(){
     union(){
       translate([0,0,crown_floor-3]) cylinder(d=crown_seat_d,h=3.2);
+      lid_motor_head_foot();
       translate([0,0,crown_floor]) ring(crown_seat_d,crown_bay_d,length-crown_floor-.25);
       // Four machined-in divider ribs keep folded cloth clear of the wire wells.
       for(a=[0:90:270]) rotate([0,0,a]) rotate([0,0,45])
@@ -619,12 +680,12 @@ module scraper_collection_shield(){
     translate([0,0,z-.5]) cylinder(d=scraper_shield_bore,h=9);
   }
 }
-module fixed_scraper(){
+module fixed_scraper(installed=true){
   scraper_collection_shield();
   color("#c6a367") chute_strip(scraper_x0,scraper_x1,-1.46,2.92,0,1.05);
   for(y=[-1.68,1.07]) color("#b58a48") chute_strip(8,19.3,y,.61,.78,1.4);
   for(y=[-1.68,1.25]) color("#b58a48") chute_strip(18.2,scraper_x1,y,.43,.99,1.19);
-  scraper_erm();
+  scraper_erm(installed);
 }
 module reference_brush(){
 lx=-27;
@@ -641,13 +702,17 @@ rotate([0,0,-360/vial_count*2]) {
 wiper_clock=-7;
 dose_clock=wiper_clock+pitch/2; // +5 deg: the wiper is centered on the inter-vial gap.
 module wiper_blade(){
-  color("#6b8e8f") translate([10.45,-.39,rim_z+1.5]) cube([10.5,.78,1.0]);
+
   // Compliant wiper packaging envelope; blade stiffness and deflection are not characterized.
   color("#bb8651") translate([10.45,-.30,rim_z-.20]) cube([10.65,.60,1.72]);
 }
 module integrated_wiper(){ rotate([0,0,wiper_clock]) wiper_blade(); }
 module integrated_tool_web(){
   // Fixed attach web to the underside of the scraper. Groove, actuator or slide is not needed.
+  color("#728695") rotate([0,0,wiper_clock]) difference(){
+    translate([10.45,-.50,rim_z+1.53]) cube([10.5,1.00,1.1]);
+    translate([10.39,-.31,rim_z+1.43]) cube([10.65,.62,.62]);
+  }
   color("#728695") hull(){
     translate([10.65,-1.44,scraper_floor(10.65)-.77]) cube([1.40,.45,.94]);
     rotate([0,0,wiper_clock]) translate([10.65,-.39,rim_z+2.32]) cube([1.40,.78,.35]);
@@ -702,6 +767,9 @@ else if(view=="dose_cavity"||view=="dose_cavity_low"||view=="dose_cavity_high") 
   translate([0,0,rim_z-.31]) rotate([0,0,dose_clock+(view=="dose_cavity_low"?-.35:(view=="dose_cavity_high"?.35:0))]) linear_extrude(height=.35)
     wedge(vial_ri+vial_wall,vial_ro-vial_wall,air_gap/2+vial_wall);
 }
+else if(view=="carousel_frame") rotor_service_frame();
+else if(view=="scraper_print") { fixed_scraper(false); integrated_tool_web(); }
+else if(view=="crown_print") crown_tray();
 else if(view=="carousel") rotor();
 else if(view=="crown") crown_stowage();
 else if(view=="crown_empty") crown_tray();

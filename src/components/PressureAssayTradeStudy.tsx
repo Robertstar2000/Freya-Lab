@@ -38,6 +38,7 @@ export function PressureAssayTradeStudy() {
       <p>With sandstone resistance varied across 9, 18 and 36 MPa and impact speed across 40, {PRESSURE_ASSAY_REFERENCE.speedMps.toFixed(2)} and 60 m/s, the nine cases span {thousands(Math.min(...peakRange))}–{thousands(Math.max(...peakRange))} g and about {thousands(Math.min(...depthRange))}–{thousands(Math.max(...depthRange))} mm Poncelet depth. These are sensitivity bounds, not environmental bounds. The {thousands(PRESSURE_ASSAY_REFERENCE.axialScreenG)} g engineering screen is not proof of survival.</p>
     </section>
     <nav aria-label="Assay trade links" className="flex flex-wrap gap-x-4 gap-y-2 font-medium text-sky-800 underline">
+      <a href="/assets/current-cad/probe-drawings/animation-master-trade.md" download>Animation-master crosswalk and COTS trade</a>
       <a href={dataBase+'carousel-and-wiper-trade.pdf'}>Read the carousel and wiper trade (PDF)</a>
       <a href={dataBase+'impact-sensitivity.csv'} download>Download model cases (CSV)</a>
       <a href={sourceCommit}>Pinned impact model source</a>

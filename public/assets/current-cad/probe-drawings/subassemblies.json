@@ -1,5 +1,5 @@
 {
-  "sourceSha256": "28e5a4829c7dbe7509c8cdf97484a73248b3e1b3a586f54b9162a937d0fcd24f",
+  "sourceSha256": "a042bcbdfb63a628ecbad1aeb834431efdfeb523e34f64878bbc30dc8cb33d81",
   "pdf": "probe-three-view-sheets.pdf",
   "drawings": [
     {
@@ -195,7 +195,7 @@
       "id": "lid-mount",
       "title": "Lid stepper mounting bracket",
       "page": 28,
-      "description": "Offset two-hole bracket with center screw passage.",
+      "description": "Crown-integral two-hole motor foot, center shaft passage and two support struts.",
       "svg": "three-view-lid-mount.svg"
     },
     {
@@ -244,7 +244,7 @@
       "id": "electronics-tray",
       "title": "Electronics trays and standoffs",
       "page": 35,
-      "description": "Repeated tray rails and standoffs at the active board interface.",
+      "description": "Integral printed standoffs and blind pilot bores isolated from the two shell halves.",
       "svg": "three-view-electronics-tray.svg"
     },
     {
@@ -379,6 +379,34 @@
       "page": 54,
       "description": "Cut from the same fixed-scraper model: the Ø10.5 mm center bore clears the rotor, and the sloped catch surface opens toward the chute.",
       "svg": "three-view-scraper-shield.svg"
+    },
+    {
+      "id": "carousel-print",
+      "title": "One-piece carousel carrier print",
+      "page": 55,
+      "description": "Three carrier hoops, four dry-side webs and open piezo tails. The fourteen independent vessels are not printed as part of this carrier.",
+      "svg": "three-view-carousel-print.svg"
+    },
+    {
+      "id": "scraper-print",
+      "title": "Fixed feed-tool print",
+      "page": 56,
+      "description": "Stationary collection shield, 45 degree chute, integral ERM saddle and blade seat. Motor and flexible blade omitted.",
+      "svg": "three-view-scraper-print.svg"
+    },
+    {
+      "id": "carousel-seat",
+      "title": "Clamshell-integral carousel motor ledges",
+      "page": 57,
+      "description": "Three nominal Ø2.2 mm holes on the existing Ø34.5 mm bolt circle; the two ledges are split with the housing.",
+      "svg": "three-view-carousel-seat.svg"
+    },
+    {
+      "id": "loom-paths",
+      "title": "Clamshell wiring grooves",
+      "page": 58,
+      "description": "Two open rear-wall paths for segregated dry harnesses. This drawing isolates the removed volume; no pressure boundary is pierced.",
+      "svg": "three-view-loom-paths.svg"
     }
   ]
 }

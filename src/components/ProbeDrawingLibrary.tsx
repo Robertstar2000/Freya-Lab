@@ -76,6 +76,27 @@ export function ProbeDrawingLibrary() {
         <a className={style} href={assetHref(index?.pdf ?? 'probe-three-view-sheets.pdf')} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open full drawing set (PDF)</a>
       </article>
     </div>
+    <article id="animation-master-integration" className="scroll-mt-28 rounded-lg border border-sky-200 bg-sky-50 p-4">
+      <h3 className="font-bold text-slate-950">Animation master and integrated prints</h3>
+      <p className="my-2 text-sm text-slate-700">The corrected preloaded-vial animation controls arrangement and motions. The print models add drilled shell mounts and wiring grooves, a one-piece carousel carrier, a fixed scraper with an integral motor saddle, and the lid motor mount underneath the crown. Motors, seals, fasteners and wiring are not print solids.</p>
+      <div className="flex flex-wrap gap-2">
+        <a className={style} href="/?view=science">Play master animation</a>
+        <a className={style} href={base + 'probe-integrated-mounts.pdf'} target="_blank" rel="noreferrer">Mounting and wiring schedule (PDF)</a>
+        <a className={style} href={base + 'animation-master-trade.md'} download>Read scene crosswalk and COTS trade</a>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {[
+          ['carousel_frame','Carousel frame','carousel-print'],
+          ['scraper_print','Fixed scraper','scraper-print'],
+          ['crown_print','Top-hat crown','crown-tray'],
+        ].map(([file,label,sheet])=><span key={file} className="flex flex-wrap items-center gap-2 rounded border bg-white p-2 text-sm">
+          <strong>{label}</strong>
+          <a className="underline" href={'/assets/current-cad/A/'+file+'.scad'} download>SCAD</a>
+          <a className="underline" href={'/assets/current-cad/A/'+file+'.stl'} download>STL</a>
+          <a className="underline" href={base+'three-view-'+sheet+'.svg'} target="_blank" rel="noreferrer">Three views</a>
+        </span>)}
+      </div>
+    </article>
     <article id="probe-battery-packaging" className="scroll-mt-28 rounded-lg border border-slate-200 bg-slate-50 p-4">
       <h3 className="font-bold text-slate-950">Per-probe battery packaging</h3>
       <p className="my-2 text-sm text-slate-700">Two transverse primary-cell envelopes and a cradle sit inside the 60 × 57 × 33 mm planning box below the crown. Computer, controller, and radio mounts are shown separately. The cassette is a mechanical concept, not a selected battery pack.</p>

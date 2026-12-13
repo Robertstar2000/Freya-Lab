@@ -65,3 +65,18 @@ test('probe installation and integral shoulder section drawings ship with STL li
  assert.match(ui,/probe_shell_a\.stl/);
  assert.match(ui,/probe_shell_b\.stl/);
 });
+
+test('animation-master isolated print exports and design trace are included',()=>{
+ const files=['carousel_frame','scraper_print','crown_print'];
+ const av=readFileSync(new URL('A/probe.scad',base),'utf8');
+ for(const name of files){
+   const source=readFileSync(new URL('A/'+name+'.scad',base),'utf8');
+   assert.equal(source,av.replace('view="section";','view="'+name+'";'));
+   const mesh=readFileSync(new URL('A/'+name+'.stl',base));
+   assert.ok(mesh.readUInt32LE(80)>0);
+   assert.equal(mesh.length,84+mesh.readUInt32LE(80)*50);
+   assert.deepEqual(mesh,readFileSync(new URL('B/'+name+'.stl',base)));
+ }
+ const trace=text('animation-master-trade.md');
+ for(const phrase of ['Preloaded Vials','Clockwise','non-winding','COTS first']) assert.ok(trace.includes(phrase));
+});

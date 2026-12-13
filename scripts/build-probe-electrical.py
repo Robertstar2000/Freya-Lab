@@ -133,8 +133,8 @@ for x,y,c,title,point,route in [
 text(49,110,'*The energy-storage pack and board placements shown here are provisional.',8.8,c=slate)
 right=W-755-34
 card(741,567,right,104,'H1  Lid pressure flex','All 14 MEMS sensors share a lid-side harness. An anchored service loop follows the guided lift without winding around the rotor. Provide strain relief at the cover and fixed shell.',pr)
-card(741,443,right,112,'H2  Rotating piezo harness','All 14 bottom piezos are wired on the rotor. The rotating-to-fixed interface to the controller is open; route conceptually below the rotor without occupying the center auger. No cable wraps around the sleeve.',pz)
-card(741,352,right,79,'H3  Fixed scraper ERM','Dedicated fixed motor circuit. Keep it separate from the measurement harness and clear of moving hardware.',vib)
+card(741,443,right,112,'H2  Rotating piezo harness','All 14 bottom piezos are wired on the rotor. The rotating-to-fixed interface to the controller is open; use the modeled dry-side carrier exits below the vials. No cable wraps around the sleeve.',pz)
+card(741,352,right,79,'H3  Fixed scraper ERM','Dedicated fixed motor route. Use the separate printed rear-wall groove for power/drive; keep strain relief out of the moving envelope.',vib)
 card(741,270,right,72,'H6  Auger mini stepper','Dedicated driver harness to one motor that rotates and advances the auger. Keep the harness off the translating shaft.',vib)
 card(741,189,right,71,'H4  Command and telemetry','The flight computer commands the controller, which interfaces to the separate radio. RF wiring is separate.',cmd)
 card(741,107,right,72,'H5  Managed energy storage','Battery and/or supercapacitor power feeds the controller. Storage placement and charging topology are open.',power)

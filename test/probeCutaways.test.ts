@@ -18,13 +18,12 @@ test('animation, manual sample preparation and MP4 use shared cutaway cues',()=>
  assert.equal(selectProbeCutaway('impact'),'probe');
 });
 
-test('published renders match the current A/B OpenSCAD source and all camera landmarks are in frame',()=>{
+test('approved animation renders retain their pinned render source and all camera landmarks are in frame',()=>{
  const asset='public/assets/probe-cutaways/';
  const {scadSha256,frames}=JSON.parse(readFileSync(asset+'manifest.json','utf-8'));
- for(const cfg of ['A','B']){
-  const s=readFileSync('public/assets/current-cad/'+cfg+'/probe.scad');
-  assert.equal(scadSha256,createHash('sha256').update(s).digest('hex'));
- }
+ const renderBasis=readFileSync(asset+'animation-master-render-source.scad');
+ assert.equal(scadSha256,createHash('sha256').update(renderBasis).digest('hex'));
+ // The animation is the view/sequence master, not a rendering of revised hidden hardware.
  for(const key of [...PROBE_CUTAWAY_KEYS,'auger-preview']){
    const webp=readFileSync(asset+key+'.webp');
    assert.equal(webp.subarray(8,12).toString(),'WEBP');

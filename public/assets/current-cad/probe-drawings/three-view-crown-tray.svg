@@ -2,22 +2,22 @@
 <style>text{font-family:Arial,sans-serif} path{vector-effect:non-scaling-stroke}</style>
 <rect x="0.000" y="0.000" width="841.890" height="595.276" fill="#ffffff"/>
 <rect x="0.000" y="0.000" width="841.890" height="96.000" fill="#10283b"/>
-<text x="31.000" y="31.000" fill="#8fd7dc" font-size="10" font-weight="bold">FREYA / PROBE HARDWARE / A + B COMMON GEOMETRY / SHEET 41 OF 54</text>
+<text x="31.000" y="31.000" fill="#8fd7dc" font-size="10" font-weight="bold">FREYA / PROBE HARDWARE / A + B COMMON GEOMETRY / SHEET 41 OF 58</text>
 <text x="31.000" y="67.000" fill="#ffffff" font-size="27" font-weight="bold">Recessed top-hat tray</text>
 <text x="31.000" y="110.000" fill="#157980" font-size="9" font-weight="bold">ORTHOGRAPHIC VISIBLE PROFILES · NO HIDDEN LINES · MILLIMETERS</text>
 <text x="31.000" y="130.000" fill="#24485b" font-size="11">Ø88 mm clear bay, 17 mm below top datum. Four seat holes, a perimeter antenna groove and one feed-through.</text>
 <rect x="31.000" y="151.000" width="256.630" height="334.000" fill="#f2f7fa" stroke="#c2d4db" stroke-width=".65"/>
 <text x="41.000" y="170.000" fill="#157980" font-size="9" font-weight="bold">FRONT / FROM +Y</text>
-<path d="M263.130 287.819 L55.500 287.819 L55.500 330.181 L263.130 330.181 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
-<text x="41.000" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  96.80 × 19.75 mm</text>
+<path d="M236.533 374.796 L236.121 374.796 L238.678 281.491 L238.678 280.848 L263.130 280.848 L263.130 238.485 L55.500 238.485 L55.500 280.848 L231.901 280.848 L230.956 370.935 L230.956 374.796 L197.924 374.796 L197.924 379.515 L236.533 379.515 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
+<text x="41.000" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  96.80 × 65.75 mm</text>
 <line x1="42.000" y1="469.000" x2="84.899" y2="469.000" stroke="#157980" stroke-width=".6"/>
 <line x1="42.000" y1="467.000" x2="42.000" y2="471.000" stroke="#157980" stroke-width=".6"/>
 <line x1="84.899" y1="467.000" x2="84.899" y2="471.000" stroke="#157980" stroke-width=".6"/>
 <text x="90.899" y="472.000" fill="#157980" font-size="8">20 mm</text>
 <rect x="292.630" y="151.000" width="256.630" height="334.000" fill="#f2f7fa" stroke="#c2d4db" stroke-width=".65"/>
 <text x="302.630" y="170.000" fill="#157980" font-size="9" font-weight="bold">RIGHT / FROM +X</text>
-<path d="M524.760 287.819 L317.130 287.819 L317.130 330.181 L524.760 330.181 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
-<text x="302.630" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  96.80 × 19.75 mm</text>
+<path d="M418.800 374.796 L416.338 374.796 L416.977 281.491 L416.977 280.848 L524.760 280.848 L524.760 238.485 L317.130 238.485 L317.130 280.848 L386.304 280.848 L386.304 281.491 L386.943 374.796 L384.481 374.796 L384.481 379.515 L418.800 379.515 Z M390.598 374.796 L391.238 281.491 L391.238 280.848 L412.043 280.848 L412.043 281.491 L412.683 374.796 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
+<text x="302.630" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  96.80 × 65.75 mm</text>
 <line x1="303.630" y1="469.000" x2="346.529" y2="469.000" stroke="#157980" stroke-width=".6"/>
 <line x1="303.630" y1="467.000" x2="303.630" y2="471.000" stroke="#157980" stroke-width=".6"/>
 <line x1="346.529" y1="467.000" x2="346.529" y2="471.000" stroke="#157980" stroke-width=".6"/>
@@ -33,6 +33,6 @@
 <line x1="31.000" y1="508.000" x2="810.890" y2="508.000" stroke="#c2d4db" stroke-width=".6"/>
 <text x="31.000" y="525.000" fill="#24485b" font-size="9">Exact native projected outline from the selected source solids. Panels scale independently; use the bars and dimension labels.</text>
 <text x="31.000" y="542.000" fill="#24485b" font-size="9" font-weight="bold">Concept review only. Selection of envelopes does not establish fit, motion, shock survival or fabrication tolerances.</text>
-<text x="31.000" y="560.000" fill="#157980" font-size="8">BASELINE SCAD SHA-256  28e5a4829c7dbe7509c8cdf97484a73248b3e1b3a586f54b9162a937d0fcd24f</text>
+<text x="31.000" y="560.000" fill="#157980" font-size="8">BASELINE SCAD SHA-256  a042bcbdfb63a628ecbad1aeb834431efdfeb523e34f64878bbc30dc8cb33d81</text>
 <text x="31.000" y="576.000" fill="#24485b" font-size="8">Repeated features and holes can overlap or be obscured in a visible silhouette; see the mounting schedule and SCAD for full geometry.</text>
 </svg>

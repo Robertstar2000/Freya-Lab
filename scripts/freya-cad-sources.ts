@@ -14,6 +14,8 @@ for (const config of ['A','B'] as const) {
     if(target==='probe') {
       if (!source.includes('view="section";')) throw new Error('Probe section default not found');
       writeFileSync(resolve(dir,'probe_plan.scad'),source.replace('view="section";','view="plan";'));
+      for (const part of ['carousel_frame','scraper_print','crown_print'] as const)
+        writeFileSync(resolve(dir,part+".scad"),source.replace('view="section";','view="' + part + '";'));
     }
   }
 }

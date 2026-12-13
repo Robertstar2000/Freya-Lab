@@ -389,7 +389,7 @@ def main():
     args=p.parse_args()
     out=args.output.resolve();src=args.sources.resolve()
     process=subprocess.run(['openscad','--version'],capture_output=True,text=True,check=True);engine=(process.stdout+process.stderr).strip()
-    records={'engine':engine,'baseline':'15-slot carousel, auger collection shield, two-cell power bay and reinforced top hat','designNotes':[
+    records={'engine':engine,'baseline':'Animation-master probe with dry routing and integral clamshell, carousel, scraper and crown mounts','designNotes':[
         {'title':'Seated sample collection shield',
          'reason':'A nonrotating sloped shield with a nominal Ø10.5 mm bore catches material shed above the chute. The relieved flange and chute handoff are nominal geometry only; soil transfer and flange strength remain unverified.'},
         {'title':'Twelve external shoulder gussets',
@@ -401,7 +401,7 @@ def main():
         {'title':'14-vial packaging, not a flight release',
          'reason':'Fourteen 98 mm cavities on fifteen 24° slots with 1 mm gaps and 4 cc working allocations. Empty slot 00 clears the fixed 45° scraper chute and trailing wiper. The fixed sleeve around the auger carries the conceptual axial load. Cold fit, shock survival, seals and mass closure remain open.'},
         {'title':'Gearless mini-stepper mounts and fastener bores',
-         'reason':'The probe concept shows a direct annular carousel stepper, coaxial auger motor and offset lid lead screw, with drilled load rings and a removable electronics tray. Part selection, shaft couplings, impact locks and joint loads are not qualified.'},
+         'reason':'The probe concept shows a direct annular carousel stepper, coaxial auger motor and offset lid lead screw, with drilled load rings and a clamshell-integral board standoffs and drive ledges. Part selection, shaft couplings, impact locks and joint loads are not qualified.'},
         {'title':'Ten attitude-control thrusters',
          'reason':'Six canted nozzles serve X/Y and off-axis control. Four tangential roll nozzles form two opposite-facing pairs at stations 180° apart; the clockwise and counterclockwise commands each pair opposite stations and opposing exhaust directions. Dimensions, clearances, valve allocation and control authority remain unverified.'}
     ],'configurations':{'A':[],'B':[]}}

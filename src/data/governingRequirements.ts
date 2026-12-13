@@ -9,7 +9,7 @@ export interface CurrentRequirement {
   evidence: string;
   verification: string;
 }
-export const REQUIREMENTS_REVISION = 'FREYA governing requirements · 12 Dec 2026 probe baseline';
+export const REQUIREMENTS_REVISION = 'FREYA governing requirements · 13 Dec 2026 animation-master probe baseline';
 export const REQUIREMENT_GROUPS: RequirementGroup[] = ['Mission & delivery','Probe & sampling','Science & assay','Relay & assurance'];
 export const CURRENT_MISSION_BASELINES = [
   {config:'A',year:2029,capsules:1,capsuleDiameterM:0.8,retroBurnAllocationKg:20,probesPerCapsule:3,probeDesignMassKg:2,carrierChuteDiameterM:1.5},
@@ -97,10 +97,28 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     verification:'Measure leakage, control contamination, reagent carryover, residual grit, blade debris and peak torque on the same rig. Validate control shielding or another independent exclusion method; do not infer protection from skipping dosing.',
   },{
     id:'P-08',group:'Probe & sampling',scope:'2029 precursor',
-    requirement:'Reserve a dedicated 60 × 57 × 33 mm upper-head power envelope per probe at z=244–277 mm. The nominal two-cell cassette sits below the unchanged parachute/antenna crown. Package the flight computer, controller and radio separately, with removable mounts and serviceable wiring outside the battery envelope.',
+    requirement:'Reserve a dedicated 60 × 57 × 33 mm upper-head power envelope per probe at z=244–277 mm. The nominal two-cell cassette sits below the unchanged parachute/antenna crown. Package the flight computer, controller and radio separately, on removable screws in integral shell standoffs. Keep serviceable wiring outside the battery cell envelope.',
     source:'Owner-directed per-probe power-storage trade and mechanical fit review',
     evidence:'Native OpenSCAD locates two reference Ø26 × 50.4 mm primary cells and their mounting cradle. Estimated storage mass is 152–176 g with margin against a 264 g per-probe allocation. This is not flight cell selection or an updated total mass closure.',
     verification:'Check actual connector and removal clearances, shock restraint, thermal behavior, cold pulse current, installed center of gravity and mass. Heat and optional capacitor buffering are trade options, not installed hardware.',
+  },{
+    id:'P-09',group:'Probe & sampling',scope:'2029 precursor',
+    requirement:'Use the owner-approved FREYA Probe Ops – Preloaded Vials animation as the controlling probe arrangement and kinematic sequence. Do not use illustration pixel scales as manufacturing dimensions. Keep the lid closed before fill, lift clear, descend and rotate the center auger, dose and settle one position at a time, weigh before clockwise indexing, bypass the two no-regolith controls, then final-wipe, park 00, reseal once, vibration-mix individually, log pressure and temperature and buffer for relay. No in-flight medium release.',
+    source:'Owner-designated 13 December corrected probe animation',
+    evidence:'Animation-to-CAD and operations crosswalk in the probe integration trade; CAD and animation preserve the same fixed/moving relationships.',
+    verification:'Use the chapter-by-chapter crosswalk at each design review. Test the full end-to-end sequence with electrical and mechanical interlocks and without relying on illustrative timing or relay windows.',
+  },{
+    id:'P-10',group:'Probe & sampling',scope:'2029 precursor',
+    requirement:'Print the board mounts, carousel motor ledges, seam holes, and segregated axial loom grooves in the clamshell halves. Print the carrier hoops, retention webs and dry piezo exits as one carousel frame. Integrate the stationary chute, collection shield, vibration motor cradle and wiper seat as one feed-tool print. Integrate the lid motor foot and parachute and antenna stowage in the crown. Keep sensors, seals, replaceable blade, metal load interfaces and the fourteen pressure vessels separate. Prefer standard motors, bearings, fasteners and connectors and use custom parts only where the geometry or acceptance test requires them.',
+    source:'Animation-master integration and part-count trade, 13 December 2026',
+    evidence:'Native isolated SCAD, STL and three-view sheets show the printed interfaces. Placeholder holes are not approved threads or selected motors.',
+    verification:'Check seating, tool access, layer strength, fastener bearing/pull-out, post-impact retention and printed tolerances. Confirm a continuous dry harness route across fixed, lifting and rotary domains without fouling the auger, carrier, battery or seals.',
+  },{
+    id:'P-11',group:'Probe & sampling',scope:'2029 precursor',
+    requirement:'Keep the 14 dry-side piezo connections on the rotating assembly; use a non-winding rotating-to-fixed interface. Keep the 14 pressure sensors on a separate flex harness following the lid stroke. Provide strain relief at fixed and moving anchors. Separate sensor lines from motor and power lines; do not route conductors through vial floors, seal lands or the auger bore.',
+    source:'Animation-master electrical interface trade and probe wiring drawing',
+    evidence:'Open dry-routing features and nominal paths are modeled. The rotating interface, protection of controls, final wiring bend radius and terminal pinout are not released.',
+    verification:'Select and bench-test the interface across the full clockwise fill, wipe, park and service sequence. Verify resonance versus harness/coupling noise, piezo drive isolation, pressure addressability, flex cycle life, post-impact continuity, and no wire crossing of the sample path.',
   },{
     id:'S-01',group:'Science & assay',scope:'2029 precursor',
     requirement:'Provide 14 individually identified assay positions. Preload the assigned medium or control charge; seal and sterilize the vials before flight. Keep them sealed until opening for the filling sequence. The demonstration allocates five matched D/L pairs (glucose, ribose, glyceraldehyde, lactate and alanine), formate, a null control, an Abiotic comparison and a Procedural blank. Composition and acceptance criteria are provisional. The precursor readout is pressure.',

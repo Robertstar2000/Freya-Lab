@@ -17,6 +17,12 @@ export const SANDSTONE_SENSITIVITY = [40, PRESSURE_ASSAY_REFERENCE.speedMps, 60]
 
 export const PRESSURE_ASSAY_TRADES = [
   {
+    title: 'Animation master and minimum-part probe packaging',
+    selected: 'The corrected preloaded-vial animation controls the probe layout and motions. Integrate the dry board pilots, carousel mounting ledges and wiring grooves in the split body, join the rotor hoops as one printed cage, print the fixed chute and motor saddle together, and carry the offset lid motor on the printed crown. Retain separate pressure vessels, wet seals, a replaceable wiper, COTS motors and fasteners where feasible.',
+    trade: 'One printed part can replace several brackets, but do not combine wet and dry pressure boundaries or replace the fixed metal sleeve with a printed auger. A printed conduit is not an electrical rotary interface. Screen a standard rotary interface with rotor-side selection electronics before accepting a custom transmission or connector.',
+    verify: 'Compare the linked scene trace and handedness against the assembled prototype; measure wire fit and access, full stroke, isolated print mass, post-impact tolerances, drive torque and all-channel noise. The CAD is a packaging concept, not a parts release.',
+  },
+  {
     title: 'Vibration-assisted transfer at the fixed scraper',
     selected: 'Use a fixed 45° downward chute from the center auger to the vial opening. Mount the enclosed eccentric rotating mass (ERM) motor beneath its raised tab, above the lid path. The 6 × 2.5 mm motor envelope is a packaging candidate, not a selected flight part. Pulse only with a sample vial parked; switch off and wait for the vibration to settle before checking the dose with the bottom piezo.',
     trade: 'The 45° slope lets gravity assist transfer. Vibration remains available during dosing; neither guarantees flow at Mars gravity. Fines may still bridge or cling, and a motor can couple into the vial, seals and sensitive resonance measurement. It adds mass, power and a post-impact retention requirement.',
