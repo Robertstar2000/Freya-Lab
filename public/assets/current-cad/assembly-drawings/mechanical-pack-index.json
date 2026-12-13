@@ -1,0 +1,316 @@
+{
+  "title": "FREYA | All Mechanical Drawings",
+  "pdf": "assembly-drawings/all-mechanical-drawings.pdf",
+  "pageCount": 150,
+  "drawingFiles": 44,
+  "entries": [
+    {
+      "section": "Configuration A · Assemblies",
+      "title": "Capsule assembly",
+      "source": "assembly-drawings/A/capsule-three-view.pdf",
+      "firstPage": 1,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration A · Assemblies",
+      "title": "Carrier and release assembly",
+      "source": "assembly-drawings/A/carrier-three-view.pdf",
+      "firstPage": 2,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration A · Assemblies",
+      "title": "Parachute mortar assembly",
+      "source": "assembly-drawings/A/mortar-three-view.pdf",
+      "firstPage": 3,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration A · Assemblies",
+      "title": "Probe assembly",
+      "source": "assembly-drawings/A/probe-three-view.pdf",
+      "firstPage": 4,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration A · Assemblies",
+      "title": "Carousel assembly",
+      "source": "assembly-drawings/A/carousel-three-view.pdf",
+      "firstPage": 5,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration A · Assemblies",
+      "title": "Probe head assembly",
+      "source": "assembly-drawings/A/head-three-view.pdf",
+      "firstPage": 6,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration B · Assemblies",
+      "title": "Capsule assembly",
+      "source": "assembly-drawings/B/capsule-three-view.pdf",
+      "firstPage": 7,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration B · Assemblies",
+      "title": "Carrier and release assembly",
+      "source": "assembly-drawings/B/carrier-three-view.pdf",
+      "firstPage": 8,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration B · Assemblies",
+      "title": "Parachute mortar assembly",
+      "source": "assembly-drawings/B/mortar-three-view.pdf",
+      "firstPage": 9,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration B · Assemblies",
+      "title": "Probe assembly",
+      "source": "assembly-drawings/B/probe-three-view.pdf",
+      "firstPage": 10,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration B · Assemblies",
+      "title": "Carousel assembly",
+      "source": "assembly-drawings/B/carousel-three-view.pdf",
+      "firstPage": 11,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration B · Assemblies",
+      "title": "Probe head assembly",
+      "source": "assembly-drawings/B/head-three-view.pdf",
+      "firstPage": 12,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration A · Capsule and carrier components",
+      "title": "Mission hardware component views",
+      "source": "mission-drawings/A/mission-component-views.pdf",
+      "firstPage": 13,
+      "pageCount": 14
+    },
+    {
+      "section": "Configuration A · Capsule and carrier components",
+      "title": "Capsule deck detail and mounting features",
+      "source": "assembly-drawings/A/capsule-deck-details.pdf",
+      "firstPage": 27,
+      "pageCount": 6
+    },
+    {
+      "section": "Configuration B · Capsule and carrier components",
+      "title": "Mission hardware component views",
+      "source": "mission-drawings/B/mission-component-views.pdf",
+      "firstPage": 33,
+      "pageCount": 13
+    },
+    {
+      "section": "Configuration B · Capsule and carrier components",
+      "title": "Capsule deck detail and mounting features",
+      "source": "assembly-drawings/B/capsule-deck-details.pdf",
+      "firstPage": 46,
+      "pageCount": 6
+    },
+    {
+      "section": "Common probe · Components and installation",
+      "title": "58 probe component three-views",
+      "source": "probe-drawings/probe-three-view-sheets.pdf",
+      "firstPage": 52,
+      "pageCount": 58
+    },
+    {
+      "section": "Common probe · Components and installation",
+      "title": "Probe mechanical motion and handling",
+      "source": "probe-drawings/probe-kinematics.pdf",
+      "firstPage": 110,
+      "pageCount": 2
+    },
+    {
+      "section": "Common probe · Components and installation",
+      "title": "FREYA Per-Probe Battery Installation and Coordinate Drawing",
+      "source": "probe-drawings/probe-battery-fit.pdf",
+      "firstPage": 112,
+      "pageCount": 1
+    },
+    {
+      "section": "Common probe · Components and installation",
+      "title": "FREYA probe integration mounting schedule",
+      "source": "probe-drawings/probe-integrated-mounts.pdf",
+      "firstPage": 113,
+      "pageCount": 1
+    },
+    {
+      "section": "Common probe · Components and installation",
+      "title": "FREYA upper shoulder: twelve external gussets",
+      "source": "probe-drawings/probe-shoulder-reinforcement.pdf",
+      "firstPage": 114,
+      "pageCount": 1
+    },
+    {
+      "section": "Common probe · Components and installation",
+      "title": "FREYA top-hat recessed deployment stowage",
+      "source": "probe-drawings/probe-top-hat-stowage.pdf",
+      "firstPage": 115,
+      "pageCount": 2
+    },
+    {
+      "section": "Configuration A · CAD release and section sheets",
+      "title": "FREYA A — Carrier and release detail / OpenSCAD-derived drawing",
+      "source": "A/carrier_release.pdf",
+      "firstPage": 117,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration A · CAD release and section sheets",
+      "title": "FREYA A — Parachute mortar cutaway / OpenSCAD-derived drawing",
+      "source": "A/mortar_cutaway.pdf",
+      "firstPage": 118,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration A · CAD release and section sheets",
+      "title": "FREYA A — 14-vial probe assembly cutaway / OpenSCAD-derived drawing",
+      "source": "A/probe.pdf",
+      "firstPage": 119,
+      "pageCount": 4
+    },
+    {
+      "section": "Configuration A · CAD release and section sheets",
+      "title": "FREYA A — Two-cell primary battery cassette / OpenSCAD-derived drawing",
+      "source": "A/probe_battery.pdf",
+      "firstPage": 123,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration A · CAD release and section sheets",
+      "title": "FREYA A — Two-cell cassette cradle and mounting holes / OpenSCAD-derived drawing",
+      "source": "A/probe_battery_cradle.pdf",
+      "firstPage": 124,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration A · CAD release and section sheets",
+      "title": "FREYA A — 14-vial probe internal mechanisms / OpenSCAD-derived drawing",
+      "source": "A/probe_mech.pdf",
+      "firstPage": 125,
+      "pageCount": 4
+    },
+    {
+      "section": "Configuration A · CAD release and section sheets",
+      "title": "FREYA A — Upper power bay and separate probe boards / OpenSCAD-derived drawing",
+      "source": "A/probe_power.pdf",
+      "firstPage": 129,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration A · CAD release and section sheets",
+      "title": "FREYA A — Clamshell half A with six integral ribs / OpenSCAD-derived drawing",
+      "source": "A/probe_shell_a.pdf",
+      "firstPage": 130,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration A · CAD release and section sheets",
+      "title": "FREYA A — Clamshell half B with six integral ribs / OpenSCAD-derived drawing",
+      "source": "A/probe_shell_b.pdf",
+      "firstPage": 131,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration A · CAD release and section sheets",
+      "title": "FREYA A — Shoulder section, 12 integral ribs (inspection) / OpenSCAD-derived drawing",
+      "source": "A/probe_shoulder.pdf",
+      "firstPage": 132,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration A · CAD release and section sheets",
+      "title": "FREYA A — Reentry module ten-nozzle detail / OpenSCAD-derived drawing",
+      "source": "A/reentry_rcs.pdf",
+      "firstPage": 133,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration B · CAD release and section sheets",
+      "title": "FREYA B — Carrier and release detail / OpenSCAD-derived drawing",
+      "source": "B/carrier_release.pdf",
+      "firstPage": 134,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration B · CAD release and section sheets",
+      "title": "FREYA B — Parachute mortar cutaway / OpenSCAD-derived drawing",
+      "source": "B/mortar_cutaway.pdf",
+      "firstPage": 135,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration B · CAD release and section sheets",
+      "title": "FREYA B — 14-vial probe assembly cutaway / OpenSCAD-derived drawing",
+      "source": "B/probe.pdf",
+      "firstPage": 136,
+      "pageCount": 4
+    },
+    {
+      "section": "Configuration B · CAD release and section sheets",
+      "title": "FREYA B — Two-cell primary battery cassette / OpenSCAD-derived drawing",
+      "source": "B/probe_battery.pdf",
+      "firstPage": 140,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration B · CAD release and section sheets",
+      "title": "FREYA B — Two-cell cassette cradle and mounting holes / OpenSCAD-derived drawing",
+      "source": "B/probe_battery_cradle.pdf",
+      "firstPage": 141,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration B · CAD release and section sheets",
+      "title": "FREYA B — 14-vial probe internal mechanisms / OpenSCAD-derived drawing",
+      "source": "B/probe_mech.pdf",
+      "firstPage": 142,
+      "pageCount": 4
+    },
+    {
+      "section": "Configuration B · CAD release and section sheets",
+      "title": "FREYA B — Upper power bay and separate probe boards / OpenSCAD-derived drawing",
+      "source": "B/probe_power.pdf",
+      "firstPage": 146,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration B · CAD release and section sheets",
+      "title": "FREYA B — Clamshell half A with six integral ribs / OpenSCAD-derived drawing",
+      "source": "B/probe_shell_a.pdf",
+      "firstPage": 147,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration B · CAD release and section sheets",
+      "title": "FREYA B — Clamshell half B with six integral ribs / OpenSCAD-derived drawing",
+      "source": "B/probe_shell_b.pdf",
+      "firstPage": 148,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration B · CAD release and section sheets",
+      "title": "FREYA B — Shoulder section, 12 integral ribs (inspection) / OpenSCAD-derived drawing",
+      "source": "B/probe_shoulder.pdf",
+      "firstPage": 149,
+      "pageCount": 1
+    },
+    {
+      "section": "Configuration B · CAD release and section sheets",
+      "title": "FREYA B — Reentry module ten-nozzle detail / OpenSCAD-derived drawing",
+      "source": "B/reentry_rcs.pdf",
+      "firstPage": 150,
+      "pageCount": 1
+    }
+  ]
+}

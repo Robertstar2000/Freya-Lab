@@ -39,6 +39,7 @@ export function CadAssemblyIndex(){
    <h2 className="mt-1 text-2xl font-bold text-slate-950">CAD, assemblies and system drawings</h2>
    <p className="mt-2 max-w-4xl text-slate-700">Start with either configuration below. Each assembly lists its OpenSCAD source, available 3D CAD model, and three-view sheet. Solid lines show visible detail; dashed lines show hidden geometry. These are concept drawings, not fabrication releases.</p>
    <nav aria-label="Drawing library sections" className="mt-4 flex flex-wrap gap-2">
+    <a href={drawingUrl(asm+'all-mechanical-drawings.pdf')} className="inline-flex min-h-11 items-center rounded-md bg-sky-800 px-4 py-2 text-sm font-bold text-white hover:bg-sky-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-800">All mechanical drawings</a>
     <a href="#probe-drawing-library" className={cls}>Probe components</a>
     <a href="#capsule-components" className={cls}>Capsule and carrier components</a>
     <a href="#cad-system-diagrams" className={cls}>Electronic and mission diagrams</a>

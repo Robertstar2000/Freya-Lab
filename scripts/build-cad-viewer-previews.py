@@ -42,8 +42,9 @@ def make(path):
 def main():
  OUT.mkdir(exist_ok=True)
  files=sorted(p for p in BASE.rglob('*') if p.is_file() and p.suffix.lower() in ('.pdf','.svg','.png')
-  and OUT not in p.parents)
+  and OUT not in p.parents and p.name!='all-mechanical-drawings.pdf')
  with ProcessPoolExecutor(max_workers=6) as pool: result=dict(pool.map(make,files))
  (BASE/'viewer-index.json').write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n')
  print(len(result),'drawing files;',sum(len(r['pages']) for r in result.values()),'browser-viewable pages')
+ # Run build-mechanical-drawing-pack.py afterward to rebuild the pack and its preview entry.
 if __name__=='__main__':main()

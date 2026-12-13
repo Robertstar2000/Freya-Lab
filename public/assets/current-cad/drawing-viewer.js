@@ -33,7 +33,7 @@ fetch('./viewer-index.json').then(r=>{
  document.title=state.file.title+' | FREYA drawings';
  const a=el('original');a.href=new URL(file,location.href).href;
  a.textContent=state.file.kind==='pdf'?'Download original PDF':'Download original drawing';
- for(let i=0;i<state.file.pages.length;i++){const option=document.createElement('option');option.value=String(i);option.textContent=String(i+1);choose.append(option);}
+ for(let i=0;i<state.file.pages.length;i++){const option=document.createElement('option');option.value=String(i);option.textContent=state.file.sheetLabels?.[i]??String(i+1);choose.append(option);}
  el('tools').hidden=false;sheet.hidden=false;
  const single=state.file.pages.length===1;
  for(const item of [el('pick'),before,next])item.hidden=single;

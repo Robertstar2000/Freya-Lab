@@ -42,3 +42,21 @@ test('drawing previews resolve to verified packaged assets, not external URLs',(
  }
  assert.match(get('viewer.html').toString(),/<img id="drawing"/);
 });
+test('one mechanical pack opens every released mechanical PDF sheet and no electronic-only manuals',()=>{
+ const pack=json('assembly-drawings/mechanical-pack-index.json');
+ assert.equal(pack.drawingFiles,pack.entries.length);
+ assert.ok(pack.drawingFiles>=40);
+ assert.ok(pack.pageCount>=120);
+ assert.equal(index[pack.pdf].pages.length,pack.pageCount);
+ let cursor=1;
+ for(const r of pack.entries){
+  assert.equal(r.firstPage,cursor);
+  assert.equal(r.pageCount,index[r.source].pages.length);
+  assert.deepEqual(index[pack.pdf].pages.slice(cursor-1,cursor-1+r.pageCount),index[r.source].pages);
+  assert.doesNotMatch(r.source,/probe-electrical|mission-and-electronics|probe-first-results-timeline/);
+  cursor+=r.pageCount;
+ }
+ assert.equal(cursor-1,pack.pageCount);
+ assert.equal(get(pack.pdf).subarray(0,4).toString(),'%PDF');
+ sheet(pack.pdf,pack.pageCount);
+});
