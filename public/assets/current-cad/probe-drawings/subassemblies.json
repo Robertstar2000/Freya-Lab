@@ -1,5 +1,5 @@
 {
-  "sourceSha256": "637f3b7b7ae82d57e4fedb1c9b57080a8169246bf319bc1a77a0c98f9f14b471",
+  "sourceSha256": "de2b11fc0368cf5f62323013d0118f899e57b87159f99dc629099fe53d9583fa",
   "pdf": "probe-three-view-sheets.pdf",
   "drawings": [
     {
@@ -256,23 +256,23 @@
     },
     {
       "id": "chute",
-      "title": "Packed chute canister",
+      "title": "Folded parachute pack",
       "page": 37,
-      "description": "Canister, lid and external rings. Fabric, shrouds and deployer internals are not modeled.",
+      "description": "Seven visualized fabric folds in the recessed crown. Packed volume, actual fold count and retention remain open.",
       "svg": "three-view-chute.svg"
     },
     {
       "id": "antenna",
-      "title": "Antenna coils, mounts and routing",
+      "title": "Coiled piano-wire antennas",
       "page": 38,
-      "description": "Repeated antenna envelopes, seats, fastener heads and local cable routes.",
+      "description": "Twin below-rim wire coils; deployed shape, RF tuning and snag-free payout remain unverified.",
       "svg": "three-view-antenna.svg"
     },
     {
       "id": "antenna-mount",
-      "title": "Antenna mount and fastener heads",
+      "title": "Antenna reel / isolator seats",
       "page": 39,
-      "description": "The paired mount blocks and their native head envelopes; threads are not modeled.",
+      "description": "Two repeated reel envelopes in separate north and south pockets; one geometry, two placements.",
       "svg": "three-view-antenna-mount.svg"
     },
     {
@@ -281,6 +281,34 @@
       "page": 40,
       "description": "Repeated inspection head envelopes. They are not selected or fully modeled fasteners.",
       "svg": "three-view-shell-fasteners.svg"
+    },
+    {
+      "id": "crown-tray",
+      "title": "Recessed top-hat tray",
+      "page": 41,
+      "description": "Ø88 mm clear bay, 17 mm below top datum. Four seat holes, two feedthroughs and divider ribs.",
+      "svg": "three-view-crown-tray.svg"
+    },
+    {
+      "id": "shroud-packs",
+      "title": "Packed parachute shrouds",
+      "page": 42,
+      "description": "Two lateral shroud bundles separated from the piano-wire antennas. Fabric and actual line count are not specified here.",
+      "svg": "three-view-shroud-packs.svg"
+    },
+    {
+      "id": "riser-anchor",
+      "title": "Crown riser tie-down eyes",
+      "page": 43,
+      "description": "Two illustrated tie-down eyes with seat blocks. Anchor strength and actual riser attachment are not qualified.",
+      "svg": "three-view-riser-anchor.svg"
+    },
+    {
+      "id": "crown-stowed",
+      "title": "Top-hat stowage assembly",
+      "page": 44,
+      "description": "Recessed canopy, lateral shroud bundles, separate wire reels and integrated crown tray.",
+      "svg": "three-view-crown-stowed.svg"
     }
   ]
 }

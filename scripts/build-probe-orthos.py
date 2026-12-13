@@ -43,7 +43,7 @@ def peel(statement):
  return split(statement[statement.find('{')+1:statement.rfind('}')])
 
 L=lambda *rows:select('sample_tools',*rows,pre=(1,2,3))
-AV=lambda *rows:select('avionics_and_chute',*rows,pre=(0,1,2))
+AV=lambda *rows:select('avionics_and_chute',*rows,pre=(0,1))
 AM=lambda *rows:select('auger_motor_mount',*rows,pre=(0,))
 LS=lambda *rows:'inspect=false;\n'+select('load_sleeve',*rows)
 S=[]
@@ -81,38 +81,45 @@ add('lid-screw','Lid lead screw and follower','Native lead-screw and follower en
 add('scraper','Fixed scraper chute and underside vibrator','Flat chute floor, side rails and captive ERM envelope feeding one parked station.',L(9,10,12))
 add('scraper-erm','Scraper eccentric-weight motor and mount','6 × 2.5 mm nominal coin motor envelope with eccentric marker and raised, captive underside mount; selection and travel clearance unverified.','scraper_erm();')
 add('brush','Vial seal brush','Mount and bristle envelopes in the modeled fixed orientation.',L(11))
-add('pcb','Probe avionics PCB assembly','Board with four mounting bores and simplified electronic / header package envelopes.',AV(3,6,7,8,9))
-add('electronics-tray','Electronics trays and standoffs','Repeated tray rails and standoffs at the active board interface.',AV(4,5))
-add('harness','Probe harness routing','Two modeled harness runs. Conductors, connectors and strain-relief are not detailed.',AV(10,11))
-add('chute','Packed chute canister','Canister, lid and external rings. Fabric, shrouds and deployer internals are not modeled.',AV(12,13,14))
-ant=peel(body('avionics_and_chute')[15])
-assert len(ant)==4
-add('antenna','Antenna coils, mounts and routing','Repeated antenna envelopes, seats, fastener heads and local cable routes.',AV(15))
-add('antenna-mount','Antenna mount and fastener heads','The paired mount blocks and their native head envelopes; threads are not modeled.',AV()+'\nfor(s=[-1,1]) {\n'+'\n'.join(ant[:2])+'\n}')
+add('pcb','Probe avionics PCB assembly','Board with four mounting bores and simplified electronic / header package envelopes.',AV(2,5,6,7,8))
+add('electronics-tray','Electronics trays and standoffs','Repeated tray rails and standoffs at the active board interface.',AV(3,4))
+add('harness','Probe harness routing','Two modeled harness runs. Conductors, connectors and strain-relief are not detailed.',AV(9,10))
+add('chute','Folded parachute pack','Seven visualized fabric folds in the recessed crown. Packed volume, actual fold count and retention remain open.','canopy_pack();')
+add('antenna','Coiled piano-wire antennas','Twin below-rim wire coils; deployed shape, RF tuning and snag-free payout remain unverified.','piano_wire_coils();')
+add('antenna-mount','Antenna reel / isolator seats','Two repeated reel envelopes in separate north and south pockets; one geometry, two placements.','wire_reels();')
 add('shell-fasteners','Shell service screw heads','Repeated inspection head envelopes. They are not selected or fully modeled fasteners.',body('cutaway_shell')[2])
+
+add('crown-tray','Recessed top-hat tray','Ø88 mm clear bay, 17 mm below top datum. Four seat holes, two feedthroughs and divider ribs.','crown_tray();')
+add('shroud-packs','Packed parachute shrouds','Two lateral shroud bundles separated from the piano-wire antennas. Fabric and actual line count are not specified here.','shroud_packs();')
+add('riser-anchor','Crown riser tie-down eyes','Two illustrated tie-down eyes with seat blocks. Anchor strength and actual riser attachment are not qualified.','crown_riser_anchors();')
+add('crown-stowed','Top-hat stowage assembly','Recessed canopy, lateral shroud bundles, separate wire reels and integrated crown tray.','crown_stowage();')
 
 # Fixed axes expressed as OpenSCAD rotations before native projection.
 VIEWS=('FRONT / FROM +Y','RIGHT / FROM +X','TOP / FROM +Z')
 OPS=('rotate([0,0,180]) rotate([90,0,0])','rotate([0,0,-90]) rotate([0,-90,0])','')
 STEP=1000
-def create(row,tmp):
+def create(row,tmp,model=SCAD,cache=None,step=STEP):
  id,title,desc,shape=row
  source=tmp/(id+'.scad');native=tmp/(id+'.svg')
- q=SCAD+'\nmodule selected() {\n'+shape+'\n}\n'
+ q=model+'\nmodule selected() {\n'+shape+'\n}\n'
  for i,op in enumerate(OPS):
-  q+=f'translate([{STEP*i},0]) projection(cut=false) {op} selected();\n'
+  q+=f'translate([{step*i},0]) projection(cut=false) {op} selected();\n'
  source.write_text(q)
- run=subprocess.run(['openscad','--hardwarnings','-o',str(native),str(source)],capture_output=True,text=True,timeout=200)
- if run.returncode or not native.exists():
-  raise RuntimeError(f'{id}: {run.stderr}')
+ cached=cache/(id+'.scad') if cache else None
+ if cached and cached.exists() and cached.read_text()==q and cached.with_suffix('.svg').exists():
+  native=cached.with_suffix('.svg')
+ else:
+  run=subprocess.run(['openscad','--hardwarnings','-o',str(native),str(source)],capture_output=True,text=True,timeout=200)
+  if run.returncode or not native.exists():
+   raise RuntimeError(f'{id}: {run.stderr}')
  raw=native.read_text()
  cont=[[] for op in OPS]
  for match in re.findall(r'^M (.*?)\bz',raw,re.M|re.S):
   points=[(float(x),float(y)) for x,y in re.findall(r'(-?[\d.]+(?:e[-+]?\d+)?),(-?[\d.]+(?:e[-+]?\d+)?)',match,re.I)]
   if len(points)<3: continue
-  idx=round(sum(p[0] for p in points)/len(points)/STEP)
+  idx=round(sum(p[0] for p in points)/len(points)/step)
   if not 0<=idx<3: raise ValueError(f'{id}: incorrect panel')
-  cont[idx].append([(x-idx*STEP,y) for x,y in points])
+  cont[idx].append([(x-idx*step,y) for x,y in points])
  if any(not c for c in cont): raise ValueError(f'{id}: missing native contours')
  if id=='auger-mount' and len(cont[2])!=6:
   raise ValueError('Auger motor flange plan must show outer perimeter, bore and four fastener holes')
@@ -126,7 +133,7 @@ BG='#f2f7fa'
 FILL='#dcebf0'
 BORDER='#c2d4db'
 
-def render(row, result, page, pdf):
+def render(row, result, page, pdf, section="PROBE HARDWARE / A + B COMMON GEOMETRY", total=None):
  id,title,desc,_=row
  pdf.bookmarkPage(id);pdf.addOutlineEntry(title,id,level=0,closed=False)
  svg=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.4f} {H:.4f}" width="297mm" height="210mm" role="img"><title>{html.escape(title)}</title>',
@@ -144,7 +151,7 @@ def render(row, result, page, pdf):
   svg.append(f'<line x1="{x:.3f}" y1="{y:.3f}" x2="{X:.3f}" y2="{Y:.3f}" stroke="{c}" stroke-width=".6"/>')
  rect(0,0,W,H,'#ffffff')
  rect(0,0,W,96,DARK)
- txt(31,31,f'FREYA / PROBE HARDWARE / A + B COMMON GEOMETRY / SHEET {page:02d} OF {len(S):02d}',10,'#8fd7dc',True)
+ txt(31,31,f'FREYA / {section} / SHEET {page:02d} OF {(total or len(S)):02d}',10,'#8fd7dc',True)
  txt(31,67,title,27,'#ffffff',True)
  txt(31,110,'ORTHOGRAPHIC VISIBLE PROFILES · NO HIDDEN LINES · MILLIMETERS',9,TEAL,True)
  txt(31,130,desc,11,INK,False)

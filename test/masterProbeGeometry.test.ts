@@ -16,7 +16,8 @@ test('December 12 design matches fourteen indexed wedge vials',()=>{
  assert.ok(g.capacityCc-g.allocationCc>=g.headspaceCc);
  assert.equal(g.vialCenters.length,14);assert.deepEqual(g.vialCenters.map(x=>x.label),VIALS);
  assert.equal(getMasterProbeGeometry({...createDefaultScad('A'),carouselIndex:13}).vialCenters[13].y,0);
- assert.equal(MASTER_PROBE_VISUAL_MAP.length,7);
+ assert.equal(MASTER_PROBE_VISUAL_MAP.length,8);
+ assert.equal(g.crownRecessDepthMm,17);assert.equal(g.crownBayDiameterMm,88);
 });
 test('static and state-driven OpenSCAD downloads emit the same current probe model',()=>{
  const state=createDefaultState('A'); const sim=runFreyaSimulation(state);
@@ -39,7 +40,7 @@ test('probe includes modeled service details and the active CAD exports omit the
  for(const m of ['shell_half','screw_head','axial_bores','auger_motor_mount','mini_stepper','drive_and_bearings','load_sleeve','upper_load_bridge','lid_pod','scraper_erm','sample_tools','cable_run','avionics_and_chute']) {
    assert.ok(source.includes('module '+m+'('),m);
  }
- for(const view of ['open_lid','vial_detail','assembled']) assert.match(source,new RegExp('view=="'+view+'"'));
+ for(const view of ['open_lid','vial_detail','assembled','crown','crown_empty']) assert.match(source,new RegExp('view=="'+view+'"'));
  assert.match(source,/projection\(cut=true\)/);
  assert.doesNotMatch(source,/module ring_gear|pinion/);
  assert.match(source,/axial_bores\(4,27\.5,3\.2/);

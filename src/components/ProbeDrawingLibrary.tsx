@@ -76,6 +76,23 @@ export function ProbeDrawingLibrary() {
         <a className={style} href={assetHref(index?.pdf ?? 'probe-three-view-sheets.pdf')} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open full drawing set (PDF)</a>
       </article>
     </div>
+    <article id="top-hat-stowage" className="scroll-mt-28 rounded-lg border border-slate-200 bg-slate-50 p-4">
+      <h3 className="font-bold text-slate-950">Recessed top-hat stowage</h3>
+      <p className="my-2 text-sm text-slate-700">The nominal Ø88 × 17 mm recess puts the folded parachute, separate shroud bundles, and paired piano-wire antenna reels below the top rim. The guides, tie-downs and wire feedthroughs are shown in the native drawings. Packing and snag-free deployment are not yet verified.</p>
+      <div className="flex flex-wrap gap-2">
+        <a className={style} href={base + 'probe-top-hat-stowage.pdf'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open labeled stowage plan</a>
+        <a className={style} href={base + 'probe-three-view-sheets.pdf#page=41'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open recessed tray drawing</a>
+        <a className={style} href={base + 'probe-three-view-sheets.pdf#page=44'} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Open stowed assembly views</a>
+        <a className={style} href={base + 'feature-disposition.md'} download><FileText size={16} aria-hidden="true"/>Download feature disposition</a>
+      </div>
+    </article>
+    <article id="mission-component-views" className="scroll-mt-28 rounded-lg border border-slate-200 bg-slate-50 p-4">
+      <h3 className="font-bold text-slate-950">Capsule, carrier, and mortar component views</h3>
+      <p className="my-2 text-sm text-slate-700">Native front, right, and top projections of selected components for each configuration. Grouped envelopes are not a complete fabricated-parts register or full assembly STL release. For the detached reentry module, the existing ten-nozzle detail remains the verified CAD export.</p>
+      <div className="flex flex-wrap gap-2">
+        {['A','B'].map(config => <a key={config} className={style} href={`/assets/current-cad/mission-drawings/${config}/mission-component-views.pdf`} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/>Configuration {config} views</a>)}
+      </div>
+    </article>
     <figure className="overflow-hidden rounded-lg border border-slate-200 bg-white" aria-label="Scraper, fill, brush and seal motion detail">
       <a href={base + 'probe-kinematics.pdf#page=2'} target="_blank" rel="noreferrer" aria-label="Open full-size scrape, fill, brush and seal drawing">
         <img src={base + 'probe-handling-motions.png'} loading="lazy" width={1737} height={1228} className="mx-auto max-h-[36rem] w-full object-contain" alt="Four close-ups show the rotating auger feeding a fixed scraper with an underside eccentric-weight motor, one parked vial being filled and weighed after settling, the ring turning under a fixed brush, and the guided lid lowering individual seals."/>
@@ -88,7 +105,7 @@ export function ProbeDrawingLibrary() {
       </a>
       <figcaption className="border-t border-slate-200 px-3 py-2 text-sm text-slate-600">Motion preview. Open the PDF to read dimensions and verification notes at full size.</figcaption>
     </figure>
-    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"><strong>Concept review, not fabrication drawings.</strong> The illustrated motion is the commanded sequence, not proof of clearances, coupling through the full stroke, regolith transfer, or strength. Unselected hardware is shown only as a packaging envelope.</p>
+    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"><strong>Concept review, not fabrication drawings.</strong> The fixed tools shown on the motion sheet interfere with the cover at intermediate lift in the current CAD. The drawing describes the commanded sequence, not a closed mechanism design. Unselected hardware is shown only as a packaging envelope.</p>
     {!index && !error && <p role="status" className="text-sm text-slate-600">Loading the component index…</p>}
     {error && <p role="alert" className="text-sm text-amber-900">The component index did not load. You can still open the full PDF above.</p>}
     {index && <details className="rounded-lg border border-slate-200 p-3" open>

@@ -75,7 +75,7 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     id:'P-04',group:'Probe & sampling',scope:'2029 precursor',
     requirement:'Only after all sample doses and control tare checks are complete, keep the cover raised and the scraper motor off while rotating all 14 rims past the fixed cleaning brush. Park the rotor, then lower the common cover once to close all 14 vials together with separate seals. Release each assigned stored medium only after closure, before sonic mixing.',
     source:'December 10 pitch, slide 8; current brush and seal sequence',
-    evidence:'Animated sequence and nominal fit only.',
+    evidence:'Animated sequence only. The audited rigid-body geometry shows brush and scraper interference during cover descent and does not show brush contact with the rims.',
     verification:'Verify that brushing cannot start before the final mass or tare check and that the common cover cannot close before all rims are brushed and the rotor is parked. Validate seal leakage and cross-talk after representative impact.',
   },{
     id:'P-05',group:'Probe & sampling',scope:'2029 precursor',
@@ -83,6 +83,12 @@ export const CURRENT_REQUIREMENTS: readonly CurrentRequirement[] = [
     source:'December 12 14-vial carousel and impact-survival trade study',
     evidence:'Geometry and first-order loads only. The 10,000 g axial screen is not a qualification result; assembled mass and component shock remain open.',
     verification:'Qualify the actual printed layup, end rings and joints. Instrument the nose, rotor and lid during representative axial and off-axis impact. Verify sealed-vial isolation and full post-impact operation.',
+  },{
+    id:'P-06',group:'Probe & sampling',scope:'2029 precursor',
+    requirement:'Provide a depression in the top of the probe top hat for the folded parachute, shrouds and coiled piano-wire antennas. Stow all three below the nominal top plane; keep the paired wire reels physically separated from the chute and its shroud bundles.',
+    source:'December 12 owner direction and CAD feature audit',
+    evidence:'Nominal Ø88 mm crown recess, 17 mm deep; canopy folds, two shroud packs, dedicated antenna reel pockets, feedthroughs and riser tie-down envelopes are represented in OpenSCAD.',
+    verification:'Demonstrate real pack volume, retention, clear deployment and no shroud-to-antenna snag. Confirm antenna payout and RF performance and qualify the crown joint independently.',
   },{
     id:'S-01',group:'Science & assay',scope:'2029 precursor',
     requirement:'Provide 14 individually identified assay positions and maintain sterile preloads. The demonstration allocates five matched D/L pairs (glucose, ribose, glyceraldehyde, lactate and alanine), formate, a null control, an Abiotic comparison and a Procedural blank. Composition and acceptance criteria are provisional. The precursor readout is pressure.',

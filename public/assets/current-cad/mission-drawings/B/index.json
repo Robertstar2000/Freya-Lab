@@ -1,0 +1,129 @@
+{
+  "configuration": "B",
+  "drawings": [
+    {
+      "id": "seat-ring",
+      "title": "Upper mating ring",
+      "page": 1,
+      "description": "Native flange contour and fastener features; installed clip and fastener selections remain open.",
+      "source": "../../B/capsule.scad",
+      "sourceSha256": "187bb5db0b723128a006e3bf2d3ec061c9e1323c3807d88f7a8be82b4330a32d",
+      "drawingScope": "Concept envelope or assembly selection"
+    },
+    {
+      "id": "roof",
+      "title": "Carrier roof and shroud anchors",
+      "page": 2,
+      "description": "Grouped roof, anchor eyes and representative antenna envelopes.",
+      "source": "../../B/carrier_release.scad",
+      "sourceSha256": "b6dc797790f77808abaeda6b62a29b7816c8f507e1d4b8b08586a5c33784d909",
+      "drawingScope": "Concept envelope or assembly selection"
+    },
+    {
+      "id": "release-bay",
+      "title": "Single-bay carrier release",
+      "page": 3,
+      "description": "One representative bay with latch, pivot, pad and actuator envelopes; not the full carrier.",
+      "source": "../../B/carrier_release.scad",
+      "sourceSha256": "b6dc797790f77808abaeda6b62a29b7816c8f507e1d4b8b08586a5c33784d909",
+      "drawingScope": "Concept envelope or assembly selection"
+    },
+    {
+      "id": "integrated-top",
+      "title": "Carrier top and avionics rack",
+      "page": 4,
+      "description": "Grouped source view; sheets for individual shelf profiles/actuator hardware still need isolation.",
+      "source": "../../B/carrier_release.scad",
+      "sourceSha256": "b6dc797790f77808abaeda6b62a29b7816c8f507e1d4b8b08586a5c33784d909",
+      "drawingScope": "Concept envelope or assembly selection"
+    },
+    {
+      "id": "mortar",
+      "title": "Unsectioned pancake mortar housing",
+      "page": 5,
+      "description": "Barrel and flange from native modules without the review-only section cut.",
+      "source": "../../B/mortar_cutaway.scad",
+      "sourceSha256": "d13c3138692479c99e6ab7ab8b6c555c0728be46718ef5ccdd87fbae10011e3d",
+      "drawingScope": "Concept envelope or assembly selection"
+    },
+    {
+      "id": "latch-receptacles",
+      "title": "Mortar receiver collars",
+      "page": 6,
+      "description": "Three latch receivers as modeled; lock hardware is not designed here.",
+      "source": "../../B/mortar_cutaway.scad",
+      "sourceSha256": "d13c3138692479c99e6ab7ab8b6c555c0728be46718ef5ccdd87fbae10011e3d",
+      "drawingScope": "Concept envelope or assembly selection"
+    },
+    {
+      "id": "sabot",
+      "title": "Perforated parachute pusher plate",
+      "page": 7,
+      "description": "Native circular profile and removal of perforations; ejection authority is not assessed.",
+      "source": "../../B/mortar_cutaway.scad",
+      "sourceSha256": "d13c3138692479c99e6ab7ab8b6c555c0728be46718ef5ccdd87fbae10011e3d",
+      "drawingScope": "Concept envelope or assembly selection"
+    },
+    {
+      "id": "carrier-canopy",
+      "title": "Folded carrier canopy envelope",
+      "page": 8,
+      "description": "Preexisting visualized canopy folds; not a textile pattern or fit test.",
+      "source": "../../B/mortar_cutaway.scad",
+      "sourceSha256": "d13c3138692479c99e6ab7ab8b6c555c0728be46718ef5ccdd87fbae10011e3d",
+      "drawingScope": "Concept envelope or assembly selection"
+    }
+  ],
+  "notExported": [
+    {
+      "id": "tps",
+      "source": "capsule.scad",
+      "reason": "tps: missing native contours"
+    },
+    {
+      "id": "shell-half-1",
+      "source": "capsule.scad",
+      "reason": "shell-half-1: missing native contours"
+    },
+    {
+      "id": "shell-half-2",
+      "source": "capsule.scad",
+      "reason": "shell-half-2: missing native contours"
+    },
+    {
+      "id": "interface-deck",
+      "source": "capsule.scad",
+      "reason": "interface-deck: incorrect panel"
+    },
+    {
+      "id": "carrier-shrouds",
+      "source": "mortar_cutaway.scad",
+      "reason": "Not part of the selected native view release."
+    },
+    {
+      "id": "rem-latches",
+      "source": "reentry_module.scad",
+      "reason": "Not part of the selected native view release."
+    },
+    {
+      "id": "rem-frame",
+      "source": "reentry_module.scad",
+      "reason": "Not part of the selected native view release."
+    },
+    {
+      "id": "rem-avionics",
+      "source": "reentry_module.scad",
+      "reason": "Not part of the selected native view release."
+    },
+    {
+      "id": "rem-camera",
+      "source": "reentry_module.scad",
+      "reason": "Not part of the selected native view release."
+    },
+    {
+      "id": "rem-tank-support",
+      "source": "reentry_module.scad",
+      "reason": "Not part of the selected native view release."
+    }
+  ]
+}

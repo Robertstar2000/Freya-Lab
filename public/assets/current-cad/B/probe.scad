@@ -6,7 +6,7 @@
 // separate lid MEMS reads pressure afterwards.
 // Stations follow the separate science manifest; assay assignments are provisional.
 $fn=52;
-view="section"; // [section,assembled,mechanisms,carousel,open_lid,vial_detail,plan]
+view="section"; // [section,assembled,mechanisms,carousel,open_lid,vial_detail,plan,crown,crown_empty]
 vial_count=14;
 index_position=0; // [0:13]
 vial_ri=10.5;
@@ -21,6 +21,13 @@ rim_z=vial_z+vial_h;
 scraper_z=206;
 seal_lift=12; // [0:20]
 length=298;
+// Crown packaging datum. Chute and antenna packs stay below the top plane.
+crown_floor=281;
+crown_bay_d=88;
+crown_seat_d=96.8;
+crown_clear_depth=length-crown_floor;
+assert(crown_clear_depth==17 && crown_seat_d<upper_od,"Recess stays inside the probe crown");
+
 lower_od=65;
 upper_od=100;
 shoulder_z=224;
@@ -319,7 +326,7 @@ module cable_run(points,d=1) {
   }
 }
 module avionics_and_chute(){
-  board_z=236; chute_z=275; board_y=-22;
+  board_z=236; board_y=-22;
   // Removable tray and PCB have corresponding four bores on a 46 × 23 pattern.
   color("#357b63") difference(){
     translate([-27,board_y-1.7,board_z]) cube([54,1.7,29]);
@@ -343,23 +350,72 @@ module avionics_and_chute(){
   color("#ded0a7") for(xp=[-14,14]) translate([xp-4,board_y-.03,board_z+.7]) cube([8,2.3,2.4]);
   color("#9a6145") cable_run([[-18,board_y-2,board_z+1],[-29,-25,board_z-2],[-29,-19,rim_z+16]],.98);
   color("#c69f59") cable_run([[18,board_y-2,board_z+1],[29,-25,board_z-2],[29,-19,rim_z+17]],.98);
-  color("#837c70") translate([0,0,chute_z]) cylinder(d=32,h=11);
-  color("#b2a797") translate([0,0,chute_z+10.9]) cylinder(d1=34,d2=32,h=2.1);
-  color("#d6ae69") for(i=[0:3]) translate([0,0,chute_z+1.2+i*2])
-    ring(32.4,31.8,.55);
-  for(s=[-1,1]) {
-    color("#887a62") translate([s*27-2.8,-3,chute_z+2]) cube([5.6,6,9.2]);
-    translate([s*27,0,chute_z+11]) screw_head(2.7,1);
-    color("#c2ad85") translate([s*27,-1.5,length-12.2])
-      linear_extrude(height=5.2,twist=4*360,slices=100) translate([7.7,0]) circle(d=1.18,$fn=18);
-    color("#938267") cable_run([[s*27,-9,length-11],[s*30,-13,length-14],[s*30,-14,chute_z+3]],1.15);
+}
+// Replace the raised canister and exterior coils with a recessed, partitioned crown.
+// Fabric folds and wire have illustrative stowed geometry; pack, snag and RF tests are open.
+module crown_tray(){
+  color("#576875") difference(){
+    union(){
+      translate([0,0,crown_floor-3]) cylinder(d=crown_seat_d,h=3.2);
+      translate([0,0,crown_floor]) ring(crown_seat_d,crown_bay_d,length-crown_floor-.25);
+      // Four machined-in divider ribs keep folded cloth clear of the wire wells.
+      for(a=[0:90:270]) rotate([0,0,a]) rotate([0,0,45])
+        translate([23,-.9,crown_floor-.06]) cube([18,1.8,7.06]);
+    }
+    axial_bores(4,46,2.3,crown_floor-3.16,crown_clear_depth+3.3,45);
+    axial_bores(4,46,3.7,length-1.6,1.8,45);
+    // Isolated antenna feed-throughs. Seat and cable terminations are placeholders.
+    for(y=[-35,35]) translate([0,y,crown_floor-3.1]) cylinder(d=2.5,h=3.4,$fn=28);
   }
 }
+module canopy_pack(){
+  // Fold stack in central recessed pocket; no hard chute canister.
+  color("#a75632") translate([-20,-12,crown_floor+.25]) cube([40,24,1.2]);
+  for(n=[0:6]) color(n%2 ? "#cd7038" : "#e19049")
+    translate([-19+abs(3-n)*.27,-11.6,crown_floor+1.35+n*1.43])
+      linear_extrude(height=1.46)
+        offset(r=1.35) square([35.4-abs(3-n)*.54,20.5]);
+  for(x=[-11,11]) color("#9f6635")
+    translate([x-.95,-11.5,crown_floor+10.85]) cube([1.9,23,1.0]);
+}
+module shroud_packs(){
+  // Repeated coil examples; number of actual shroud lines is not inferred from the picture.
+  for(x=[-32,32]) translate([x,0,crown_floor+2.1]){
+    color("#af9167") for(i=[0:3]) ring(6+2.5*i,4.95+2.5*i,1.12);
+    color("#ba9a6b") translate([0,0,1.05]) rotate([0,0,90])
+      translate([-7,-.75,0]) cube([14,1.5,1.0]);
+  }
+}
+module wire_reel(){
+  color("#536d79") cylinder(d=6.1,h=2.3);
+  color("#67808d") cylinder(d=17.4,h=.9);
+  color("#67808d") translate([0,0,4.2]) ring(17.4,7.5,.9);
+}
+module wire_reels(){
+  for(y=[-32,32]) translate([0,y,crown_floor+.18]) wire_reel();
+}
+module piano_wire_coils(){
+  for(y=[-32,32]) color("#b8b9b5")
+    translate([0,y,crown_floor+1.3])
+      linear_extrude(height=2.76,twist=3*360,slices=96)
+        translate([6.75,0]) circle(d=.87,$fn=14);
+}
+module crown_riser_anchors(){
+  for(x=[-38,38]) color("#77888e") translate([x,0,crown_floor+5.0]) rotate([90,0,0])
+    ring(5.8,2.6,1.7);
+  for(x=[-38,38]) color("#596871") translate([x-1.7,-1.4,crown_floor+0.07])
+    cube([3.4,2.8,3.6]);
+}
+module crown_stowage(){
+  crown_tray(); canopy_pack(); shroud_packs(); wire_reels(); piano_wire_coils(); crown_riser_anchors();
+}
 module probe_stack(inspect=false){
-  nose_and_auger(); drive_and_bearings(inspect); auger_motor_mount(); rotor(); lifted_seal(); sample_tools(); avionics_and_chute();
+  nose_and_auger(); drive_and_bearings(inspect); auger_motor_mount(); rotor(); lifted_seal(); sample_tools(); avionics_and_chute(); crown_stowage();
 }
 if(view=="plan") projection(cut=true) translate([0,0,-(rim_z-2)]) stations(index_position) translate([0,0,vial_z]) vial();
 else if(view=="carousel") rotor();
+else if(view=="crown") crown_stowage();
+else if(view=="crown_empty") crown_tray();
 else if(view=="mechanisms") probe_stack(true);
 else if(view=="open_lid") { rotor(); lifted_seal(12); sample_tools(); }
 else if(view=="vial_detail") {

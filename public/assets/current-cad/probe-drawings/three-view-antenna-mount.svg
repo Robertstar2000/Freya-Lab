@@ -1,38 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 841.8898 595.2756" width="297mm" height="210mm" role="img"><title>Antenna mount and fastener heads</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 841.8898 595.2756" width="297mm" height="210mm" role="img"><title>Antenna reel / isolator seats</title>
 <style>text{font-family:Arial,sans-serif} path{vector-effect:non-scaling-stroke}</style>
 <rect x="0.000" y="0.000" width="841.890" height="595.276" fill="#ffffff"/>
 <rect x="0.000" y="0.000" width="841.890" height="96.000" fill="#10283b"/>
-<text x="31.000" y="31.000" fill="#8fd7dc" font-size="10" font-weight="bold">FREYA / PROBE HARDWARE / A + B COMMON GEOMETRY / SHEET 39 OF 40</text>
-<text x="31.000" y="67.000" fill="#ffffff" font-size="27" font-weight="bold">Antenna mount and fastener heads</text>
+<text x="31.000" y="31.000" fill="#8fd7dc" font-size="10" font-weight="bold">FREYA / PROBE HARDWARE / A + B COMMON GEOMETRY / SHEET 39 OF 44</text>
+<text x="31.000" y="67.000" fill="#ffffff" font-size="27" font-weight="bold">Antenna reel / isolator seats</text>
 <text x="31.000" y="110.000" fill="#157980" font-size="9" font-weight="bold">ORTHOGRAPHIC VISIBLE PROFILES · NO HIDDEN LINES · MILLIMETERS</text>
-<text x="31.000" y="130.000" fill="#24485b" font-size="11">The paired mount blocks and their native head envelopes; threads are not modeled.</text>
+<text x="31.000" y="130.000" fill="#24485b" font-size="11">Two repeated reel envelopes in separate north and south pockets; one geometry, two placements.</text>
 <rect x="31.000" y="151.000" width="256.630" height="334.000" fill="#f2f7fa" stroke="#c2d4db" stroke-width=".65"/>
 <text x="41.000" y="170.000" fill="#157980" font-size="9" font-weight="bold">FRONT / FROM +Y</text>
-<path d="M75.009 294.368 L69.957 294.368 L69.957 291.581 L60.551 291.581 L60.551 294.368 L55.500 294.368 L55.500 326.419 L75.009 326.419 Z M263.130 294.368 L258.079 294.368 L258.079 291.581 L248.672 291.581 L248.672 294.368 L243.621 294.368 L243.621 326.419 L263.130 326.419 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
-<text x="41.000" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  59.60 × 10.00 mm</text>
-<line x1="42.000" y1="469.000" x2="76.837" y2="469.000" stroke="#157980" stroke-width=".6"/>
+<path d="M263.130 278.571 L55.500 278.571 L55.500 289.311 L263.130 289.311 Z M263.130 328.689 L195.710 328.689 L195.710 311.983 L122.920 311.983 L122.920 328.689 L55.500 328.689 L55.500 339.429 L263.130 339.429 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
+<text x="41.000" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  17.40 × 5.10 mm</text>
+<line x1="42.000" y1="469.000" x2="65.866" y2="469.000" stroke="#157980" stroke-width=".6"/>
 <line x1="42.000" y1="467.000" x2="42.000" y2="471.000" stroke="#157980" stroke-width=".6"/>
-<line x1="76.837" y1="467.000" x2="76.837" y2="471.000" stroke="#157980" stroke-width=".6"/>
-<text x="82.837" y="472.000" fill="#157980" font-size="8">10 mm</text>
+<line x1="65.866" y1="467.000" x2="65.866" y2="471.000" stroke="#157980" stroke-width=".6"/>
+<text x="71.866" y="472.000" fill="#157980" font-size="8">2 mm</text>
 <rect x="292.630" y="151.000" width="256.630" height="334.000" fill="#f2f7fa" stroke="#c2d4db" stroke-width=".65"/>
 <text x="302.630" y="170.000" fill="#157980" font-size="9" font-weight="bold">RIGHT / FROM +X</text>
-<path d="M495.645 204.420 L454.062 204.420 L454.062 184.500 L387.853 184.500 L387.853 204.420 L346.245 204.420 L346.245 433.500 L495.645 433.500 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
-<text x="302.630" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  6.00 × 10.00 mm</text>
-<line x1="303.630" y1="469.000" x2="353.430" y2="469.000" stroke="#157980" stroke-width=".6"/>
+<path d="M524.760 302.496 L480.377 302.496 L480.377 304.791 L524.760 304.791 Z M361.513 302.496 L317.130 302.496 L317.130 304.791 L361.513 304.791 Z M524.760 313.209 L510.348 313.209 L510.348 309.638 L494.789 309.638 L494.789 313.209 L480.377 313.209 L480.377 315.504 L524.760 315.504 Z M361.513 313.209 L347.101 313.209 L347.101 309.638 L331.542 309.638 L331.542 313.209 L317.130 313.209 L317.130 315.504 L361.513 315.504 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
+<text x="302.630" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  81.40 × 5.10 mm</text>
+<line x1="303.630" y1="469.000" x2="354.645" y2="469.000" stroke="#157980" stroke-width=".6"/>
 <line x1="303.630" y1="467.000" x2="303.630" y2="471.000" stroke="#157980" stroke-width=".6"/>
-<line x1="353.430" y1="467.000" x2="353.430" y2="471.000" stroke="#157980" stroke-width=".6"/>
-<text x="359.430" y="472.000" fill="#157980" font-size="8">2 mm</text>
+<line x1="354.645" y1="467.000" x2="354.645" y2="471.000" stroke="#157980" stroke-width=".6"/>
+<text x="360.645" y="472.000" fill="#157980" font-size="8">20 mm</text>
 <rect x="554.260" y="151.000" width="256.630" height="334.000" fill="#f2f7fa" stroke="#c2d4db" stroke-width=".65"/>
 <text x="564.260" y="170.000" fill="#157980" font-size="9" font-weight="bold">TOP / FROM +Z</text>
-<path d="M598.269 298.549 L578.760 298.549 L578.760 319.451 L598.269 319.451 Z M786.390 298.549 L766.881 298.549 L766.881 319.451 L786.390 319.451 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
-<text x="564.260" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  59.60 × 6.00 mm</text>
-<line x1="565.260" y1="469.000" x2="600.097" y2="469.000" stroke="#157980" stroke-width=".6"/>
+<path d="M685.787 237.532 L688.937 236.953 L692.027 235.997 L694.933 234.678 L697.686 233.015 L700.225 231.033 L702.489 228.761 L704.477 226.231 L706.129 223.481 L707.444 220.550 L708.423 217.482 L709.004 214.321 L709.188 211.113 L709.004 207.905 L708.423 204.744 L707.444 201.676 L706.129 198.745 L704.477 195.995 L702.489 193.465 L700.225 191.193 L697.686 189.211 L694.933 187.548 L692.027 186.230 L688.937 185.273 L685.787 184.694 L682.575 184.500 L679.363 184.694 L676.212 185.273 L673.123 186.230 L670.217 187.548 L667.464 189.211 L664.925 191.193 L662.661 193.465 L660.673 195.995 L659.021 198.745 L657.705 201.676 L656.727 204.744 L656.145 207.905 L655.962 211.113 L656.145 214.321 L656.727 217.482 L657.705 220.550 L659.021 223.481 L660.673 226.231 L662.661 228.761 L664.925 231.033 L667.464 233.015 L670.217 234.678 L673.123 235.997 L676.212 236.953 L679.363 237.532 L682.575 237.726 Z M685.787 433.306 L688.937 432.727 L692.027 431.770 L694.933 430.452 L697.686 428.789 L700.225 426.807 L702.489 424.535 L704.477 422.005 L706.129 419.255 L707.444 416.324 L708.423 413.256 L709.004 410.095 L709.188 406.887 L709.004 403.679 L708.423 400.518 L707.444 397.450 L706.129 394.519 L704.477 391.769 L702.489 389.239 L700.225 386.967 L697.686 384.985 L694.933 383.322 L692.027 382.003 L688.937 381.047 L685.787 380.468 L682.575 380.274 L679.363 380.468 L676.212 381.047 L673.123 382.003 L670.217 383.322 L667.464 384.985 L664.925 386.967 L662.661 389.239 L660.673 391.769 L659.021 394.519 L657.705 397.450 L656.727 400.518 L656.145 403.679 L655.962 406.887 L656.145 410.095 L656.727 413.256 L657.705 416.324 L659.021 419.255 L660.673 422.005 L662.661 424.535 L664.925 426.807 L667.464 428.789 L670.217 430.452 L673.123 431.770 L676.212 432.727 L679.363 433.306 L682.575 433.500 Z" fill="#dcebf0" stroke="#24485b" fill-rule="evenodd" stroke-width=".6"/>
+<text x="564.260" y="453.000" fill="#24485b" font-size="9" font-weight="bold">PROJECTED SIZE  17.40 × 81.40 mm</text>
+<line x1="565.260" y1="469.000" x2="626.439" y2="469.000" stroke="#157980" stroke-width=".6"/>
 <line x1="565.260" y1="467.000" x2="565.260" y2="471.000" stroke="#157980" stroke-width=".6"/>
-<line x1="600.097" y1="467.000" x2="600.097" y2="471.000" stroke="#157980" stroke-width=".6"/>
-<text x="606.097" y="472.000" fill="#157980" font-size="8">10 mm</text>
+<line x1="626.439" y1="467.000" x2="626.439" y2="471.000" stroke="#157980" stroke-width=".6"/>
+<text x="632.439" y="472.000" fill="#157980" font-size="8">20 mm</text>
 <line x1="31.000" y1="508.000" x2="810.890" y2="508.000" stroke="#c2d4db" stroke-width=".6"/>
 <text x="31.000" y="525.000" fill="#24485b" font-size="9">Exact native projected outline from the selected source solids. Panels scale independently; use the bars and dimension labels.</text>
 <text x="31.000" y="542.000" fill="#24485b" font-size="9" font-weight="bold">Concept review only. Selection of envelopes does not establish fit, motion, shock survival or fabrication tolerances.</text>
-<text x="31.000" y="560.000" fill="#157980" font-size="8">BASELINE SCAD SHA-256  637f3b7b7ae82d57e4fedb1c9b57080a8169246bf319bc1a77a0c98f9f14b471</text>
+<text x="31.000" y="560.000" fill="#157980" font-size="8">BASELINE SCAD SHA-256  de2b11fc0368cf5f62323013d0118f899e57b87159f99dc629099fe53d9583fa</text>
 <text x="31.000" y="576.000" fill="#24485b" font-size="8">Repeated features and holes can overlap or be obscured in a visible silhouette; see the mounting schedule and SCAD for full geometry.</text>
 </svg>
