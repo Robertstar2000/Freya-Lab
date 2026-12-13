@@ -2,10 +2,46 @@
   "configuration": "B",
   "drawings": [
     {
+      "id": "tps",
+      "title": "Conical heat shield",
+      "page": 1,
+      "description": "TPS profile and edge on the existing model. Layup and material acceptance are open.",
+      "source": "../../B/capsule.scad",
+      "sourceSha256": "187bb5db0b723128a006e3bf2d3ec061c9e1323c3807d88f7a8be82b4330a32d",
+      "drawingScope": "Concept envelope or assembly selection"
+    },
+    {
+      "id": "shell-half-1",
+      "title": "Stainless clamshell half 1",
+      "page": 2,
+      "description": "Existing formed shell half, tabs and seam features.",
+      "source": "../../B/capsule.scad",
+      "sourceSha256": "187bb5db0b723128a006e3bf2d3ec061c9e1323c3807d88f7a8be82b4330a32d",
+      "drawingScope": "Concept envelope or assembly selection"
+    },
+    {
+      "id": "shell-half-2",
+      "title": "Stainless clamshell half 2",
+      "page": 3,
+      "description": "Opposite half; native seam and tab pattern.",
+      "source": "../../B/capsule.scad",
+      "sourceSha256": "187bb5db0b723128a006e3bf2d3ec061c9e1323c3807d88f7a8be82b4330a32d",
+      "drawingScope": "Concept envelope or assembly selection"
+    },
+    {
       "id": "seat-ring",
       "title": "Upper mating ring",
-      "page": 1,
+      "page": 4,
       "description": "Native flange contour and fastener features; installed clip and fastener selections remain open.",
+      "source": "../../B/capsule.scad",
+      "sourceSha256": "187bb5db0b723128a006e3bf2d3ec061c9e1323c3807d88f7a8be82b4330a32d",
+      "drawingScope": "Concept envelope or assembly selection"
+    },
+    {
+      "id": "interface-deck",
+      "title": "Heat shield support deck",
+      "page": 5,
+      "description": "Honeycomb pockets, peripheral shelf and truss as modeled; included PCB envelopes are not made deck parts.",
       "source": "../../B/capsule.scad",
       "sourceSha256": "187bb5db0b723128a006e3bf2d3ec061c9e1323c3807d88f7a8be82b4330a32d",
       "drawingScope": "Concept envelope or assembly selection"
@@ -13,7 +49,7 @@
     {
       "id": "roof",
       "title": "Carrier roof and shroud anchors",
-      "page": 2,
+      "page": 6,
       "description": "Grouped roof, anchor eyes and representative antenna envelopes.",
       "source": "../../B/carrier_release.scad",
       "sourceSha256": "b6dc797790f77808abaeda6b62a29b7816c8f507e1d4b8b08586a5c33784d909",
@@ -22,7 +58,7 @@
     {
       "id": "release-bay",
       "title": "Single-bay carrier release",
-      "page": 3,
+      "page": 7,
       "description": "One representative bay with latch, pivot, pad and actuator envelopes; not the full carrier.",
       "source": "../../B/carrier_release.scad",
       "sourceSha256": "b6dc797790f77808abaeda6b62a29b7816c8f507e1d4b8b08586a5c33784d909",
@@ -31,7 +67,7 @@
     {
       "id": "integrated-top",
       "title": "Carrier top and avionics rack",
-      "page": 4,
+      "page": 8,
       "description": "Grouped source view; sheets for individual shelf profiles/actuator hardware still need isolation.",
       "source": "../../B/carrier_release.scad",
       "sourceSha256": "b6dc797790f77808abaeda6b62a29b7816c8f507e1d4b8b08586a5c33784d909",
@@ -40,7 +76,7 @@
     {
       "id": "mortar",
       "title": "Unsectioned pancake mortar housing",
-      "page": 5,
+      "page": 9,
       "description": "Barrel and flange from native modules without the review-only section cut.",
       "source": "../../B/mortar_cutaway.scad",
       "sourceSha256": "d13c3138692479c99e6ab7ab8b6c555c0728be46718ef5ccdd87fbae10011e3d",
@@ -49,7 +85,7 @@
     {
       "id": "latch-receptacles",
       "title": "Mortar receiver collars",
-      "page": 6,
+      "page": 10,
       "description": "Three latch receivers as modeled; lock hardware is not designed here.",
       "source": "../../B/mortar_cutaway.scad",
       "sourceSha256": "d13c3138692479c99e6ab7ab8b6c555c0728be46718ef5ccdd87fbae10011e3d",
@@ -58,7 +94,7 @@
     {
       "id": "sabot",
       "title": "Perforated parachute pusher plate",
-      "page": 7,
+      "page": 11,
       "description": "Native circular profile and removal of perforations; ejection authority is not assessed.",
       "source": "../../B/mortar_cutaway.scad",
       "sourceSha256": "d13c3138692479c99e6ab7ab8b6c555c0728be46718ef5ccdd87fbae10011e3d",
@@ -67,7 +103,7 @@
     {
       "id": "carrier-canopy",
       "title": "Folded carrier canopy envelope",
-      "page": 8,
+      "page": 12,
       "description": "Preexisting visualized canopy folds; not a textile pattern or fit test.",
       "source": "../../B/mortar_cutaway.scad",
       "sourceSha256": "d13c3138692479c99e6ab7ab8b6c555c0728be46718ef5ccdd87fbae10011e3d",
@@ -75,26 +111,6 @@
     }
   ],
   "notExported": [
-    {
-      "id": "tps",
-      "source": "capsule.scad",
-      "reason": "tps: missing native contours"
-    },
-    {
-      "id": "shell-half-1",
-      "source": "capsule.scad",
-      "reason": "shell-half-1: missing native contours"
-    },
-    {
-      "id": "shell-half-2",
-      "source": "capsule.scad",
-      "reason": "shell-half-2: missing native contours"
-    },
-    {
-      "id": "interface-deck",
-      "source": "capsule.scad",
-      "reason": "interface-deck: incorrect panel"
-    },
     {
       "id": "carrier-shrouds",
       "source": "mortar_cutaway.scad",
